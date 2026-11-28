@@ -10,6 +10,138 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get navOnline => 'オンライン';
+
+  @override
+  String get navDiscover => '発見';
+
+  @override
+  String get shelfBooksSegment => '書籍';
+
+  @override
+  String get settingsGeneral => '一般';
+
+  @override
+  String get settingsSources => '書籍ソース';
+
+  @override
+  String get sourceImport => 'ソースを追加';
+
+  @override
+  String get sourceCheck => '確認';
+
+  @override
+  String get sourceCheckAll => 'すべて確認';
+
+  @override
+  String get sourcePreview => 'プレビュー';
+
+  @override
+  String get sourceClipboard => 'クリップボード';
+
+  @override
+  String get sourceFile => 'ローカルファイル';
+
+  @override
+  String get sourceInput => 'ソースのURL、JSON、HTML';
+
+  @override
+  String get sourceImportHelp => 'Legado と Qingyue のリンクとソースファイルに対応。';
+
+  @override
+  String get sourceEmpty => 'ソースがありません';
+
+  @override
+  String get sourceReplace => '上書き';
+
+  @override
+  String get sourceUnavailable => 'このソースまたは端末では利用できません';
+
+  @override
+  String get sourceHealthy => '利用可能';
+
+  @override
+  String get sourceTimeout => 'タイムアウト';
+
+  @override
+  String get sourceNetwork => '通信エラー';
+
+  @override
+  String get sourceInvalid => '解析エラー';
+
+  @override
+  String get sourceUnchecked => '未確認';
+
+  @override
+  String get sourceEnableDiscover => '発見を有効化';
+
+  @override
+  String get sourceNoDiscover => '発見に対応する有効なソースがありません';
+
+  @override
+  String get sourceSelect => 'ソースを選択';
+
+  @override
+  String get onlineTitle => 'オンライン読書';
+
+  @override
+  String get onlineSearchHint => '題名または著者を検索';
+
+  @override
+  String get onlineEmpty => 'オンライン本棚は空です';
+
+  @override
+  String get onlineNoResults => '結果がありません';
+
+  @override
+  String get onlineAdd => '本棚に追加';
+
+  @override
+  String get onlineRemove => '本棚から削除';
+
+  @override
+  String get onlineRead => '読む';
+
+  @override
+  String get onlineSwitch => 'ソースを変更';
+
+  @override
+  String get onlineSelectChapter => '変更先の章を選択';
+
+  @override
+  String get onlineCached => 'キャッシュ済み';
+
+  @override
+  String get onlineUncached => '接続が必要';
+
+  @override
+  String get onlineLocked => '購入が必要';
+
+  @override
+  String get onlineStop => '停止';
+
+  @override
+  String get onlineMore => 'さらに読み込む';
+
+  @override
+  String get onlineVolume => '巻';
+
+  @override
+  String get onlineCatalog => '目次';
+
+  @override
+  String get onlineOffline => '章を読み込めません。接続して再試行してください。';
+
+  @override
+  String get themeXuanWhite => '宣白';
+
+  @override
+  String get themeXuanInk => '玄墨';
+
+  @override
+  String get glassAppearance => '琉璃';
+
+  @override
   String get appName => 'InkBox';
 
   @override

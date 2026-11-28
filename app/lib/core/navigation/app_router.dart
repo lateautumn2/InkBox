@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/book_reader/book_reader_page.dart';
 import '../../features/bookshelf/book_detail_page.dart';
-import '../../features/bookshelf/bookshelf_page.dart';
-import '../../features/importer/import_hub_page.dart';
+import '../../features/bookshelf/library_shelf_page.dart';
 import '../../features/manga_reader/manga_reader_page.dart';
 import '../../features/mangashelf/manga_detail_page.dart';
-import '../../features/mangashelf/manga_shelf_page.dart';
-import '../../features/mine/mine_page.dart';
+import '../../features/online/online_pages.dart';
+import '../../features/online/online_detail.dart';
+import '../../features/online/online_reader.dart';
 import '../../features/settings/local_backup_page.dart';
+import '../../features/settings/settings_page.dart';
 import '../../features/settings/tts_settings_page.dart';
 import '../../features/toc_rules/toc_rules_page.dart';
 import '../../features/webdav_sync/webdav_sync_page.dart';
@@ -17,6 +18,7 @@ import '../icons/ink_icons.dart';
 import '../l10n/l10n_helpers.dart';
 import '../layout/responsive_layout.dart';
 import '../theme/inkbox_theme.dart';
+import '../widgets/floating_surface.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -33,35 +35,61 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/bookshelf',
-              builder: (context, state) => const BookshelfPage(),
+              builder: (context, state) => LibraryShelfPage(
+                manga: state.uri.queryParameters['kind'] == 'manga',
+              ),
             ),
           ],
         ),
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/manga',
-              builder: (context, state) => const MangaShelfPage(),
+              path: '/online',
+              builder: (context, state) => const OnlineShelfPage(),
             ),
           ],
         ),
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/import',
-              builder: (context, state) => const ImportHubPage(),
+              path: '/discover',
+              builder: (context, state) => const DiscoverPage(),
             ),
           ],
         ),
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/mine',
-              builder: (context, state) => const MinePage(),
+              path: '/settings',
+              builder: (context, state) =>
+                  SettingsPage(tab: state.uri.queryParameters['tab']),
             ),
           ],
         ),
       ],
+    ),
+    GoRoute(path: '/manga', redirect: (_, _) => '/bookshelf?kind=manga'),
+    GoRoute(path: '/import', redirect: (_, _) => '/settings?tab=import'),
+    GoRoute(path: '/mine', redirect: (_, _) => '/settings'),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/online/search',
+      builder: (_, _) => const OnlineSearchPage(),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/online/book/:id',
+      builder: (_, state) => OnlineDetailPage(
+        workId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/reader/online/:id',
+      builder: (_, state) => OnlineReaderPage(
+        workId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+        chapter: int.tryParse(state.uri.queryParameters['chapter'] ?? ''),
+      ),
     ),
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,
@@ -136,27 +164,53 @@ class _NavItemSpec {
 /// Root 4-tab scaffold that adapts between a bottom navigation dock on phones
 /// (`width < 600dp`) and a left NavigationRail on tablets/landscape.
 class AppShellScaffold extends StatelessWidget {
-  const AppShellScaffold({
-    super.key,
-    required this.navigationShell,
-  });
+  const AppShellScaffold({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  Widget _branchContent(BuildContext context) {
+    final ink = InkBoxTokens.of(context).inkMenu;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (ink) PositionedDirectional(
+          top: 0, end: 0, width: 350, height: 160,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: dark ? .17 : .20,
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  colors: [Colors.white, Colors.white, Colors.transparent],
+                  stops: [0, .36, 1],
+                ).createShader(rect),
+                child: Image.asset('assets/ink_menu_mountains.png',
+                  fit: BoxFit.cover, alignment: Alignment.topRight,
+                  color: dark ? Colors.white : null,
+                  colorBlendMode: dark ? BlendMode.difference : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+        navigationShell,
+      ],
+    );
+  }
+
   void _onSelectTab(int index) {
     FocusManager.instance.primaryFocus?.unfocus();
-    navigationShell.goBranch(
-      index,
-      initialLocation: index == navigationShell.currentIndex,
-    );
+    navigationShell.goBranch(index);
   }
 
   List<_NavItemSpec> _buildNavItems(BuildContext context) {
     final l10n = context.l10n;
     return [
       _NavItemSpec(l10n.navBooks, InkIcon.bookshelf),
-      _NavItemSpec(l10n.navManga, InkIcon.manga),
-      _NavItemSpec(l10n.navImport, InkIcon.importTray),
+      _NavItemSpec(l10n.navOnline, InkIcon.online),
+      _NavItemSpec(l10n.navDiscover, InkIcon.discover),
       _NavItemSpec(l10n.navMe, InkIcon.gear),
     ];
   }
@@ -181,7 +235,7 @@ class AppShellScaffold extends StatelessWidget {
               child: MediaQuery.removePadding(
                 context: context,
                 removeLeft: true,
-                child: navigationShell,
+                child: _branchContent(context),
               ),
             ),
           ],
@@ -194,7 +248,7 @@ class AppShellScaffold extends StatelessWidget {
         resizeToAvoidBottomInset: false,
         backgroundColor: tokens.canvasBg,
         extendBody: true,
-        body: navigationShell,
+        body: _branchContent(context),
         bottomNavigationBar: SafeArea(
           maintainBottomViewPadding: true,
           top: false,
@@ -213,7 +267,7 @@ class AppShellScaffold extends StatelessWidget {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: tokens.canvasBg,
-      body: navigationShell,
+      body: _branchContent(context),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: tokens.cardSurface,
@@ -403,69 +457,62 @@ class _FloatingBottomPillDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = InkBoxTokens.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: tokens.dockShadows,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 58),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          decoration: BoxDecoration(
-            color: tokens.cardSurface,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: tokens.subtleBorder, width: 1),
-          ),
-          child: Row(
-            children: List.generate(items.length, (i) {
-              final item = items[i];
-              final active = currentIndex == i;
-              return Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      color: active ? tokens.accentSoft : Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        InkIconWidget(
-                          item.icon,
-                          size: 19,
-                          color: active
-                              ? tokens.accentPrimary
-                              : tokens.inkMuted,
+    final ink = tokens.inkMenu;
+    final foreground = ink ? tokens.cardSurface : tokens.inkPrimary;
+    return FloatingCard(
+      radius: 24,
+      frosted: true,
+      inkGlass: ink,
+      padding: EdgeInsets.zero,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 58),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        child: Row(
+          children: List.generate(items.length, (i) {
+            final item = items[i];
+            final active = currentIndex == i;
+            return Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelect(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? (ink ? foreground.withValues(alpha: .14) : tokens.accentSoft)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      InkIconWidget(
+                        item.icon,
+                        size: 19,
+                        color: ink ? foreground : (active ? tokens.accentPrimary : tokens.inkMuted),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: active
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: ink ? foreground : (active ? tokens.accentPrimary : tokens.inkMuted),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight:
-                                active ? FontWeight.w600 : FontWeight.w500,
-                            color: active
-                                ? tokens.accentPrimary
-                                : tokens.inkMuted,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-              );
-            }),
-          ),
+              ),
+            );
+          }),
         ),
       ),
     );

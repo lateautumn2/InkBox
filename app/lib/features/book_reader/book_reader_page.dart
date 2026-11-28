@@ -26,6 +26,7 @@ import 'book_paginator.dart';
 import 'book_reader_settings.dart';
 import 'page_turn_painter.dart';
 import 'reader_highlight_canvas.dart';
+import 'reader_data.dart';
 
 /// Complete V1.0 Book Reader:
 /// - Supports EPUB/TXT/PDF (Original + Smart Reflow)/MOBI/AZW3/FB2/MD
@@ -42,11 +43,13 @@ class BookReaderPage extends ConsumerStatefulWidget {
     required this.bookId,
     this.initialChapterIndex,
     this.initialCharOffset,
+    this.data,
   });
 
   final int bookId;
   final int? initialChapterIndex;
   final int? initialCharOffset;
+  final ReaderData? data;
 
   @override
   ConsumerState<BookReaderPage> createState() => _BookReaderPageState();
@@ -71,6 +74,8 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
   int _pageIdx = 0;
   int _anchorCharOffset = 0;
   bool _loading = true;
+  String? _loadError;
+  Future<void> Function()? _retryLoad;
   bool _tocReversed = false;
 
   bool _menuVisible = false;
@@ -166,6 +171,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     _brightnessHideTimer?.cancel();
     _scrollCtrl.removeListener(_onScrollChanged);
     _persistProgress(flushTime: true);
+    widget.data?.dispose();
     _scrollCtrl.dispose();
     _tocScrollCtrl.dispose();
     _eventSub?.cancel();
@@ -209,7 +215,25 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
   }
 
   Future<void> _initReader() async {
-    final entry = await _db.findBookById(widget.bookId);
+    try {
+      await _initializeReader();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = error.toString();
+        _retryLoad = _initReader;
+      });
+    }
+  }
+
+  Future<void> _initializeReader() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    final online = await widget.data?.initialize();
+    final entry = online?.book ?? await _db.findBookById(widget.bookId);
     if (!mounted) return;
     if (entry == null) {
       setState(() => _loading = false);
@@ -227,7 +251,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       setState(() => _readerBrightness = initB.clamp(0.05, 1.0));
     }
 
-    _eventSub = _platform.events.listen((ev) {
+    _eventSub ??= _platform.events.listen((ev) {
       if (!mounted) return;
       if (ev.type == 'volume_key') {
         final dir = ev.payload['direction'];
@@ -239,20 +263,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       }
     });
 
-    final tocRules = await _db.getTocRules();
-    if (!mounted) return;
-    final forcedRule = book.tocRuleId != null
-        ? tocRules.where((r) => r.id == book.tocRuleId).firstOrNull
-        : null;
-    final loader = BookContentLoader(
-      rustCore: ref.read(rustCoreProvider),
-      l10n: context.l10n,
-    );
-    final tocResult = await loader.loadChapterToc(
-      book,
-      tocRules: tocRules,
-      forcedRule: forcedRule,
-    );
+    final tocResult = online?.toc ?? await _loadLocalToc(book);
     if (!mounted) return;
     final chapters = tocResult.chapters;
 
@@ -269,6 +280,18 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     if (!mounted) return;
 
     await _loadChapter(startCh, initialOffset: startOffset);
+  }
+
+  Future<LoadedTocResult> _loadLocalToc(Book book) async {
+    final tocRules = await _db.getTocRules();
+    if (!mounted) return const LoadedTocResult(chapters: []);
+    final forcedRule = tocRules
+        .where((rule) => rule.id == book.tocRuleId)
+        .firstOrNull;
+    return BookContentLoader(
+      rustCore: ref.read(rustCoreProvider),
+      l10n: context.l10n,
+    ).loadChapterToc(book, tocRules: tocRules, forcedRule: forcedRule);
   }
 
   Future<Book> _readableBook(Book entry) async {
@@ -303,6 +326,14 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
   }
 
   Future<void> _openBookDetailFromReader() async {
+    if (widget.data != null) {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/online/book/${widget.bookId}');
+      }
+      return;
+    }
     final book = _book;
     if (book == null) return;
     final prevRuleId = book.tocRuleId;
@@ -407,20 +438,25 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     final gen = ++_preloadGeneration;
     setState(() {
       _loading = true;
+      _loadError = null;
       _activeSelection = null;
       _inspectedAnnotation = null;
     });
 
     final settings = ref.read(bookReaderSettingsProvider);
-    final loader = BookContentLoader(
-      rustCore: ref.read(rustCoreProvider),
-      l10n: context.l10n,
-    );
-    final loaded = await loader.loadChapterContent(
-      _book!,
-      _chapters[clamped],
-      settings,
-    );
+    final LoadedBookChapter loaded;
+    try {
+      loaded = await _chapterContent(_book!, _chapters[clamped], settings);
+    } catch (error) {
+      if (!mounted || gen != _preloadGeneration) return;
+      setState(() {
+        _loading = false;
+        _loadError = error.toString();
+        _retryLoad = () =>
+            _loadChapter(idx, initialOffset: initialOffset, jumpEnd: jumpEnd);
+      });
+      return;
+    }
     if (!mounted || gen != _preloadGeneration) return;
 
     setState(() {
@@ -487,10 +523,6 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     final book = _book;
     if (book == null || _chapters.isEmpty) return;
     final settings = ref.read(bookReaderSettingsProvider);
-    final loader = BookContentLoader(
-      rustCore: ref.read(rustCoreProvider),
-      l10n: context.l10n,
-    );
 
     LoadedBookChapter? loadedNext;
     LoadedBookChapter? loadedPrev;
@@ -498,10 +530,11 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     if (_chapterIdx + 1 < _chapters.length &&
         (_nextChapter == null || _nextChapter!.index != _chapterIdx + 1)) {
       try {
-        loadedNext = await loader.loadChapterContent(
+        loadedNext = await _chapterContent(
           book,
           _chapters[_chapterIdx + 1],
           settings,
+          prefetch: true,
         );
       } catch (_) {}
     }
@@ -510,10 +543,11 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     if (_chapterIdx > 0 &&
         (_prevChapter == null || _prevChapter!.index != _chapterIdx - 1)) {
       try {
-        loadedPrev = await loader.loadChapterContent(
+        loadedPrev = await _chapterContent(
           book,
           _chapters[_chapterIdx - 1],
           settings,
+          prefetch: true,
         );
       } catch (_) {}
     }
@@ -546,6 +580,18 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       });
     }
   }
+
+  Future<LoadedBookChapter> _chapterContent(
+    Book book,
+    BookChapterRef chapter,
+    BookReaderSettings settings, {
+    bool prefetch = false,
+  }) =>
+      widget.data?.content(chapter, prefetch: prefetch) ??
+      BookContentLoader(
+        rustCore: ref.read(rustCoreProvider),
+        l10n: context.l10n,
+      ).loadChapterContent(book, chapter, settings);
 
   bool _computeIsDualSpread(Size viewport, BookReaderSettings settings) {
     if (_isNativePdfBitmapMode || settings.pageTurnMode == PageTurnMode.scroll) {
@@ -648,6 +694,9 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
   Future<void> _persistProgress({bool flushTime = false}) async {
     final book = _book;
     if (book == null || _chapters.isEmpty) return;
+    if (widget.data != null && (_loadError != null || _loadedChapter == null)) {
+      return;
+    }
     final settings = _progressSettings;
     final double chProgress;
     if (_isNativePdfBitmapMode) {
@@ -677,6 +726,15 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     if (flushTime) _sessionStart = DateTime.now();
 
     try {
+      final data = widget.data;
+      if (data != null) {
+        await data.saveProgress(
+          _chapters[_chapterIdx],
+          _anchorCharOffset,
+          totalRatio,
+        );
+        return;
+      }
       await _db.updateBookProgress(
         id: book.id,
         chapterIndex: _chapterIdx,
@@ -1075,7 +1133,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       AnnotationsCompanion.insert(
         uuid: 'bm_${book.contentHash}_${_chapterIdx}_$targetOffset',
         contentHash: book.contentHash,
-        mediaKind: 'book',
+        mediaKind: widget.data == null ? 'book' : 'online',
         kind: 'bookmark',
         chapterIndex: drift.Value(_chapterIdx),
         locator: 'ch:$_chapterIdx;off:$targetOffset',
@@ -1218,7 +1276,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       AnnotationsCompanion.insert(
         uuid: targetUuid,
         contentHash: book.contentHash,
-        mediaKind: 'book',
+        mediaKind: widget.data == null ? 'book' : 'online',
         kind: targetKind,
         chapterIndex: drift.Value(_chapterIdx),
         locator: 'ch:$_chapterIdx;off:${sel.start};end:${sel.end}',
@@ -2132,6 +2190,35 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
                 Center(
                   child: CircularProgressIndicator(color: tokens.accentPrimary),
                 )
+              else if (_loadError != null)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.data != null)
+                          Text(l10n.onlineOffline, textAlign: TextAlign.center),
+                        Text(_loadError!, textAlign: TextAlign.center),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            TextButton(
+                              onPressed: () => context.canPop()
+                                  ? context.pop()
+                                  : context.go('/online'),
+                              child: Text(l10n.close),
+                            ),
+                            FilledButton(
+                              onPressed: _retryLoad,
+                              child: Text(l10n.retry),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                )
               else if (isRealPdf && !settings.pdfReflowMode)
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -2676,21 +2763,42 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
                                 size: 18,
                                 color: tokens.inkPrimary,
                               ),
-                              onPressed: () => context.pop(),
+                              onPressed: () => context.canPop()
+                                  ? context.pop()
+                                  : context.go(
+                                      widget.data == null
+                                          ? '/bookshelf'
+                                          : '/online',
+                                    ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: GestureDetector(
                                 onTap: _openBookDetailFromReader,
-                                child: Text(
-                                  _book?.title ?? l10n.bookDetailsTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: tokens.inkPrimary,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      _book?.title ?? l10n.bookDetailsTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: tokens.inkPrimary,
+                                      ),
+                                    ),
+                                    if (widget.data case final data?)
+                                      Text(
+                                        '${data.sourceName} · ${l10n.onlineCached} ${data.cachedCount}/${_chapters.length}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),

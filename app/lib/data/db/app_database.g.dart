@@ -5308,6 +5308,2482 @@ class TocRulesCompanion extends UpdateCompanion<TocRule> {
   }
 }
 
+class $OnlineSourcesTable extends OnlineSources
+    with TableInfo<$OnlineSourcesTable, OnlineSource> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineSourcesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _engineMeta = const VerificationMeta('engine');
+  @override
+  late final GeneratedColumn<String> engine = GeneratedColumn<String>(
+    'engine',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _identityMeta = const VerificationMeta(
+    'identity',
+  );
+  @override
+  late final GeneratedColumn<String> identity = GeneratedColumn<String>(
+    'identity',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceUrlMeta = const VerificationMeta(
+    'sourceUrl',
+  );
+  @override
+  late final GeneratedColumn<String> sourceUrl = GeneratedColumn<String>(
+    'source_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceGroupMeta = const VerificationMeta(
+    'sourceGroup',
+  );
+  @override
+  late final GeneratedColumn<String> sourceGroup = GeneratedColumn<String>(
+    'source_group',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _originalMeta = const VerificationMeta(
+    'original',
+  );
+  @override
+  late final GeneratedColumn<String> original = GeneratedColumn<String>(
+    'original',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceHtmlMeta = const VerificationMeta(
+    'sourceHtml',
+  );
+  @override
+  late final GeneratedColumn<String> sourceHtml = GeneratedColumn<String>(
+    'source_html',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _discoverEnabledMeta = const VerificationMeta(
+    'discoverEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> discoverEnabled = GeneratedColumn<bool>(
+    'discover_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("discover_enabled" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _searchableMeta = const VerificationMeta(
+    'searchable',
+  );
+  @override
+  late final GeneratedColumn<bool> searchable = GeneratedColumn<bool>(
+    'searchable',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("searchable" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _discoverableMeta = const VerificationMeta(
+    'discoverable',
+  );
+  @override
+  late final GeneratedColumn<bool> discoverable = GeneratedColumn<bool>(
+    'discoverable',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("discoverable" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _healthMeta = const VerificationMeta('health');
+  @override
+  late final GeneratedColumn<String> health = GeneratedColumn<String>(
+    'health',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checkedAtMeta = const VerificationMeta(
+    'checkedAt',
+  );
+  @override
+  late final GeneratedColumn<int> checkedAt = GeneratedColumn<int>(
+    'checked_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _latencyMeta = const VerificationMeta(
+    'latency',
+  );
+  @override
+  late final GeneratedColumn<int> latency = GeneratedColumn<int>(
+    'latency',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    engine,
+    identity,
+    name,
+    sourceUrl,
+    sourceGroup,
+    original,
+    sourceHtml,
+    revision,
+    enabled,
+    discoverEnabled,
+    searchable,
+    discoverable,
+    health,
+    checkedAt,
+    latency,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_sources';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineSource> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('engine')) {
+      context.handle(
+        _engineMeta,
+        engine.isAcceptableOrUnknown(data['engine']!, _engineMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_engineMeta);
+    }
+    if (data.containsKey('identity')) {
+      context.handle(
+        _identityMeta,
+        identity.isAcceptableOrUnknown(data['identity']!, _identityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_identityMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('source_url')) {
+      context.handle(
+        _sourceUrlMeta,
+        sourceUrl.isAcceptableOrUnknown(data['source_url']!, _sourceUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceUrlMeta);
+    }
+    if (data.containsKey('source_group')) {
+      context.handle(
+        _sourceGroupMeta,
+        sourceGroup.isAcceptableOrUnknown(
+          data['source_group']!,
+          _sourceGroupMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceGroupMeta);
+    }
+    if (data.containsKey('original')) {
+      context.handle(
+        _originalMeta,
+        original.isAcceptableOrUnknown(data['original']!, _originalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_originalMeta);
+    }
+    if (data.containsKey('source_html')) {
+      context.handle(
+        _sourceHtmlMeta,
+        sourceHtml.isAcceptableOrUnknown(data['source_html']!, _sourceHtmlMeta),
+      );
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enabledMeta);
+    }
+    if (data.containsKey('discover_enabled')) {
+      context.handle(
+        _discoverEnabledMeta,
+        discoverEnabled.isAcceptableOrUnknown(
+          data['discover_enabled']!,
+          _discoverEnabledMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_discoverEnabledMeta);
+    }
+    if (data.containsKey('searchable')) {
+      context.handle(
+        _searchableMeta,
+        searchable.isAcceptableOrUnknown(data['searchable']!, _searchableMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_searchableMeta);
+    }
+    if (data.containsKey('discoverable')) {
+      context.handle(
+        _discoverableMeta,
+        discoverable.isAcceptableOrUnknown(
+          data['discoverable']!,
+          _discoverableMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_discoverableMeta);
+    }
+    if (data.containsKey('health')) {
+      context.handle(
+        _healthMeta,
+        health.isAcceptableOrUnknown(data['health']!, _healthMeta),
+      );
+    }
+    if (data.containsKey('checked_at')) {
+      context.handle(
+        _checkedAtMeta,
+        checkedAt.isAcceptableOrUnknown(data['checked_at']!, _checkedAtMeta),
+      );
+    }
+    if (data.containsKey('latency')) {
+      context.handle(
+        _latencyMeta,
+        latency.isAcceptableOrUnknown(data['latency']!, _latencyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {engine, identity},
+  ];
+  @override
+  OnlineSource map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineSource(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      engine: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}engine'],
+      )!,
+      identity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}identity'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      sourceUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_url'],
+      )!,
+      sourceGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_group'],
+      )!,
+      original: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original'],
+      )!,
+      sourceHtml: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_html'],
+      ),
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      discoverEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}discover_enabled'],
+      )!,
+      searchable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}searchable'],
+      )!,
+      discoverable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}discoverable'],
+      )!,
+      health: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}health'],
+      ),
+      checkedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}checked_at'],
+      ),
+      latency: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}latency'],
+      ),
+    );
+  }
+
+  @override
+  $OnlineSourcesTable createAlias(String alias) {
+    return $OnlineSourcesTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineSource extends DataClass implements Insertable<OnlineSource> {
+  final int id;
+  final String engine;
+  final String identity;
+  final String name;
+  final String sourceUrl;
+  final String sourceGroup;
+  final String original;
+  final String? sourceHtml;
+  final int revision;
+  final bool enabled;
+  final bool discoverEnabled;
+  final bool searchable;
+  final bool discoverable;
+  final String? health;
+  final int? checkedAt;
+  final int? latency;
+  const OnlineSource({
+    required this.id,
+    required this.engine,
+    required this.identity,
+    required this.name,
+    required this.sourceUrl,
+    required this.sourceGroup,
+    required this.original,
+    this.sourceHtml,
+    required this.revision,
+    required this.enabled,
+    required this.discoverEnabled,
+    required this.searchable,
+    required this.discoverable,
+    this.health,
+    this.checkedAt,
+    this.latency,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['engine'] = Variable<String>(engine);
+    map['identity'] = Variable<String>(identity);
+    map['name'] = Variable<String>(name);
+    map['source_url'] = Variable<String>(sourceUrl);
+    map['source_group'] = Variable<String>(sourceGroup);
+    map['original'] = Variable<String>(original);
+    if (!nullToAbsent || sourceHtml != null) {
+      map['source_html'] = Variable<String>(sourceHtml);
+    }
+    map['revision'] = Variable<int>(revision);
+    map['enabled'] = Variable<bool>(enabled);
+    map['discover_enabled'] = Variable<bool>(discoverEnabled);
+    map['searchable'] = Variable<bool>(searchable);
+    map['discoverable'] = Variable<bool>(discoverable);
+    if (!nullToAbsent || health != null) {
+      map['health'] = Variable<String>(health);
+    }
+    if (!nullToAbsent || checkedAt != null) {
+      map['checked_at'] = Variable<int>(checkedAt);
+    }
+    if (!nullToAbsent || latency != null) {
+      map['latency'] = Variable<int>(latency);
+    }
+    return map;
+  }
+
+  OnlineSourcesCompanion toCompanion(bool nullToAbsent) {
+    return OnlineSourcesCompanion(
+      id: Value(id),
+      engine: Value(engine),
+      identity: Value(identity),
+      name: Value(name),
+      sourceUrl: Value(sourceUrl),
+      sourceGroup: Value(sourceGroup),
+      original: Value(original),
+      sourceHtml: sourceHtml == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceHtml),
+      revision: Value(revision),
+      enabled: Value(enabled),
+      discoverEnabled: Value(discoverEnabled),
+      searchable: Value(searchable),
+      discoverable: Value(discoverable),
+      health: health == null && nullToAbsent
+          ? const Value.absent()
+          : Value(health),
+      checkedAt: checkedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkedAt),
+      latency: latency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latency),
+    );
+  }
+
+  factory OnlineSource.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineSource(
+      id: serializer.fromJson<int>(json['id']),
+      engine: serializer.fromJson<String>(json['engine']),
+      identity: serializer.fromJson<String>(json['identity']),
+      name: serializer.fromJson<String>(json['name']),
+      sourceUrl: serializer.fromJson<String>(json['sourceUrl']),
+      sourceGroup: serializer.fromJson<String>(json['sourceGroup']),
+      original: serializer.fromJson<String>(json['original']),
+      sourceHtml: serializer.fromJson<String?>(json['sourceHtml']),
+      revision: serializer.fromJson<int>(json['revision']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      discoverEnabled: serializer.fromJson<bool>(json['discoverEnabled']),
+      searchable: serializer.fromJson<bool>(json['searchable']),
+      discoverable: serializer.fromJson<bool>(json['discoverable']),
+      health: serializer.fromJson<String?>(json['health']),
+      checkedAt: serializer.fromJson<int?>(json['checkedAt']),
+      latency: serializer.fromJson<int?>(json['latency']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'engine': serializer.toJson<String>(engine),
+      'identity': serializer.toJson<String>(identity),
+      'name': serializer.toJson<String>(name),
+      'sourceUrl': serializer.toJson<String>(sourceUrl),
+      'sourceGroup': serializer.toJson<String>(sourceGroup),
+      'original': serializer.toJson<String>(original),
+      'sourceHtml': serializer.toJson<String?>(sourceHtml),
+      'revision': serializer.toJson<int>(revision),
+      'enabled': serializer.toJson<bool>(enabled),
+      'discoverEnabled': serializer.toJson<bool>(discoverEnabled),
+      'searchable': serializer.toJson<bool>(searchable),
+      'discoverable': serializer.toJson<bool>(discoverable),
+      'health': serializer.toJson<String?>(health),
+      'checkedAt': serializer.toJson<int?>(checkedAt),
+      'latency': serializer.toJson<int?>(latency),
+    };
+  }
+
+  OnlineSource copyWith({
+    int? id,
+    String? engine,
+    String? identity,
+    String? name,
+    String? sourceUrl,
+    String? sourceGroup,
+    String? original,
+    Value<String?> sourceHtml = const Value.absent(),
+    int? revision,
+    bool? enabled,
+    bool? discoverEnabled,
+    bool? searchable,
+    bool? discoverable,
+    Value<String?> health = const Value.absent(),
+    Value<int?> checkedAt = const Value.absent(),
+    Value<int?> latency = const Value.absent(),
+  }) => OnlineSource(
+    id: id ?? this.id,
+    engine: engine ?? this.engine,
+    identity: identity ?? this.identity,
+    name: name ?? this.name,
+    sourceUrl: sourceUrl ?? this.sourceUrl,
+    sourceGroup: sourceGroup ?? this.sourceGroup,
+    original: original ?? this.original,
+    sourceHtml: sourceHtml.present ? sourceHtml.value : this.sourceHtml,
+    revision: revision ?? this.revision,
+    enabled: enabled ?? this.enabled,
+    discoverEnabled: discoverEnabled ?? this.discoverEnabled,
+    searchable: searchable ?? this.searchable,
+    discoverable: discoverable ?? this.discoverable,
+    health: health.present ? health.value : this.health,
+    checkedAt: checkedAt.present ? checkedAt.value : this.checkedAt,
+    latency: latency.present ? latency.value : this.latency,
+  );
+  OnlineSource copyWithCompanion(OnlineSourcesCompanion data) {
+    return OnlineSource(
+      id: data.id.present ? data.id.value : this.id,
+      engine: data.engine.present ? data.engine.value : this.engine,
+      identity: data.identity.present ? data.identity.value : this.identity,
+      name: data.name.present ? data.name.value : this.name,
+      sourceUrl: data.sourceUrl.present ? data.sourceUrl.value : this.sourceUrl,
+      sourceGroup: data.sourceGroup.present
+          ? data.sourceGroup.value
+          : this.sourceGroup,
+      original: data.original.present ? data.original.value : this.original,
+      sourceHtml: data.sourceHtml.present
+          ? data.sourceHtml.value
+          : this.sourceHtml,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      discoverEnabled: data.discoverEnabled.present
+          ? data.discoverEnabled.value
+          : this.discoverEnabled,
+      searchable: data.searchable.present
+          ? data.searchable.value
+          : this.searchable,
+      discoverable: data.discoverable.present
+          ? data.discoverable.value
+          : this.discoverable,
+      health: data.health.present ? data.health.value : this.health,
+      checkedAt: data.checkedAt.present ? data.checkedAt.value : this.checkedAt,
+      latency: data.latency.present ? data.latency.value : this.latency,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineSource(')
+          ..write('id: $id, ')
+          ..write('engine: $engine, ')
+          ..write('identity: $identity, ')
+          ..write('name: $name, ')
+          ..write('sourceUrl: $sourceUrl, ')
+          ..write('sourceGroup: $sourceGroup, ')
+          ..write('original: $original, ')
+          ..write('sourceHtml: $sourceHtml, ')
+          ..write('revision: $revision, ')
+          ..write('enabled: $enabled, ')
+          ..write('discoverEnabled: $discoverEnabled, ')
+          ..write('searchable: $searchable, ')
+          ..write('discoverable: $discoverable, ')
+          ..write('health: $health, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('latency: $latency')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    engine,
+    identity,
+    name,
+    sourceUrl,
+    sourceGroup,
+    original,
+    sourceHtml,
+    revision,
+    enabled,
+    discoverEnabled,
+    searchable,
+    discoverable,
+    health,
+    checkedAt,
+    latency,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineSource &&
+          other.id == this.id &&
+          other.engine == this.engine &&
+          other.identity == this.identity &&
+          other.name == this.name &&
+          other.sourceUrl == this.sourceUrl &&
+          other.sourceGroup == this.sourceGroup &&
+          other.original == this.original &&
+          other.sourceHtml == this.sourceHtml &&
+          other.revision == this.revision &&
+          other.enabled == this.enabled &&
+          other.discoverEnabled == this.discoverEnabled &&
+          other.searchable == this.searchable &&
+          other.discoverable == this.discoverable &&
+          other.health == this.health &&
+          other.checkedAt == this.checkedAt &&
+          other.latency == this.latency);
+}
+
+class OnlineSourcesCompanion extends UpdateCompanion<OnlineSource> {
+  final Value<int> id;
+  final Value<String> engine;
+  final Value<String> identity;
+  final Value<String> name;
+  final Value<String> sourceUrl;
+  final Value<String> sourceGroup;
+  final Value<String> original;
+  final Value<String?> sourceHtml;
+  final Value<int> revision;
+  final Value<bool> enabled;
+  final Value<bool> discoverEnabled;
+  final Value<bool> searchable;
+  final Value<bool> discoverable;
+  final Value<String?> health;
+  final Value<int?> checkedAt;
+  final Value<int?> latency;
+  const OnlineSourcesCompanion({
+    this.id = const Value.absent(),
+    this.engine = const Value.absent(),
+    this.identity = const Value.absent(),
+    this.name = const Value.absent(),
+    this.sourceUrl = const Value.absent(),
+    this.sourceGroup = const Value.absent(),
+    this.original = const Value.absent(),
+    this.sourceHtml = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.discoverEnabled = const Value.absent(),
+    this.searchable = const Value.absent(),
+    this.discoverable = const Value.absent(),
+    this.health = const Value.absent(),
+    this.checkedAt = const Value.absent(),
+    this.latency = const Value.absent(),
+  });
+  OnlineSourcesCompanion.insert({
+    this.id = const Value.absent(),
+    required String engine,
+    required String identity,
+    required String name,
+    required String sourceUrl,
+    required String sourceGroup,
+    required String original,
+    this.sourceHtml = const Value.absent(),
+    this.revision = const Value.absent(),
+    required bool enabled,
+    required bool discoverEnabled,
+    required bool searchable,
+    required bool discoverable,
+    this.health = const Value.absent(),
+    this.checkedAt = const Value.absent(),
+    this.latency = const Value.absent(),
+  }) : engine = Value(engine),
+       identity = Value(identity),
+       name = Value(name),
+       sourceUrl = Value(sourceUrl),
+       sourceGroup = Value(sourceGroup),
+       original = Value(original),
+       enabled = Value(enabled),
+       discoverEnabled = Value(discoverEnabled),
+       searchable = Value(searchable),
+       discoverable = Value(discoverable);
+  static Insertable<OnlineSource> custom({
+    Expression<int>? id,
+    Expression<String>? engine,
+    Expression<String>? identity,
+    Expression<String>? name,
+    Expression<String>? sourceUrl,
+    Expression<String>? sourceGroup,
+    Expression<String>? original,
+    Expression<String>? sourceHtml,
+    Expression<int>? revision,
+    Expression<bool>? enabled,
+    Expression<bool>? discoverEnabled,
+    Expression<bool>? searchable,
+    Expression<bool>? discoverable,
+    Expression<String>? health,
+    Expression<int>? checkedAt,
+    Expression<int>? latency,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (engine != null) 'engine': engine,
+      if (identity != null) 'identity': identity,
+      if (name != null) 'name': name,
+      if (sourceUrl != null) 'source_url': sourceUrl,
+      if (sourceGroup != null) 'source_group': sourceGroup,
+      if (original != null) 'original': original,
+      if (sourceHtml != null) 'source_html': sourceHtml,
+      if (revision != null) 'revision': revision,
+      if (enabled != null) 'enabled': enabled,
+      if (discoverEnabled != null) 'discover_enabled': discoverEnabled,
+      if (searchable != null) 'searchable': searchable,
+      if (discoverable != null) 'discoverable': discoverable,
+      if (health != null) 'health': health,
+      if (checkedAt != null) 'checked_at': checkedAt,
+      if (latency != null) 'latency': latency,
+    });
+  }
+
+  OnlineSourcesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? engine,
+    Value<String>? identity,
+    Value<String>? name,
+    Value<String>? sourceUrl,
+    Value<String>? sourceGroup,
+    Value<String>? original,
+    Value<String?>? sourceHtml,
+    Value<int>? revision,
+    Value<bool>? enabled,
+    Value<bool>? discoverEnabled,
+    Value<bool>? searchable,
+    Value<bool>? discoverable,
+    Value<String?>? health,
+    Value<int?>? checkedAt,
+    Value<int?>? latency,
+  }) {
+    return OnlineSourcesCompanion(
+      id: id ?? this.id,
+      engine: engine ?? this.engine,
+      identity: identity ?? this.identity,
+      name: name ?? this.name,
+      sourceUrl: sourceUrl ?? this.sourceUrl,
+      sourceGroup: sourceGroup ?? this.sourceGroup,
+      original: original ?? this.original,
+      sourceHtml: sourceHtml ?? this.sourceHtml,
+      revision: revision ?? this.revision,
+      enabled: enabled ?? this.enabled,
+      discoverEnabled: discoverEnabled ?? this.discoverEnabled,
+      searchable: searchable ?? this.searchable,
+      discoverable: discoverable ?? this.discoverable,
+      health: health ?? this.health,
+      checkedAt: checkedAt ?? this.checkedAt,
+      latency: latency ?? this.latency,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (engine.present) {
+      map['engine'] = Variable<String>(engine.value);
+    }
+    if (identity.present) {
+      map['identity'] = Variable<String>(identity.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (sourceUrl.present) {
+      map['source_url'] = Variable<String>(sourceUrl.value);
+    }
+    if (sourceGroup.present) {
+      map['source_group'] = Variable<String>(sourceGroup.value);
+    }
+    if (original.present) {
+      map['original'] = Variable<String>(original.value);
+    }
+    if (sourceHtml.present) {
+      map['source_html'] = Variable<String>(sourceHtml.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (discoverEnabled.present) {
+      map['discover_enabled'] = Variable<bool>(discoverEnabled.value);
+    }
+    if (searchable.present) {
+      map['searchable'] = Variable<bool>(searchable.value);
+    }
+    if (discoverable.present) {
+      map['discoverable'] = Variable<bool>(discoverable.value);
+    }
+    if (health.present) {
+      map['health'] = Variable<String>(health.value);
+    }
+    if (checkedAt.present) {
+      map['checked_at'] = Variable<int>(checkedAt.value);
+    }
+    if (latency.present) {
+      map['latency'] = Variable<int>(latency.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineSourcesCompanion(')
+          ..write('id: $id, ')
+          ..write('engine: $engine, ')
+          ..write('identity: $identity, ')
+          ..write('name: $name, ')
+          ..write('sourceUrl: $sourceUrl, ')
+          ..write('sourceGroup: $sourceGroup, ')
+          ..write('original: $original, ')
+          ..write('sourceHtml: $sourceHtml, ')
+          ..write('revision: $revision, ')
+          ..write('enabled: $enabled, ')
+          ..write('discoverEnabled: $discoverEnabled, ')
+          ..write('searchable: $searchable, ')
+          ..write('discoverable: $discoverable, ')
+          ..write('health: $health, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('latency: $latency')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OnlineWorksTable extends OnlineWorks
+    with TableInfo<$OnlineWorksTable, OnlineWork> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineWorksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _authorMeta = const VerificationMeta('author');
+  @override
+  late final GeneratedColumn<String> author = GeneratedColumn<String>(
+    'author',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currentEditionMeta = const VerificationMeta(
+    'currentEdition',
+  );
+  @override
+  late final GeneratedColumn<int> currentEdition = GeneratedColumn<int>(
+    'current_edition',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _onShelfMeta = const VerificationMeta(
+    'onShelf',
+  );
+  @override
+  late final GeneratedColumn<bool> onShelf = GeneratedColumn<bool>(
+    'on_shelf',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("on_shelf" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _chapterIndexMeta = const VerificationMeta(
+    'chapterIndex',
+  );
+  @override
+  late final GeneratedColumn<int> chapterIndex = GeneratedColumn<int>(
+    'chapter_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _chapterIdMeta = const VerificationMeta(
+    'chapterId',
+  );
+  @override
+  late final GeneratedColumn<String> chapterId = GeneratedColumn<String>(
+    'chapter_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _locationRevisionMeta = const VerificationMeta(
+    'locationRevision',
+  );
+  @override
+  late final GeneratedColumn<int> locationRevision = GeneratedColumn<int>(
+    'location_revision',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _charOffsetMeta = const VerificationMeta(
+    'charOffset',
+  );
+  @override
+  late final GeneratedColumn<int> charOffset = GeneratedColumn<int>(
+    'char_offset',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _progressMeta = const VerificationMeta(
+    'progress',
+  );
+  @override
+  late final GeneratedColumn<double> progress = GeneratedColumn<double>(
+    'progress',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    author,
+    currentEdition,
+    onShelf,
+    chapterIndex,
+    chapterId,
+    locationRevision,
+    charOffset,
+    progress,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_works';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineWork> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('author')) {
+      context.handle(
+        _authorMeta,
+        author.isAcceptableOrUnknown(data['author']!, _authorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_authorMeta);
+    }
+    if (data.containsKey('current_edition')) {
+      context.handle(
+        _currentEditionMeta,
+        currentEdition.isAcceptableOrUnknown(
+          data['current_edition']!,
+          _currentEditionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('on_shelf')) {
+      context.handle(
+        _onShelfMeta,
+        onShelf.isAcceptableOrUnknown(data['on_shelf']!, _onShelfMeta),
+      );
+    }
+    if (data.containsKey('chapter_index')) {
+      context.handle(
+        _chapterIndexMeta,
+        chapterIndex.isAcceptableOrUnknown(
+          data['chapter_index']!,
+          _chapterIndexMeta,
+        ),
+      );
+    }
+    if (data.containsKey('chapter_id')) {
+      context.handle(
+        _chapterIdMeta,
+        chapterId.isAcceptableOrUnknown(data['chapter_id']!, _chapterIdMeta),
+      );
+    }
+    if (data.containsKey('location_revision')) {
+      context.handle(
+        _locationRevisionMeta,
+        locationRevision.isAcceptableOrUnknown(
+          data['location_revision']!,
+          _locationRevisionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('char_offset')) {
+      context.handle(
+        _charOffsetMeta,
+        charOffset.isAcceptableOrUnknown(data['char_offset']!, _charOffsetMeta),
+      );
+    }
+    if (data.containsKey('progress')) {
+      context.handle(
+        _progressMeta,
+        progress.isAcceptableOrUnknown(data['progress']!, _progressMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OnlineWork map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineWork(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      author: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author'],
+      )!,
+      currentEdition: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}current_edition'],
+      ),
+      onShelf: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}on_shelf'],
+      )!,
+      chapterIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chapter_index'],
+      )!,
+      chapterId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapter_id'],
+      ),
+      locationRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}location_revision'],
+      ),
+      charOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}char_offset'],
+      )!,
+      progress: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}progress'],
+      )!,
+    );
+  }
+
+  @override
+  $OnlineWorksTable createAlias(String alias) {
+    return $OnlineWorksTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineWork extends DataClass implements Insertable<OnlineWork> {
+  final int id;
+  final String title;
+  final String author;
+  final int? currentEdition;
+  final bool onShelf;
+  final int chapterIndex;
+  final String? chapterId;
+  final int? locationRevision;
+  final int charOffset;
+  final double progress;
+  const OnlineWork({
+    required this.id,
+    required this.title,
+    required this.author,
+    this.currentEdition,
+    required this.onShelf,
+    required this.chapterIndex,
+    this.chapterId,
+    this.locationRevision,
+    required this.charOffset,
+    required this.progress,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['author'] = Variable<String>(author);
+    if (!nullToAbsent || currentEdition != null) {
+      map['current_edition'] = Variable<int>(currentEdition);
+    }
+    map['on_shelf'] = Variable<bool>(onShelf);
+    map['chapter_index'] = Variable<int>(chapterIndex);
+    if (!nullToAbsent || chapterId != null) {
+      map['chapter_id'] = Variable<String>(chapterId);
+    }
+    if (!nullToAbsent || locationRevision != null) {
+      map['location_revision'] = Variable<int>(locationRevision);
+    }
+    map['char_offset'] = Variable<int>(charOffset);
+    map['progress'] = Variable<double>(progress);
+    return map;
+  }
+
+  OnlineWorksCompanion toCompanion(bool nullToAbsent) {
+    return OnlineWorksCompanion(
+      id: Value(id),
+      title: Value(title),
+      author: Value(author),
+      currentEdition: currentEdition == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currentEdition),
+      onShelf: Value(onShelf),
+      chapterIndex: Value(chapterIndex),
+      chapterId: chapterId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chapterId),
+      locationRevision: locationRevision == null && nullToAbsent
+          ? const Value.absent()
+          : Value(locationRevision),
+      charOffset: Value(charOffset),
+      progress: Value(progress),
+    );
+  }
+
+  factory OnlineWork.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineWork(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      author: serializer.fromJson<String>(json['author']),
+      currentEdition: serializer.fromJson<int?>(json['currentEdition']),
+      onShelf: serializer.fromJson<bool>(json['onShelf']),
+      chapterIndex: serializer.fromJson<int>(json['chapterIndex']),
+      chapterId: serializer.fromJson<String?>(json['chapterId']),
+      locationRevision: serializer.fromJson<int?>(json['locationRevision']),
+      charOffset: serializer.fromJson<int>(json['charOffset']),
+      progress: serializer.fromJson<double>(json['progress']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'author': serializer.toJson<String>(author),
+      'currentEdition': serializer.toJson<int?>(currentEdition),
+      'onShelf': serializer.toJson<bool>(onShelf),
+      'chapterIndex': serializer.toJson<int>(chapterIndex),
+      'chapterId': serializer.toJson<String?>(chapterId),
+      'locationRevision': serializer.toJson<int?>(locationRevision),
+      'charOffset': serializer.toJson<int>(charOffset),
+      'progress': serializer.toJson<double>(progress),
+    };
+  }
+
+  OnlineWork copyWith({
+    int? id,
+    String? title,
+    String? author,
+    Value<int?> currentEdition = const Value.absent(),
+    bool? onShelf,
+    int? chapterIndex,
+    Value<String?> chapterId = const Value.absent(),
+    Value<int?> locationRevision = const Value.absent(),
+    int? charOffset,
+    double? progress,
+  }) => OnlineWork(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    author: author ?? this.author,
+    currentEdition: currentEdition.present
+        ? currentEdition.value
+        : this.currentEdition,
+    onShelf: onShelf ?? this.onShelf,
+    chapterIndex: chapterIndex ?? this.chapterIndex,
+    chapterId: chapterId.present ? chapterId.value : this.chapterId,
+    locationRevision: locationRevision.present
+        ? locationRevision.value
+        : this.locationRevision,
+    charOffset: charOffset ?? this.charOffset,
+    progress: progress ?? this.progress,
+  );
+  OnlineWork copyWithCompanion(OnlineWorksCompanion data) {
+    return OnlineWork(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      author: data.author.present ? data.author.value : this.author,
+      currentEdition: data.currentEdition.present
+          ? data.currentEdition.value
+          : this.currentEdition,
+      onShelf: data.onShelf.present ? data.onShelf.value : this.onShelf,
+      chapterIndex: data.chapterIndex.present
+          ? data.chapterIndex.value
+          : this.chapterIndex,
+      chapterId: data.chapterId.present ? data.chapterId.value : this.chapterId,
+      locationRevision: data.locationRevision.present
+          ? data.locationRevision.value
+          : this.locationRevision,
+      charOffset: data.charOffset.present
+          ? data.charOffset.value
+          : this.charOffset,
+      progress: data.progress.present ? data.progress.value : this.progress,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineWork(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('author: $author, ')
+          ..write('currentEdition: $currentEdition, ')
+          ..write('onShelf: $onShelf, ')
+          ..write('chapterIndex: $chapterIndex, ')
+          ..write('chapterId: $chapterId, ')
+          ..write('locationRevision: $locationRevision, ')
+          ..write('charOffset: $charOffset, ')
+          ..write('progress: $progress')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    author,
+    currentEdition,
+    onShelf,
+    chapterIndex,
+    chapterId,
+    locationRevision,
+    charOffset,
+    progress,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineWork &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.author == this.author &&
+          other.currentEdition == this.currentEdition &&
+          other.onShelf == this.onShelf &&
+          other.chapterIndex == this.chapterIndex &&
+          other.chapterId == this.chapterId &&
+          other.locationRevision == this.locationRevision &&
+          other.charOffset == this.charOffset &&
+          other.progress == this.progress);
+}
+
+class OnlineWorksCompanion extends UpdateCompanion<OnlineWork> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<String> author;
+  final Value<int?> currentEdition;
+  final Value<bool> onShelf;
+  final Value<int> chapterIndex;
+  final Value<String?> chapterId;
+  final Value<int?> locationRevision;
+  final Value<int> charOffset;
+  final Value<double> progress;
+  const OnlineWorksCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.author = const Value.absent(),
+    this.currentEdition = const Value.absent(),
+    this.onShelf = const Value.absent(),
+    this.chapterIndex = const Value.absent(),
+    this.chapterId = const Value.absent(),
+    this.locationRevision = const Value.absent(),
+    this.charOffset = const Value.absent(),
+    this.progress = const Value.absent(),
+  });
+  OnlineWorksCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required String author,
+    this.currentEdition = const Value.absent(),
+    this.onShelf = const Value.absent(),
+    this.chapterIndex = const Value.absent(),
+    this.chapterId = const Value.absent(),
+    this.locationRevision = const Value.absent(),
+    this.charOffset = const Value.absent(),
+    this.progress = const Value.absent(),
+  }) : title = Value(title),
+       author = Value(author);
+  static Insertable<OnlineWork> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<String>? author,
+    Expression<int>? currentEdition,
+    Expression<bool>? onShelf,
+    Expression<int>? chapterIndex,
+    Expression<String>? chapterId,
+    Expression<int>? locationRevision,
+    Expression<int>? charOffset,
+    Expression<double>? progress,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (author != null) 'author': author,
+      if (currentEdition != null) 'current_edition': currentEdition,
+      if (onShelf != null) 'on_shelf': onShelf,
+      if (chapterIndex != null) 'chapter_index': chapterIndex,
+      if (chapterId != null) 'chapter_id': chapterId,
+      if (locationRevision != null) 'location_revision': locationRevision,
+      if (charOffset != null) 'char_offset': charOffset,
+      if (progress != null) 'progress': progress,
+    });
+  }
+
+  OnlineWorksCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<String>? author,
+    Value<int?>? currentEdition,
+    Value<bool>? onShelf,
+    Value<int>? chapterIndex,
+    Value<String?>? chapterId,
+    Value<int?>? locationRevision,
+    Value<int>? charOffset,
+    Value<double>? progress,
+  }) {
+    return OnlineWorksCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      currentEdition: currentEdition ?? this.currentEdition,
+      onShelf: onShelf ?? this.onShelf,
+      chapterIndex: chapterIndex ?? this.chapterIndex,
+      chapterId: chapterId ?? this.chapterId,
+      locationRevision: locationRevision ?? this.locationRevision,
+      charOffset: charOffset ?? this.charOffset,
+      progress: progress ?? this.progress,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (author.present) {
+      map['author'] = Variable<String>(author.value);
+    }
+    if (currentEdition.present) {
+      map['current_edition'] = Variable<int>(currentEdition.value);
+    }
+    if (onShelf.present) {
+      map['on_shelf'] = Variable<bool>(onShelf.value);
+    }
+    if (chapterIndex.present) {
+      map['chapter_index'] = Variable<int>(chapterIndex.value);
+    }
+    if (chapterId.present) {
+      map['chapter_id'] = Variable<String>(chapterId.value);
+    }
+    if (locationRevision.present) {
+      map['location_revision'] = Variable<int>(locationRevision.value);
+    }
+    if (charOffset.present) {
+      map['char_offset'] = Variable<int>(charOffset.value);
+    }
+    if (progress.present) {
+      map['progress'] = Variable<double>(progress.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineWorksCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('author: $author, ')
+          ..write('currentEdition: $currentEdition, ')
+          ..write('onShelf: $onShelf, ')
+          ..write('chapterIndex: $chapterIndex, ')
+          ..write('chapterId: $chapterId, ')
+          ..write('locationRevision: $locationRevision, ')
+          ..write('charOffset: $charOffset, ')
+          ..write('progress: $progress')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OnlineEditionsTable extends OnlineEditions
+    with TableInfo<$OnlineEditionsTable, OnlineEdition> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineEditionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _workIdMeta = const VerificationMeta('workId');
+  @override
+  late final GeneratedColumn<int> workId = GeneratedColumn<int>(
+    'work_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES online_works(id)',
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<int> sourceId = GeneratedColumn<int>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES online_sources(id)',
+  );
+  static const VerificationMeta _nativeIdMeta = const VerificationMeta(
+    'nativeId',
+  );
+  @override
+  late final GeneratedColumn<String> nativeId = GeneratedColumn<String>(
+    'native_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _metadataMeta = const VerificationMeta(
+    'metadata',
+  );
+  @override
+  late final GeneratedColumn<String> metadata = GeneratedColumn<String>(
+    'metadata',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    workId,
+    sourceId,
+    nativeId,
+    metadata,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_editions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineEdition> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('work_id')) {
+      context.handle(
+        _workIdMeta,
+        workId.isAcceptableOrUnknown(data['work_id']!, _workIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_workIdMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('native_id')) {
+      context.handle(
+        _nativeIdMeta,
+        nativeId.isAcceptableOrUnknown(data['native_id']!, _nativeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nativeIdMeta);
+    }
+    if (data.containsKey('metadata')) {
+      context.handle(
+        _metadataMeta,
+        metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_metadataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {sourceId, nativeId},
+  ];
+  @override
+  OnlineEdition map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineEdition(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      workId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}work_id'],
+      )!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}source_id'],
+      )!,
+      nativeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}native_id'],
+      )!,
+      metadata: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}metadata'],
+      )!,
+    );
+  }
+
+  @override
+  $OnlineEditionsTable createAlias(String alias) {
+    return $OnlineEditionsTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineEdition extends DataClass implements Insertable<OnlineEdition> {
+  final int id;
+  final int workId;
+  final int sourceId;
+  final String nativeId;
+  final String metadata;
+  const OnlineEdition({
+    required this.id,
+    required this.workId,
+    required this.sourceId,
+    required this.nativeId,
+    required this.metadata,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['work_id'] = Variable<int>(workId);
+    map['source_id'] = Variable<int>(sourceId);
+    map['native_id'] = Variable<String>(nativeId);
+    map['metadata'] = Variable<String>(metadata);
+    return map;
+  }
+
+  OnlineEditionsCompanion toCompanion(bool nullToAbsent) {
+    return OnlineEditionsCompanion(
+      id: Value(id),
+      workId: Value(workId),
+      sourceId: Value(sourceId),
+      nativeId: Value(nativeId),
+      metadata: Value(metadata),
+    );
+  }
+
+  factory OnlineEdition.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineEdition(
+      id: serializer.fromJson<int>(json['id']),
+      workId: serializer.fromJson<int>(json['workId']),
+      sourceId: serializer.fromJson<int>(json['sourceId']),
+      nativeId: serializer.fromJson<String>(json['nativeId']),
+      metadata: serializer.fromJson<String>(json['metadata']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'workId': serializer.toJson<int>(workId),
+      'sourceId': serializer.toJson<int>(sourceId),
+      'nativeId': serializer.toJson<String>(nativeId),
+      'metadata': serializer.toJson<String>(metadata),
+    };
+  }
+
+  OnlineEdition copyWith({
+    int? id,
+    int? workId,
+    int? sourceId,
+    String? nativeId,
+    String? metadata,
+  }) => OnlineEdition(
+    id: id ?? this.id,
+    workId: workId ?? this.workId,
+    sourceId: sourceId ?? this.sourceId,
+    nativeId: nativeId ?? this.nativeId,
+    metadata: metadata ?? this.metadata,
+  );
+  OnlineEdition copyWithCompanion(OnlineEditionsCompanion data) {
+    return OnlineEdition(
+      id: data.id.present ? data.id.value : this.id,
+      workId: data.workId.present ? data.workId.value : this.workId,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      nativeId: data.nativeId.present ? data.nativeId.value : this.nativeId,
+      metadata: data.metadata.present ? data.metadata.value : this.metadata,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineEdition(')
+          ..write('id: $id, ')
+          ..write('workId: $workId, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('nativeId: $nativeId, ')
+          ..write('metadata: $metadata')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, workId, sourceId, nativeId, metadata);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineEdition &&
+          other.id == this.id &&
+          other.workId == this.workId &&
+          other.sourceId == this.sourceId &&
+          other.nativeId == this.nativeId &&
+          other.metadata == this.metadata);
+}
+
+class OnlineEditionsCompanion extends UpdateCompanion<OnlineEdition> {
+  final Value<int> id;
+  final Value<int> workId;
+  final Value<int> sourceId;
+  final Value<String> nativeId;
+  final Value<String> metadata;
+  const OnlineEditionsCompanion({
+    this.id = const Value.absent(),
+    this.workId = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.nativeId = const Value.absent(),
+    this.metadata = const Value.absent(),
+  });
+  OnlineEditionsCompanion.insert({
+    this.id = const Value.absent(),
+    required int workId,
+    required int sourceId,
+    required String nativeId,
+    required String metadata,
+  }) : workId = Value(workId),
+       sourceId = Value(sourceId),
+       nativeId = Value(nativeId),
+       metadata = Value(metadata);
+  static Insertable<OnlineEdition> custom({
+    Expression<int>? id,
+    Expression<int>? workId,
+    Expression<int>? sourceId,
+    Expression<String>? nativeId,
+    Expression<String>? metadata,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (workId != null) 'work_id': workId,
+      if (sourceId != null) 'source_id': sourceId,
+      if (nativeId != null) 'native_id': nativeId,
+      if (metadata != null) 'metadata': metadata,
+    });
+  }
+
+  OnlineEditionsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? workId,
+    Value<int>? sourceId,
+    Value<String>? nativeId,
+    Value<String>? metadata,
+  }) {
+    return OnlineEditionsCompanion(
+      id: id ?? this.id,
+      workId: workId ?? this.workId,
+      sourceId: sourceId ?? this.sourceId,
+      nativeId: nativeId ?? this.nativeId,
+      metadata: metadata ?? this.metadata,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (workId.present) {
+      map['work_id'] = Variable<int>(workId.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<int>(sourceId.value);
+    }
+    if (nativeId.present) {
+      map['native_id'] = Variable<String>(nativeId.value);
+    }
+    if (metadata.present) {
+      map['metadata'] = Variable<String>(metadata.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineEditionsCompanion(')
+          ..write('id: $id, ')
+          ..write('workId: $workId, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('nativeId: $nativeId, ')
+          ..write('metadata: $metadata')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OnlineCatalogsTable extends OnlineCatalogs
+    with TableInfo<$OnlineCatalogsTable, OnlineCatalog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineCatalogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _editionIdMeta = const VerificationMeta(
+    'editionId',
+  );
+  @override
+  late final GeneratedColumn<int> editionId = GeneratedColumn<int>(
+    'edition_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES online_editions(id)',
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chaptersMeta = const VerificationMeta(
+    'chapters',
+  );
+  @override
+  late final GeneratedColumn<String> chapters = GeneratedColumn<String>(
+    'chapters',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [editionId, revision, chapters];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_catalogs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineCatalog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('edition_id')) {
+      context.handle(
+        _editionIdMeta,
+        editionId.isAcceptableOrUnknown(data['edition_id']!, _editionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editionIdMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    if (data.containsKey('chapters')) {
+      context.handle(
+        _chaptersMeta,
+        chapters.isAcceptableOrUnknown(data['chapters']!, _chaptersMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chaptersMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {editionId, revision};
+  @override
+  OnlineCatalog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineCatalog(
+      editionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}edition_id'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      chapters: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapters'],
+      )!,
+    );
+  }
+
+  @override
+  $OnlineCatalogsTable createAlias(String alias) {
+    return $OnlineCatalogsTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineCatalog extends DataClass implements Insertable<OnlineCatalog> {
+  final int editionId;
+  final int revision;
+  final String chapters;
+  const OnlineCatalog({
+    required this.editionId,
+    required this.revision,
+    required this.chapters,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['edition_id'] = Variable<int>(editionId);
+    map['revision'] = Variable<int>(revision);
+    map['chapters'] = Variable<String>(chapters);
+    return map;
+  }
+
+  OnlineCatalogsCompanion toCompanion(bool nullToAbsent) {
+    return OnlineCatalogsCompanion(
+      editionId: Value(editionId),
+      revision: Value(revision),
+      chapters: Value(chapters),
+    );
+  }
+
+  factory OnlineCatalog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineCatalog(
+      editionId: serializer.fromJson<int>(json['editionId']),
+      revision: serializer.fromJson<int>(json['revision']),
+      chapters: serializer.fromJson<String>(json['chapters']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'editionId': serializer.toJson<int>(editionId),
+      'revision': serializer.toJson<int>(revision),
+      'chapters': serializer.toJson<String>(chapters),
+    };
+  }
+
+  OnlineCatalog copyWith({int? editionId, int? revision, String? chapters}) =>
+      OnlineCatalog(
+        editionId: editionId ?? this.editionId,
+        revision: revision ?? this.revision,
+        chapters: chapters ?? this.chapters,
+      );
+  OnlineCatalog copyWithCompanion(OnlineCatalogsCompanion data) {
+    return OnlineCatalog(
+      editionId: data.editionId.present ? data.editionId.value : this.editionId,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      chapters: data.chapters.present ? data.chapters.value : this.chapters,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineCatalog(')
+          ..write('editionId: $editionId, ')
+          ..write('revision: $revision, ')
+          ..write('chapters: $chapters')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(editionId, revision, chapters);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineCatalog &&
+          other.editionId == this.editionId &&
+          other.revision == this.revision &&
+          other.chapters == this.chapters);
+}
+
+class OnlineCatalogsCompanion extends UpdateCompanion<OnlineCatalog> {
+  final Value<int> editionId;
+  final Value<int> revision;
+  final Value<String> chapters;
+  final Value<int> rowid;
+  const OnlineCatalogsCompanion({
+    this.editionId = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.chapters = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OnlineCatalogsCompanion.insert({
+    required int editionId,
+    required int revision,
+    required String chapters,
+    this.rowid = const Value.absent(),
+  }) : editionId = Value(editionId),
+       revision = Value(revision),
+       chapters = Value(chapters);
+  static Insertable<OnlineCatalog> custom({
+    Expression<int>? editionId,
+    Expression<int>? revision,
+    Expression<String>? chapters,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (editionId != null) 'edition_id': editionId,
+      if (revision != null) 'revision': revision,
+      if (chapters != null) 'chapters': chapters,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OnlineCatalogsCompanion copyWith({
+    Value<int>? editionId,
+    Value<int>? revision,
+    Value<String>? chapters,
+    Value<int>? rowid,
+  }) {
+    return OnlineCatalogsCompanion(
+      editionId: editionId ?? this.editionId,
+      revision: revision ?? this.revision,
+      chapters: chapters ?? this.chapters,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (editionId.present) {
+      map['edition_id'] = Variable<int>(editionId.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (chapters.present) {
+      map['chapters'] = Variable<String>(chapters.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineCatalogsCompanion(')
+          ..write('editionId: $editionId, ')
+          ..write('revision: $revision, ')
+          ..write('chapters: $chapters, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OnlineCachedChaptersTable extends OnlineCachedChapters
+    with TableInfo<$OnlineCachedChaptersTable, OnlineCachedChapter> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineCachedChaptersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _editionIdMeta = const VerificationMeta(
+    'editionId',
+  );
+  @override
+  late final GeneratedColumn<int> editionId = GeneratedColumn<int>(
+    'edition_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES online_editions(id)',
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nativeIdMeta = const VerificationMeta(
+    'nativeId',
+  );
+  @override
+  late final GeneratedColumn<String> nativeId = GeneratedColumn<String>(
+    'native_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    editionId,
+    revision,
+    nativeId,
+    content,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_cached_chapters';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineCachedChapter> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('edition_id')) {
+      context.handle(
+        _editionIdMeta,
+        editionId.isAcceptableOrUnknown(data['edition_id']!, _editionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editionIdMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    if (data.containsKey('native_id')) {
+      context.handle(
+        _nativeIdMeta,
+        nativeId.isAcceptableOrUnknown(data['native_id']!, _nativeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nativeIdMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {editionId, revision, nativeId};
+  @override
+  OnlineCachedChapter map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineCachedChapter(
+      editionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}edition_id'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      nativeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}native_id'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+    );
+  }
+
+  @override
+  $OnlineCachedChaptersTable createAlias(String alias) {
+    return $OnlineCachedChaptersTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineCachedChapter extends DataClass
+    implements Insertable<OnlineCachedChapter> {
+  final int editionId;
+  final int revision;
+  final String nativeId;
+  final String content;
+  const OnlineCachedChapter({
+    required this.editionId,
+    required this.revision,
+    required this.nativeId,
+    required this.content,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['edition_id'] = Variable<int>(editionId);
+    map['revision'] = Variable<int>(revision);
+    map['native_id'] = Variable<String>(nativeId);
+    map['content'] = Variable<String>(content);
+    return map;
+  }
+
+  OnlineCachedChaptersCompanion toCompanion(bool nullToAbsent) {
+    return OnlineCachedChaptersCompanion(
+      editionId: Value(editionId),
+      revision: Value(revision),
+      nativeId: Value(nativeId),
+      content: Value(content),
+    );
+  }
+
+  factory OnlineCachedChapter.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineCachedChapter(
+      editionId: serializer.fromJson<int>(json['editionId']),
+      revision: serializer.fromJson<int>(json['revision']),
+      nativeId: serializer.fromJson<String>(json['nativeId']),
+      content: serializer.fromJson<String>(json['content']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'editionId': serializer.toJson<int>(editionId),
+      'revision': serializer.toJson<int>(revision),
+      'nativeId': serializer.toJson<String>(nativeId),
+      'content': serializer.toJson<String>(content),
+    };
+  }
+
+  OnlineCachedChapter copyWith({
+    int? editionId,
+    int? revision,
+    String? nativeId,
+    String? content,
+  }) => OnlineCachedChapter(
+    editionId: editionId ?? this.editionId,
+    revision: revision ?? this.revision,
+    nativeId: nativeId ?? this.nativeId,
+    content: content ?? this.content,
+  );
+  OnlineCachedChapter copyWithCompanion(OnlineCachedChaptersCompanion data) {
+    return OnlineCachedChapter(
+      editionId: data.editionId.present ? data.editionId.value : this.editionId,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      nativeId: data.nativeId.present ? data.nativeId.value : this.nativeId,
+      content: data.content.present ? data.content.value : this.content,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineCachedChapter(')
+          ..write('editionId: $editionId, ')
+          ..write('revision: $revision, ')
+          ..write('nativeId: $nativeId, ')
+          ..write('content: $content')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(editionId, revision, nativeId, content);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineCachedChapter &&
+          other.editionId == this.editionId &&
+          other.revision == this.revision &&
+          other.nativeId == this.nativeId &&
+          other.content == this.content);
+}
+
+class OnlineCachedChaptersCompanion
+    extends UpdateCompanion<OnlineCachedChapter> {
+  final Value<int> editionId;
+  final Value<int> revision;
+  final Value<String> nativeId;
+  final Value<String> content;
+  final Value<int> rowid;
+  const OnlineCachedChaptersCompanion({
+    this.editionId = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.nativeId = const Value.absent(),
+    this.content = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OnlineCachedChaptersCompanion.insert({
+    required int editionId,
+    required int revision,
+    required String nativeId,
+    required String content,
+    this.rowid = const Value.absent(),
+  }) : editionId = Value(editionId),
+       revision = Value(revision),
+       nativeId = Value(nativeId),
+       content = Value(content);
+  static Insertable<OnlineCachedChapter> custom({
+    Expression<int>? editionId,
+    Expression<int>? revision,
+    Expression<String>? nativeId,
+    Expression<String>? content,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (editionId != null) 'edition_id': editionId,
+      if (revision != null) 'revision': revision,
+      if (nativeId != null) 'native_id': nativeId,
+      if (content != null) 'content': content,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OnlineCachedChaptersCompanion copyWith({
+    Value<int>? editionId,
+    Value<int>? revision,
+    Value<String>? nativeId,
+    Value<String>? content,
+    Value<int>? rowid,
+  }) {
+    return OnlineCachedChaptersCompanion(
+      editionId: editionId ?? this.editionId,
+      revision: revision ?? this.revision,
+      nativeId: nativeId ?? this.nativeId,
+      content: content ?? this.content,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (editionId.present) {
+      map['edition_id'] = Variable<int>(editionId.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (nativeId.present) {
+      map['native_id'] = Variable<String>(nativeId.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineCachedChaptersCompanion(')
+          ..write('editionId: $editionId, ')
+          ..write('revision: $revision, ')
+          ..write('nativeId: $nativeId, ')
+          ..write('content: $content, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5319,6 +7795,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncStatesTable syncStates = $SyncStatesTable(this);
   late final $ShelvesTable shelves = $ShelvesTable(this);
   late final $TocRulesTable tocRules = $TocRulesTable(this);
+  late final $OnlineSourcesTable onlineSources = $OnlineSourcesTable(this);
+  late final $OnlineWorksTable onlineWorks = $OnlineWorksTable(this);
+  late final $OnlineEditionsTable onlineEditions = $OnlineEditionsTable(this);
+  late final $OnlineCatalogsTable onlineCatalogs = $OnlineCatalogsTable(this);
+  late final $OnlineCachedChaptersTable onlineCachedChapters =
+      $OnlineCachedChaptersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5332,6 +7814,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncStates,
     shelves,
     tocRules,
+    onlineSources,
+    onlineWorks,
+    onlineEditions,
+    onlineCatalogs,
+    onlineCachedChapters,
   ];
 }
 
@@ -7855,6 +10342,2165 @@ typedef $$TocRulesTableProcessedTableManager =
       TocRule,
       PrefetchHooks Function()
     >;
+typedef $$OnlineSourcesTableCreateCompanionBuilder =
+    OnlineSourcesCompanion Function({
+      Value<int> id,
+      required String engine,
+      required String identity,
+      required String name,
+      required String sourceUrl,
+      required String sourceGroup,
+      required String original,
+      Value<String?> sourceHtml,
+      Value<int> revision,
+      required bool enabled,
+      required bool discoverEnabled,
+      required bool searchable,
+      required bool discoverable,
+      Value<String?> health,
+      Value<int?> checkedAt,
+      Value<int?> latency,
+    });
+typedef $$OnlineSourcesTableUpdateCompanionBuilder =
+    OnlineSourcesCompanion Function({
+      Value<int> id,
+      Value<String> engine,
+      Value<String> identity,
+      Value<String> name,
+      Value<String> sourceUrl,
+      Value<String> sourceGroup,
+      Value<String> original,
+      Value<String?> sourceHtml,
+      Value<int> revision,
+      Value<bool> enabled,
+      Value<bool> discoverEnabled,
+      Value<bool> searchable,
+      Value<bool> discoverable,
+      Value<String?> health,
+      Value<int?> checkedAt,
+      Value<int?> latency,
+    });
+
+final class $$OnlineSourcesTableReferences
+    extends BaseReferences<_$AppDatabase, $OnlineSourcesTable, OnlineSource> {
+  $$OnlineSourcesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$OnlineEditionsTable, List<OnlineEdition>>
+  _onlineEditionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.onlineEditions,
+    aliasName: $_aliasNameGenerator(
+      db.onlineSources.id,
+      db.onlineEditions.sourceId,
+    ),
+  );
+
+  $$OnlineEditionsTableProcessedTableManager get onlineEditionsRefs {
+    final manager = $$OnlineEditionsTableTableManager(
+      $_db,
+      $_db.onlineEditions,
+    ).filter((f) => f.sourceId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_onlineEditionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$OnlineSourcesTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineSourcesTable> {
+  $$OnlineSourcesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get engine => $composableBuilder(
+    column: $table.engine,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get identity => $composableBuilder(
+    column: $table.identity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceUrl => $composableBuilder(
+    column: $table.sourceUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceGroup => $composableBuilder(
+    column: $table.sourceGroup,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get original => $composableBuilder(
+    column: $table.original,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceHtml => $composableBuilder(
+    column: $table.sourceHtml,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get discoverEnabled => $composableBuilder(
+    column: $table.discoverEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get searchable => $composableBuilder(
+    column: $table.searchable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get discoverable => $composableBuilder(
+    column: $table.discoverable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get health => $composableBuilder(
+    column: $table.health,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get checkedAt => $composableBuilder(
+    column: $table.checkedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get latency => $composableBuilder(
+    column: $table.latency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> onlineEditionsRefs(
+    Expression<bool> Function($$OnlineEditionsTableFilterComposer f) f,
+  ) {
+    final $$OnlineEditionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.sourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OnlineSourcesTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineSourcesTable> {
+  $$OnlineSourcesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get engine => $composableBuilder(
+    column: $table.engine,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get identity => $composableBuilder(
+    column: $table.identity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceUrl => $composableBuilder(
+    column: $table.sourceUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceGroup => $composableBuilder(
+    column: $table.sourceGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get original => $composableBuilder(
+    column: $table.original,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceHtml => $composableBuilder(
+    column: $table.sourceHtml,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get discoverEnabled => $composableBuilder(
+    column: $table.discoverEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get searchable => $composableBuilder(
+    column: $table.searchable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get discoverable => $composableBuilder(
+    column: $table.discoverable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get health => $composableBuilder(
+    column: $table.health,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get checkedAt => $composableBuilder(
+    column: $table.checkedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get latency => $composableBuilder(
+    column: $table.latency,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OnlineSourcesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineSourcesTable> {
+  $$OnlineSourcesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get engine =>
+      $composableBuilder(column: $table.engine, builder: (column) => column);
+
+  GeneratedColumn<String> get identity =>
+      $composableBuilder(column: $table.identity, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceUrl =>
+      $composableBuilder(column: $table.sourceUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceGroup => $composableBuilder(
+    column: $table.sourceGroup,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get original =>
+      $composableBuilder(column: $table.original, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceHtml => $composableBuilder(
+    column: $table.sourceHtml,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<bool> get discoverEnabled => $composableBuilder(
+    column: $table.discoverEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get searchable => $composableBuilder(
+    column: $table.searchable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get discoverable => $composableBuilder(
+    column: $table.discoverable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get health =>
+      $composableBuilder(column: $table.health, builder: (column) => column);
+
+  GeneratedColumn<int> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get latency =>
+      $composableBuilder(column: $table.latency, builder: (column) => column);
+
+  Expression<T> onlineEditionsRefs<T extends Object>(
+    Expression<T> Function($$OnlineEditionsTableAnnotationComposer a) f,
+  ) {
+    final $$OnlineEditionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.sourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OnlineSourcesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineSourcesTable,
+          OnlineSource,
+          $$OnlineSourcesTableFilterComposer,
+          $$OnlineSourcesTableOrderingComposer,
+          $$OnlineSourcesTableAnnotationComposer,
+          $$OnlineSourcesTableCreateCompanionBuilder,
+          $$OnlineSourcesTableUpdateCompanionBuilder,
+          (OnlineSource, $$OnlineSourcesTableReferences),
+          OnlineSource,
+          PrefetchHooks Function({bool onlineEditionsRefs})
+        > {
+  $$OnlineSourcesTableTableManager(_$AppDatabase db, $OnlineSourcesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineSourcesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineSourcesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OnlineSourcesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> engine = const Value.absent(),
+                Value<String> identity = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> sourceUrl = const Value.absent(),
+                Value<String> sourceGroup = const Value.absent(),
+                Value<String> original = const Value.absent(),
+                Value<String?> sourceHtml = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<bool> discoverEnabled = const Value.absent(),
+                Value<bool> searchable = const Value.absent(),
+                Value<bool> discoverable = const Value.absent(),
+                Value<String?> health = const Value.absent(),
+                Value<int?> checkedAt = const Value.absent(),
+                Value<int?> latency = const Value.absent(),
+              }) => OnlineSourcesCompanion(
+                id: id,
+                engine: engine,
+                identity: identity,
+                name: name,
+                sourceUrl: sourceUrl,
+                sourceGroup: sourceGroup,
+                original: original,
+                sourceHtml: sourceHtml,
+                revision: revision,
+                enabled: enabled,
+                discoverEnabled: discoverEnabled,
+                searchable: searchable,
+                discoverable: discoverable,
+                health: health,
+                checkedAt: checkedAt,
+                latency: latency,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String engine,
+                required String identity,
+                required String name,
+                required String sourceUrl,
+                required String sourceGroup,
+                required String original,
+                Value<String?> sourceHtml = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                required bool enabled,
+                required bool discoverEnabled,
+                required bool searchable,
+                required bool discoverable,
+                Value<String?> health = const Value.absent(),
+                Value<int?> checkedAt = const Value.absent(),
+                Value<int?> latency = const Value.absent(),
+              }) => OnlineSourcesCompanion.insert(
+                id: id,
+                engine: engine,
+                identity: identity,
+                name: name,
+                sourceUrl: sourceUrl,
+                sourceGroup: sourceGroup,
+                original: original,
+                sourceHtml: sourceHtml,
+                revision: revision,
+                enabled: enabled,
+                discoverEnabled: discoverEnabled,
+                searchable: searchable,
+                discoverable: discoverable,
+                health: health,
+                checkedAt: checkedAt,
+                latency: latency,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OnlineSourcesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({onlineEditionsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (onlineEditionsRefs) db.onlineEditions,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (onlineEditionsRefs)
+                    await $_getPrefetchedData<
+                      OnlineSource,
+                      $OnlineSourcesTable,
+                      OnlineEdition
+                    >(
+                      currentTable: table,
+                      referencedTable: $$OnlineSourcesTableReferences
+                          ._onlineEditionsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$OnlineSourcesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).onlineEditionsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.sourceId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OnlineSourcesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineSourcesTable,
+      OnlineSource,
+      $$OnlineSourcesTableFilterComposer,
+      $$OnlineSourcesTableOrderingComposer,
+      $$OnlineSourcesTableAnnotationComposer,
+      $$OnlineSourcesTableCreateCompanionBuilder,
+      $$OnlineSourcesTableUpdateCompanionBuilder,
+      (OnlineSource, $$OnlineSourcesTableReferences),
+      OnlineSource,
+      PrefetchHooks Function({bool onlineEditionsRefs})
+    >;
+typedef $$OnlineWorksTableCreateCompanionBuilder =
+    OnlineWorksCompanion Function({
+      Value<int> id,
+      required String title,
+      required String author,
+      Value<int?> currentEdition,
+      Value<bool> onShelf,
+      Value<int> chapterIndex,
+      Value<String?> chapterId,
+      Value<int?> locationRevision,
+      Value<int> charOffset,
+      Value<double> progress,
+    });
+typedef $$OnlineWorksTableUpdateCompanionBuilder =
+    OnlineWorksCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<String> author,
+      Value<int?> currentEdition,
+      Value<bool> onShelf,
+      Value<int> chapterIndex,
+      Value<String?> chapterId,
+      Value<int?> locationRevision,
+      Value<int> charOffset,
+      Value<double> progress,
+    });
+
+final class $$OnlineWorksTableReferences
+    extends BaseReferences<_$AppDatabase, $OnlineWorksTable, OnlineWork> {
+  $$OnlineWorksTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$OnlineEditionsTable, List<OnlineEdition>>
+  _onlineEditionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.onlineEditions,
+    aliasName: $_aliasNameGenerator(
+      db.onlineWorks.id,
+      db.onlineEditions.workId,
+    ),
+  );
+
+  $$OnlineEditionsTableProcessedTableManager get onlineEditionsRefs {
+    final manager = $$OnlineEditionsTableTableManager(
+      $_db,
+      $_db.onlineEditions,
+    ).filter((f) => f.workId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_onlineEditionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$OnlineWorksTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineWorksTable> {
+  $$OnlineWorksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get currentEdition => $composableBuilder(
+    column: $table.currentEdition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get onShelf => $composableBuilder(
+    column: $table.onShelf,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chapterIndex => $composableBuilder(
+    column: $table.chapterIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chapterId => $composableBuilder(
+    column: $table.chapterId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get locationRevision => $composableBuilder(
+    column: $table.locationRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get charOffset => $composableBuilder(
+    column: $table.charOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> onlineEditionsRefs(
+    Expression<bool> Function($$OnlineEditionsTableFilterComposer f) f,
+  ) {
+    final $$OnlineEditionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.workId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OnlineWorksTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineWorksTable> {
+  $$OnlineWorksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get currentEdition => $composableBuilder(
+    column: $table.currentEdition,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get onShelf => $composableBuilder(
+    column: $table.onShelf,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chapterIndex => $composableBuilder(
+    column: $table.chapterIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chapterId => $composableBuilder(
+    column: $table.chapterId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get locationRevision => $composableBuilder(
+    column: $table.locationRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get charOffset => $composableBuilder(
+    column: $table.charOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OnlineWorksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineWorksTable> {
+  $$OnlineWorksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get author =>
+      $composableBuilder(column: $table.author, builder: (column) => column);
+
+  GeneratedColumn<int> get currentEdition => $composableBuilder(
+    column: $table.currentEdition,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get onShelf =>
+      $composableBuilder(column: $table.onShelf, builder: (column) => column);
+
+  GeneratedColumn<int> get chapterIndex => $composableBuilder(
+    column: $table.chapterIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get chapterId =>
+      $composableBuilder(column: $table.chapterId, builder: (column) => column);
+
+  GeneratedColumn<int> get locationRevision => $composableBuilder(
+    column: $table.locationRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get charOffset => $composableBuilder(
+    column: $table.charOffset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get progress =>
+      $composableBuilder(column: $table.progress, builder: (column) => column);
+
+  Expression<T> onlineEditionsRefs<T extends Object>(
+    Expression<T> Function($$OnlineEditionsTableAnnotationComposer a) f,
+  ) {
+    final $$OnlineEditionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.workId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OnlineWorksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineWorksTable,
+          OnlineWork,
+          $$OnlineWorksTableFilterComposer,
+          $$OnlineWorksTableOrderingComposer,
+          $$OnlineWorksTableAnnotationComposer,
+          $$OnlineWorksTableCreateCompanionBuilder,
+          $$OnlineWorksTableUpdateCompanionBuilder,
+          (OnlineWork, $$OnlineWorksTableReferences),
+          OnlineWork,
+          PrefetchHooks Function({bool onlineEditionsRefs})
+        > {
+  $$OnlineWorksTableTableManager(_$AppDatabase db, $OnlineWorksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineWorksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineWorksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OnlineWorksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> author = const Value.absent(),
+                Value<int?> currentEdition = const Value.absent(),
+                Value<bool> onShelf = const Value.absent(),
+                Value<int> chapterIndex = const Value.absent(),
+                Value<String?> chapterId = const Value.absent(),
+                Value<int?> locationRevision = const Value.absent(),
+                Value<int> charOffset = const Value.absent(),
+                Value<double> progress = const Value.absent(),
+              }) => OnlineWorksCompanion(
+                id: id,
+                title: title,
+                author: author,
+                currentEdition: currentEdition,
+                onShelf: onShelf,
+                chapterIndex: chapterIndex,
+                chapterId: chapterId,
+                locationRevision: locationRevision,
+                charOffset: charOffset,
+                progress: progress,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required String author,
+                Value<int?> currentEdition = const Value.absent(),
+                Value<bool> onShelf = const Value.absent(),
+                Value<int> chapterIndex = const Value.absent(),
+                Value<String?> chapterId = const Value.absent(),
+                Value<int?> locationRevision = const Value.absent(),
+                Value<int> charOffset = const Value.absent(),
+                Value<double> progress = const Value.absent(),
+              }) => OnlineWorksCompanion.insert(
+                id: id,
+                title: title,
+                author: author,
+                currentEdition: currentEdition,
+                onShelf: onShelf,
+                chapterIndex: chapterIndex,
+                chapterId: chapterId,
+                locationRevision: locationRevision,
+                charOffset: charOffset,
+                progress: progress,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OnlineWorksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({onlineEditionsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (onlineEditionsRefs) db.onlineEditions,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (onlineEditionsRefs)
+                    await $_getPrefetchedData<
+                      OnlineWork,
+                      $OnlineWorksTable,
+                      OnlineEdition
+                    >(
+                      currentTable: table,
+                      referencedTable: $$OnlineWorksTableReferences
+                          ._onlineEditionsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$OnlineWorksTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).onlineEditionsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.workId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OnlineWorksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineWorksTable,
+      OnlineWork,
+      $$OnlineWorksTableFilterComposer,
+      $$OnlineWorksTableOrderingComposer,
+      $$OnlineWorksTableAnnotationComposer,
+      $$OnlineWorksTableCreateCompanionBuilder,
+      $$OnlineWorksTableUpdateCompanionBuilder,
+      (OnlineWork, $$OnlineWorksTableReferences),
+      OnlineWork,
+      PrefetchHooks Function({bool onlineEditionsRefs})
+    >;
+typedef $$OnlineEditionsTableCreateCompanionBuilder =
+    OnlineEditionsCompanion Function({
+      Value<int> id,
+      required int workId,
+      required int sourceId,
+      required String nativeId,
+      required String metadata,
+    });
+typedef $$OnlineEditionsTableUpdateCompanionBuilder =
+    OnlineEditionsCompanion Function({
+      Value<int> id,
+      Value<int> workId,
+      Value<int> sourceId,
+      Value<String> nativeId,
+      Value<String> metadata,
+    });
+
+final class $$OnlineEditionsTableReferences
+    extends BaseReferences<_$AppDatabase, $OnlineEditionsTable, OnlineEdition> {
+  $$OnlineEditionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OnlineWorksTable _workIdTable(_$AppDatabase db) =>
+      db.onlineWorks.createAlias(
+        $_aliasNameGenerator(db.onlineEditions.workId, db.onlineWorks.id),
+      );
+
+  $$OnlineWorksTableProcessedTableManager get workId {
+    final $_column = $_itemColumn<int>('work_id')!;
+
+    final manager = $$OnlineWorksTableTableManager(
+      $_db,
+      $_db.onlineWorks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_workIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $OnlineSourcesTable _sourceIdTable(_$AppDatabase db) =>
+      db.onlineSources.createAlias(
+        $_aliasNameGenerator(db.onlineEditions.sourceId, db.onlineSources.id),
+      );
+
+  $$OnlineSourcesTableProcessedTableManager get sourceId {
+    final $_column = $_itemColumn<int>('source_id')!;
+
+    final manager = $$OnlineSourcesTableTableManager(
+      $_db,
+      $_db.onlineSources,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sourceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$OnlineCatalogsTable, List<OnlineCatalog>>
+  _onlineCatalogsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.onlineCatalogs,
+    aliasName: $_aliasNameGenerator(
+      db.onlineEditions.id,
+      db.onlineCatalogs.editionId,
+    ),
+  );
+
+  $$OnlineCatalogsTableProcessedTableManager get onlineCatalogsRefs {
+    final manager = $$OnlineCatalogsTableTableManager(
+      $_db,
+      $_db.onlineCatalogs,
+    ).filter((f) => f.editionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_onlineCatalogsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $OnlineCachedChaptersTable,
+    List<OnlineCachedChapter>
+  >
+  _onlineCachedChaptersRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.onlineCachedChapters,
+        aliasName: $_aliasNameGenerator(
+          db.onlineEditions.id,
+          db.onlineCachedChapters.editionId,
+        ),
+      );
+
+  $$OnlineCachedChaptersTableProcessedTableManager
+  get onlineCachedChaptersRefs {
+    final manager = $$OnlineCachedChaptersTableTableManager(
+      $_db,
+      $_db.onlineCachedChapters,
+    ).filter((f) => f.editionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _onlineCachedChaptersRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$OnlineEditionsTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineEditionsTable> {
+  $$OnlineEditionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nativeId => $composableBuilder(
+    column: $table.nativeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metadata => $composableBuilder(
+    column: $table.metadata,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OnlineWorksTableFilterComposer get workId {
+    final $$OnlineWorksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.workId,
+      referencedTable: $db.onlineWorks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineWorksTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineWorks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OnlineSourcesTableFilterComposer get sourceId {
+    final $$OnlineSourcesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.onlineSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourcesTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> onlineCatalogsRefs(
+    Expression<bool> Function($$OnlineCatalogsTableFilterComposer f) f,
+  ) {
+    final $$OnlineCatalogsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineCatalogs,
+      getReferencedColumn: (t) => t.editionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineCatalogsTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineCatalogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> onlineCachedChaptersRefs(
+    Expression<bool> Function($$OnlineCachedChaptersTableFilterComposer f) f,
+  ) {
+    final $$OnlineCachedChaptersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineCachedChapters,
+      getReferencedColumn: (t) => t.editionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineCachedChaptersTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineCachedChapters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OnlineEditionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineEditionsTable> {
+  $$OnlineEditionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nativeId => $composableBuilder(
+    column: $table.nativeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metadata => $composableBuilder(
+    column: $table.metadata,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OnlineWorksTableOrderingComposer get workId {
+    final $$OnlineWorksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.workId,
+      referencedTable: $db.onlineWorks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineWorksTableOrderingComposer(
+            $db: $db,
+            $table: $db.onlineWorks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OnlineSourcesTableOrderingComposer get sourceId {
+    final $$OnlineSourcesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.onlineSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourcesTableOrderingComposer(
+            $db: $db,
+            $table: $db.onlineSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineEditionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineEditionsTable> {
+  $$OnlineEditionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nativeId =>
+      $composableBuilder(column: $table.nativeId, builder: (column) => column);
+
+  GeneratedColumn<String> get metadata =>
+      $composableBuilder(column: $table.metadata, builder: (column) => column);
+
+  $$OnlineWorksTableAnnotationComposer get workId {
+    final $$OnlineWorksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.workId,
+      referencedTable: $db.onlineWorks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineWorksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineWorks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OnlineSourcesTableAnnotationComposer get sourceId {
+    final $$OnlineSourcesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.onlineSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourcesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> onlineCatalogsRefs<T extends Object>(
+    Expression<T> Function($$OnlineCatalogsTableAnnotationComposer a) f,
+  ) {
+    final $$OnlineCatalogsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineCatalogs,
+      getReferencedColumn: (t) => t.editionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineCatalogsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineCatalogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> onlineCachedChaptersRefs<T extends Object>(
+    Expression<T> Function($$OnlineCachedChaptersTableAnnotationComposer a) f,
+  ) {
+    final $$OnlineCachedChaptersTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.onlineCachedChapters,
+          getReferencedColumn: (t) => t.editionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OnlineCachedChaptersTableAnnotationComposer(
+                $db: $db,
+                $table: $db.onlineCachedChapters,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$OnlineEditionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineEditionsTable,
+          OnlineEdition,
+          $$OnlineEditionsTableFilterComposer,
+          $$OnlineEditionsTableOrderingComposer,
+          $$OnlineEditionsTableAnnotationComposer,
+          $$OnlineEditionsTableCreateCompanionBuilder,
+          $$OnlineEditionsTableUpdateCompanionBuilder,
+          (OnlineEdition, $$OnlineEditionsTableReferences),
+          OnlineEdition,
+          PrefetchHooks Function({
+            bool workId,
+            bool sourceId,
+            bool onlineCatalogsRefs,
+            bool onlineCachedChaptersRefs,
+          })
+        > {
+  $$OnlineEditionsTableTableManager(
+    _$AppDatabase db,
+    $OnlineEditionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineEditionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineEditionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OnlineEditionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> workId = const Value.absent(),
+                Value<int> sourceId = const Value.absent(),
+                Value<String> nativeId = const Value.absent(),
+                Value<String> metadata = const Value.absent(),
+              }) => OnlineEditionsCompanion(
+                id: id,
+                workId: workId,
+                sourceId: sourceId,
+                nativeId: nativeId,
+                metadata: metadata,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int workId,
+                required int sourceId,
+                required String nativeId,
+                required String metadata,
+              }) => OnlineEditionsCompanion.insert(
+                id: id,
+                workId: workId,
+                sourceId: sourceId,
+                nativeId: nativeId,
+                metadata: metadata,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OnlineEditionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                workId = false,
+                sourceId = false,
+                onlineCatalogsRefs = false,
+                onlineCachedChaptersRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (onlineCatalogsRefs) db.onlineCatalogs,
+                    if (onlineCachedChaptersRefs) db.onlineCachedChapters,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (workId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.workId,
+                                    referencedTable:
+                                        $$OnlineEditionsTableReferences
+                                            ._workIdTable(db),
+                                    referencedColumn:
+                                        $$OnlineEditionsTableReferences
+                                            ._workIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (sourceId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.sourceId,
+                                    referencedTable:
+                                        $$OnlineEditionsTableReferences
+                                            ._sourceIdTable(db),
+                                    referencedColumn:
+                                        $$OnlineEditionsTableReferences
+                                            ._sourceIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (onlineCatalogsRefs)
+                        await $_getPrefetchedData<
+                          OnlineEdition,
+                          $OnlineEditionsTable,
+                          OnlineCatalog
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OnlineEditionsTableReferences
+                              ._onlineCatalogsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OnlineEditionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).onlineCatalogsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.editionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (onlineCachedChaptersRefs)
+                        await $_getPrefetchedData<
+                          OnlineEdition,
+                          $OnlineEditionsTable,
+                          OnlineCachedChapter
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OnlineEditionsTableReferences
+                              ._onlineCachedChaptersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OnlineEditionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).onlineCachedChaptersRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.editionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$OnlineEditionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineEditionsTable,
+      OnlineEdition,
+      $$OnlineEditionsTableFilterComposer,
+      $$OnlineEditionsTableOrderingComposer,
+      $$OnlineEditionsTableAnnotationComposer,
+      $$OnlineEditionsTableCreateCompanionBuilder,
+      $$OnlineEditionsTableUpdateCompanionBuilder,
+      (OnlineEdition, $$OnlineEditionsTableReferences),
+      OnlineEdition,
+      PrefetchHooks Function({
+        bool workId,
+        bool sourceId,
+        bool onlineCatalogsRefs,
+        bool onlineCachedChaptersRefs,
+      })
+    >;
+typedef $$OnlineCatalogsTableCreateCompanionBuilder =
+    OnlineCatalogsCompanion Function({
+      required int editionId,
+      required int revision,
+      required String chapters,
+      Value<int> rowid,
+    });
+typedef $$OnlineCatalogsTableUpdateCompanionBuilder =
+    OnlineCatalogsCompanion Function({
+      Value<int> editionId,
+      Value<int> revision,
+      Value<String> chapters,
+      Value<int> rowid,
+    });
+
+final class $$OnlineCatalogsTableReferences
+    extends BaseReferences<_$AppDatabase, $OnlineCatalogsTable, OnlineCatalog> {
+  $$OnlineCatalogsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OnlineEditionsTable _editionIdTable(_$AppDatabase db) =>
+      db.onlineEditions.createAlias(
+        $_aliasNameGenerator(db.onlineCatalogs.editionId, db.onlineEditions.id),
+      );
+
+  $$OnlineEditionsTableProcessedTableManager get editionId {
+    final $_column = $_itemColumn<int>('edition_id')!;
+
+    final manager = $$OnlineEditionsTableTableManager(
+      $_db,
+      $_db.onlineEditions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_editionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OnlineCatalogsTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineCatalogsTable> {
+  $$OnlineCatalogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chapters => $composableBuilder(
+    column: $table.chapters,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OnlineEditionsTableFilterComposer get editionId {
+    final $$OnlineEditionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.editionId,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineCatalogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineCatalogsTable> {
+  $$OnlineCatalogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chapters => $composableBuilder(
+    column: $table.chapters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OnlineEditionsTableOrderingComposer get editionId {
+    final $$OnlineEditionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.editionId,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineCatalogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineCatalogsTable> {
+  $$OnlineCatalogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<String> get chapters =>
+      $composableBuilder(column: $table.chapters, builder: (column) => column);
+
+  $$OnlineEditionsTableAnnotationComposer get editionId {
+    final $$OnlineEditionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.editionId,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineCatalogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineCatalogsTable,
+          OnlineCatalog,
+          $$OnlineCatalogsTableFilterComposer,
+          $$OnlineCatalogsTableOrderingComposer,
+          $$OnlineCatalogsTableAnnotationComposer,
+          $$OnlineCatalogsTableCreateCompanionBuilder,
+          $$OnlineCatalogsTableUpdateCompanionBuilder,
+          (OnlineCatalog, $$OnlineCatalogsTableReferences),
+          OnlineCatalog,
+          PrefetchHooks Function({bool editionId})
+        > {
+  $$OnlineCatalogsTableTableManager(
+    _$AppDatabase db,
+    $OnlineCatalogsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineCatalogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineCatalogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OnlineCatalogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> editionId = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<String> chapters = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineCatalogsCompanion(
+                editionId: editionId,
+                revision: revision,
+                chapters: chapters,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int editionId,
+                required int revision,
+                required String chapters,
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineCatalogsCompanion.insert(
+                editionId: editionId,
+                revision: revision,
+                chapters: chapters,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OnlineCatalogsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({editionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (editionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.editionId,
+                                referencedTable: $$OnlineCatalogsTableReferences
+                                    ._editionIdTable(db),
+                                referencedColumn:
+                                    $$OnlineCatalogsTableReferences
+                                        ._editionIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OnlineCatalogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineCatalogsTable,
+      OnlineCatalog,
+      $$OnlineCatalogsTableFilterComposer,
+      $$OnlineCatalogsTableOrderingComposer,
+      $$OnlineCatalogsTableAnnotationComposer,
+      $$OnlineCatalogsTableCreateCompanionBuilder,
+      $$OnlineCatalogsTableUpdateCompanionBuilder,
+      (OnlineCatalog, $$OnlineCatalogsTableReferences),
+      OnlineCatalog,
+      PrefetchHooks Function({bool editionId})
+    >;
+typedef $$OnlineCachedChaptersTableCreateCompanionBuilder =
+    OnlineCachedChaptersCompanion Function({
+      required int editionId,
+      required int revision,
+      required String nativeId,
+      required String content,
+      Value<int> rowid,
+    });
+typedef $$OnlineCachedChaptersTableUpdateCompanionBuilder =
+    OnlineCachedChaptersCompanion Function({
+      Value<int> editionId,
+      Value<int> revision,
+      Value<String> nativeId,
+      Value<String> content,
+      Value<int> rowid,
+    });
+
+final class $$OnlineCachedChaptersTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $OnlineCachedChaptersTable,
+          OnlineCachedChapter
+        > {
+  $$OnlineCachedChaptersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OnlineEditionsTable _editionIdTable(_$AppDatabase db) =>
+      db.onlineEditions.createAlias(
+        $_aliasNameGenerator(
+          db.onlineCachedChapters.editionId,
+          db.onlineEditions.id,
+        ),
+      );
+
+  $$OnlineEditionsTableProcessedTableManager get editionId {
+    final $_column = $_itemColumn<int>('edition_id')!;
+
+    final manager = $$OnlineEditionsTableTableManager(
+      $_db,
+      $_db.onlineEditions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_editionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OnlineCachedChaptersTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineCachedChaptersTable> {
+  $$OnlineCachedChaptersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nativeId => $composableBuilder(
+    column: $table.nativeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OnlineEditionsTableFilterComposer get editionId {
+    final $$OnlineEditionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.editionId,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineCachedChaptersTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineCachedChaptersTable> {
+  $$OnlineCachedChaptersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nativeId => $composableBuilder(
+    column: $table.nativeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OnlineEditionsTableOrderingComposer get editionId {
+    final $$OnlineEditionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.editionId,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineCachedChaptersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineCachedChaptersTable> {
+  $$OnlineCachedChaptersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<String> get nativeId =>
+      $composableBuilder(column: $table.nativeId, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  $$OnlineEditionsTableAnnotationComposer get editionId {
+    final $$OnlineEditionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.editionId,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineCachedChaptersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineCachedChaptersTable,
+          OnlineCachedChapter,
+          $$OnlineCachedChaptersTableFilterComposer,
+          $$OnlineCachedChaptersTableOrderingComposer,
+          $$OnlineCachedChaptersTableAnnotationComposer,
+          $$OnlineCachedChaptersTableCreateCompanionBuilder,
+          $$OnlineCachedChaptersTableUpdateCompanionBuilder,
+          (OnlineCachedChapter, $$OnlineCachedChaptersTableReferences),
+          OnlineCachedChapter,
+          PrefetchHooks Function({bool editionId})
+        > {
+  $$OnlineCachedChaptersTableTableManager(
+    _$AppDatabase db,
+    $OnlineCachedChaptersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineCachedChaptersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineCachedChaptersTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$OnlineCachedChaptersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> editionId = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<String> nativeId = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineCachedChaptersCompanion(
+                editionId: editionId,
+                revision: revision,
+                nativeId: nativeId,
+                content: content,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int editionId,
+                required int revision,
+                required String nativeId,
+                required String content,
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineCachedChaptersCompanion.insert(
+                editionId: editionId,
+                revision: revision,
+                nativeId: nativeId,
+                content: content,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OnlineCachedChaptersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({editionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (editionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.editionId,
+                                referencedTable:
+                                    $$OnlineCachedChaptersTableReferences
+                                        ._editionIdTable(db),
+                                referencedColumn:
+                                    $$OnlineCachedChaptersTableReferences
+                                        ._editionIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OnlineCachedChaptersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineCachedChaptersTable,
+      OnlineCachedChapter,
+      $$OnlineCachedChaptersTableFilterComposer,
+      $$OnlineCachedChaptersTableOrderingComposer,
+      $$OnlineCachedChaptersTableAnnotationComposer,
+      $$OnlineCachedChaptersTableCreateCompanionBuilder,
+      $$OnlineCachedChaptersTableUpdateCompanionBuilder,
+      (OnlineCachedChapter, $$OnlineCachedChaptersTableReferences),
+      OnlineCachedChapter,
+      PrefetchHooks Function({bool editionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7875,4 +12521,14 @@ class $AppDatabaseManager {
       $$ShelvesTableTableManager(_db, _db.shelves);
   $$TocRulesTableTableManager get tocRules =>
       $$TocRulesTableTableManager(_db, _db.tocRules);
+  $$OnlineSourcesTableTableManager get onlineSources =>
+      $$OnlineSourcesTableTableManager(_db, _db.onlineSources);
+  $$OnlineWorksTableTableManager get onlineWorks =>
+      $$OnlineWorksTableTableManager(_db, _db.onlineWorks);
+  $$OnlineEditionsTableTableManager get onlineEditions =>
+      $$OnlineEditionsTableTableManager(_db, _db.onlineEditions);
+  $$OnlineCatalogsTableTableManager get onlineCatalogs =>
+      $$OnlineCatalogsTableTableManager(_db, _db.onlineCatalogs);
+  $$OnlineCachedChaptersTableTableManager get onlineCachedChapters =>
+      $$OnlineCachedChaptersTableTableManager(_db, _db.onlineCachedChapters);
 }

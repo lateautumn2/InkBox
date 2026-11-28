@@ -10,6 +10,141 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get navOnline => 'Online';
+
+  @override
+  String get navDiscover => 'Discover';
+
+  @override
+  String get shelfBooksSegment => 'Books';
+
+  @override
+  String get settingsGeneral => 'General';
+
+  @override
+  String get settingsSources => 'Sources';
+
+  @override
+  String get sourceImport => 'Import sources';
+
+  @override
+  String get sourceCheck => 'Check';
+
+  @override
+  String get sourceCheckAll => 'Check all';
+
+  @override
+  String get sourcePreview => 'Preview';
+
+  @override
+  String get sourceClipboard => 'Clipboard';
+
+  @override
+  String get sourceFile => 'Local file';
+
+  @override
+  String get sourceInput => 'Source URL, JSON or HTML';
+
+  @override
+  String get sourceImportHelp =>
+      'Accepts Legado and Qingyue links and source files.';
+
+  @override
+  String get sourceEmpty => 'No sources yet';
+
+  @override
+  String get sourceReplace => 'Replace';
+
+  @override
+  String get sourceUnavailable =>
+      'This operation is unavailable for this source or platform';
+
+  @override
+  String get sourceHealthy => 'Available';
+
+  @override
+  String get sourceTimeout => 'Timed out';
+
+  @override
+  String get sourceNetwork => 'Network error';
+
+  @override
+  String get sourceInvalid => 'Parsing error';
+
+  @override
+  String get sourceUnchecked => 'Unchecked';
+
+  @override
+  String get sourceEnableDiscover => 'Enable discovery';
+
+  @override
+  String get sourceNoDiscover => 'No enabled source supports discovery';
+
+  @override
+  String get sourceSelect => 'Select source';
+
+  @override
+  String get onlineTitle => 'Online reading';
+
+  @override
+  String get onlineSearchHint => 'Search title or author';
+
+  @override
+  String get onlineEmpty => 'Your online shelf is empty';
+
+  @override
+  String get onlineNoResults => 'No results';
+
+  @override
+  String get onlineAdd => 'Add to shelf';
+
+  @override
+  String get onlineRemove => 'Remove from shelf';
+
+  @override
+  String get onlineRead => 'Start reading';
+
+  @override
+  String get onlineSwitch => 'Change source';
+
+  @override
+  String get onlineSelectChapter => 'Select a chapter on the new source';
+
+  @override
+  String get onlineCached => 'Cached';
+
+  @override
+  String get onlineUncached => 'Requires a connection';
+
+  @override
+  String get onlineLocked => 'Purchase required';
+
+  @override
+  String get onlineStop => 'Stop';
+
+  @override
+  String get onlineMore => 'Load more';
+
+  @override
+  String get onlineVolume => 'Volume';
+
+  @override
+  String get onlineCatalog => 'Contents';
+
+  @override
+  String get onlineOffline =>
+      'Could not load this chapter. Connect and try again.';
+
+  @override
+  String get themeXuanWhite => 'Xuan white';
+
+  @override
+  String get themeXuanInk => 'Xuan ink';
+
+  @override
+  String get glassAppearance => 'Glass surfaces';
+
+  @override
   String get appName => 'InkBox';
 
   @override

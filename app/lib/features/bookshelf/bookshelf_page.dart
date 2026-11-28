@@ -17,7 +17,9 @@ import 'shelf_sheets.dart';
 enum _BookSortMode { lastRead, addedAt, title, progress }
 
 class BookshelfPage extends ConsumerStatefulWidget {
-  const BookshelfPage({super.key});
+  const BookshelfPage({super.key, this.segments});
+
+  final Widget? segments;
 
   @override
   ConsumerState<BookshelfPage> createState() => _BookshelfPageState();
@@ -189,6 +191,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
           Column(
             children: [
               FloatingHeaderBar(
+                compact: true,
                 title: selecting
                     ? l10n.selectedCountBooks(_selectedIds.length)
                     : headerTitle,
@@ -261,6 +264,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                         ),
                       ],
               ),
+              if (widget.segments != null) widget.segments!,
               if (_showSearch)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
@@ -375,8 +379,9 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                                                       tokens.accentPrimary,
                                                   shape: const StadiumBorder(),
                                                 ),
-                                                onPressed: () =>
-                                                    context.go('/import'),
+                                                onPressed: () => context.go(
+                                                  '/settings?tab=import',
+                                                ),
                                                 icon: InkIconWidget(
                                                   InkIcon.importTray,
                                                   size: 16,
@@ -445,32 +450,33 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                                         sliver: SliverGrid(
                                           gridDelegate:
                                               adaptiveShelfGridDelegate(
+                                                context,
+                                                childAspectRatio: 0.62,
+                                              ),
+                                          delegate: SliverChildBuilderDelegate((
                                             context,
-                                            childAspectRatio: 0.62,
-                                          ),
-                                          delegate: SliverChildBuilderDelegate(
-                                            (context, i) {
-                                              final book = filtered[i];
-                                              final isSelected = _selectedIds
-                                                  .contains(book.id);
-                                              return _BookGridItem(
-                                                book: book,
-                                                palette: _paletteFor(book),
-                                                selected: isSelected,
-                                                onTap: () {
-                                                  if (selecting) {
-                                                    _toggleSelect(book.id);
-                                                  } else {
-                                                    context.push(
-                                                        '/reader/book/${book.id}');
-                                                  }
-                                                },
-                                                onLongPress: () =>
-                                                    _toggleSelect(book.id),
-                                              );
-                                            },
-                                            childCount: filtered.length,
-                                          ),
+                                            i,
+                                          ) {
+                                            final book = filtered[i];
+                                            final isSelected = _selectedIds
+                                                .contains(book.id);
+                                            return _BookGridItem(
+                                              book: book,
+                                              palette: _paletteFor(book),
+                                              selected: isSelected,
+                                              onTap: () {
+                                                if (selecting) {
+                                                  _toggleSelect(book.id);
+                                                } else {
+                                                  context.push(
+                                                    '/reader/book/${book.id}',
+                                                  );
+                                                }
+                                              },
+                                              onLongPress: () =>
+                                                  _toggleSelect(book.id),
+                                            );
+                                          }, childCount: filtered.length),
                                         ),
                                       )
                                     else
@@ -637,7 +643,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                onPressed: () => context.go('/import'),
+                onPressed: () => context.go('/settings?tab=import'),
                 child: InkIconWidget(
                   InkIcon.plus,
                   size: 20,

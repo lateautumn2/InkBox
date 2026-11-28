@@ -43,7 +43,7 @@ class LocalBackupService {
             .map((s) => s.toJson())
             .toList(),
         'tocRules': (await db.getTocRules()).map((r) => r.toJson()).toList(),
-        'annotations': (await db.getAllAnnotations())
+        'annotations': (await db.getAllAnnotations(includeOnline: false))
             .map((a) => a.toJson())
             .toList(),
         'progress': (await db.getAllSyncStates())
@@ -306,7 +306,7 @@ class LocalBackupService {
           );
         }
         final annotationsByUuid = {
-          for (final annotation in await db.getAllAnnotations())
+          for (final annotation in await db.getAllAnnotations(includeOnline: false))
             annotation.uuid: annotation.updatedAtMs,
         };
         for (final annotation in annotations) {

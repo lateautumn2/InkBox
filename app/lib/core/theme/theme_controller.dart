@@ -1,4 +1,4 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,23 +8,27 @@ import 'inkbox_theme.dart';
 class AppearanceState {
   const AppearanceState({
     this.uiStyle = InkBoxUiStyle.floatingCard,
-    this.themePreference = InkBoxThemePreference.crispLight,
+    this.themePreference = InkBoxThemePreference.xuanWhite,
     this.useDynamicColor = false,
+    this.glassEnabled = true,
     this.appLocaleCode = 'system', // 'system' | 'zh' | 'en' | 'ja'
   });
 
   final InkBoxUiStyle uiStyle;
   final InkBoxThemePreference themePreference;
   final bool useDynamicColor;
+  final bool glassEnabled;
   final String appLocaleCode;
 
   ThemeMode get themeMode {
     switch (themePreference) {
       case InkBoxThemePreference.crispLight:
       case InkBoxThemePreference.inkWash:
+      case InkBoxThemePreference.xuanWhite:
         return ThemeMode.light;
       case InkBoxThemePreference.darkTheater:
       case InkBoxThemePreference.oledBlack:
+      case InkBoxThemePreference.xuanInk:
         return ThemeMode.dark;
       case InkBoxThemePreference.system:
         return ThemeMode.system;
@@ -50,12 +54,14 @@ class AppearanceState {
     InkBoxUiStyle? uiStyle,
     InkBoxThemePreference? themePreference,
     bool? useDynamicColor,
+    bool? glassEnabled,
     String? appLocaleCode,
   }) {
     return AppearanceState(
       uiStyle: uiStyle ?? this.uiStyle,
       themePreference: themePreference ?? this.themePreference,
       useDynamicColor: useDynamicColor ?? this.useDynamicColor,
+      glassEnabled: glassEnabled ?? this.glassEnabled,
       appLocaleCode: appLocaleCode ?? this.appLocaleCode,
     );
   }
@@ -65,6 +71,7 @@ class AppearanceController extends Notifier<AppearanceState> {
   static const _kUiStyle = 'inkbox_ui_style';
   static const _kThemePref = 'inkbox_theme_pref';
   static const _kDynamicColor = 'inkbox_dynamic_color';
+  static const _kGlass = 'inkbox_glass';
   static const _kAppLocale = 'inkbox_app_locale';
   final _changedPreferences = <String>{};
 
@@ -100,6 +107,9 @@ class AppearanceController extends Notifier<AppearanceState> {
         useDynamicColor: _changedPreferences.contains(_kDynamicColor)
             ? null
             : dynamicColor,
+        glassEnabled: _changedPreferences.contains(_kGlass)
+            ? null
+            : prefs.getBool(_kGlass),
         appLocaleCode:
             !_changedPreferences.contains(_kAppLocale) &&
                 const {'system', 'zh', 'en', 'ja'}.contains(localeCode)
@@ -139,6 +149,13 @@ class AppearanceController extends Notifier<AppearanceState> {
     await prefs.setBool(_kDynamicColor, value);
   }
 
+  Future<void> setGlassEnabled(bool value) async {
+    _changedPreferences.add(_kGlass);
+    state = state.copyWith(glassEnabled: value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kGlass, value);
+  }
+
   Future<void> setAppLocaleCode(String code) async {
     _changedPreferences.add(_kAppLocale);
     final safeCode = const {'system', 'zh', 'en', 'ja'}.contains(code)
@@ -152,5 +169,5 @@ class AppearanceController extends Notifier<AppearanceState> {
 
 final appearanceProvider =
     NotifierProvider<AppearanceController, AppearanceState>(
-  AppearanceController.new,
-);
+      AppearanceController.new,
+    );

@@ -111,7 +111,11 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         acceptIncomingIntent(intent)
     }
 
+    private var sourceScriptHost: SourceScriptHost? = null
+
     override fun onDestroy() {
+        sourceScriptHost?.close()
+        sourceScriptHost = null
         if (!isFinishing && pendingPicker != null) {
             retainedPickerEngine = flutterEngine
         }
@@ -205,6 +209,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        sourceScriptHost = SourceScriptHost(this, flutterEngine.dartExecutor.binaryMessenger)
 
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, eventChannelName)
             .setStreamHandler(platformEvents)
@@ -1008,7 +1013,11 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         val uri = incoming.data ?: return
         incoming.action = null
         incoming.data = null
-        pendingIncomingUris.addLast(uri)
+        if (uri.scheme == "content" || uri.scheme == "file" ||
+            (uri.scheme == "inkbox" && uri.host == "sources" && uri.path == "/import")
+        ) {
+            pendingIncomingUris.addLast(uri)
+        }
         flushIncomingFiles()
     }
 
@@ -1500,7 +1509,8 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
             val sink = eventSink ?: return
             while (pendingIncomingUris.isNotEmpty()) {
                 val uri = pendingIncomingUris.removeFirst()
-                sink.success(mapOf("type" to "open_file", "payload" to mapOf("uri" to uri.toString())))
+                val type = if (uri.scheme == "inkbox") "import_source" else "open_file"
+                sink.success(mapOf("type" to type, "payload" to mapOf("uri" to uri.toString())))
             }
         }
 

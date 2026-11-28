@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>墨匣 InkBox ·「泼墨」主题设计图</title>
+<link rel="stylesheet" href="assets/inkwash.css">
+<link rel="stylesheet" href="assets/glass.css">
+<link rel="stylesheet" href="assets/online.css">
+<style>
+  body { background: #d9d8d3; }
+  #boards { display: flex; flex-direction: column; gap: 40px; align-items: center; padding: 40px 0; }
+  body.single #boards { padding: 0; gap: 0; }
+  .wrap { position: relative; }
+  .sw { display: flex; flex-direction: column; gap: 6px; }
+  .sw .chipc { height: 74px; border-radius: 4px; border: 1px solid rgba(0,0,0,.08); position: relative; }
+  .sw b { font: 700 15px/1 var(--f-kai); letter-spacing: .2em; }
+  .sw span { font: 11px/1.4 var(--f-sans); color: #6d6c68; }
+  .sec-t { font: 700 16px/1 var(--f-kai); letter-spacing: .3em; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+  .sec-t small { font: 11px/1 var(--f-sans); letter-spacing: .06em; color: #8c8c8c; font-weight: 400; }
+  .tok { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; font: 11.5px/1 var(--f-sans); padding: 5px 0; border-bottom: 1px dashed rgba(127,127,127,.25); }
+  .tok i { width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(127,127,127,.3); display: block; }
+  .tok code { font: 11px/1 Consolas, monospace; opacity: .7; }
+  .mini { position: relative; overflow: hidden; }
+  .mini .phone { transform-origin: 0 0; position: absolute; top: 0; left: 0; }
+  .arrow { font: 22px/1 var(--f-kai); color: #b23a2e; align-self: center; }
+  .frame-cap { font: 12px/1.5 var(--f-sans); color: #4a4a4a; text-align: center; margin-top: 8px; }
+  .frame-cap b { font: 700 13px/1 var(--f-kai); letter-spacing: .14em; color: #111; display: block; margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div id="boards"></div>
+<script src="assets/inkwash.js"></script>
+<script src="assets/inkwash-online.js"></script>
+<script>
+const { icon, seal, seal4, cover, BOOKS, paras, shelfScreen, splashScreen, readerScreen, morphScreen, realPage, curl, curlLayers, constrain, poly, leafPage, leafBack, book, A } = IK;
+
+const phone = (inner, theme = 'xuan', cap = '', pins = []) => `
+  <figure class="ph"><div class="wrap"><div class="phone"><div class="screen" data-theme="${theme}">${inner}</div></div>
+  ${pins.map(([n, x, y]) => `<span class="pin" style="left:${x}px;top:${y}px">${n}</span>`).join('')}</div>
+  ${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
+const mini = (inner, theme = 'xuan', scale = 0.46) => `
+  <div class="mini" style="width:${380 * scale}px;height:${800 * scale}px"><div class="phone" style="transform:scale(${scale})"><div class="screen" data-theme="${theme}">${inner}</div></div></div>`;
+const head = (no, title, sub) => `<div class="board-h"><span class="no">${no}</span><h1>${title}</h1><p>${sub}</p></div>`;
+const sig = () => `<div class="board-sig">${seal4('墨匣藏书', 30)}<span>INKBOX · 泼墨主题 · 2026.11</span></div>`;
+const notes = (arr) => `<div class="notes">${arr.map(([t, d], i) => `<div class="note"><span class="n">${i + 1}</span><div><b>${t}</b>${d}</div></div>`).join('')}</div>`;
+const bg = (img = 'ink_splash_blob.png', style = '') => `<img class="b-ink" src="${A}${img}" style="${style}" alt="">`;
+
+const boards = [];
+
+/* ============ 01 主题总览 ============ */
+boards.push(`<section class="board" id="b1">${bg('ink_mountains_wide.png', 'width:900px;right:-120px;top:-60px;opacity:.16')}
+  ${head('01', '泼墨 · 主题总览', '纯白为纸，炭黑为墨，一点朱砂为印 —— 墨分五色构成全部灰阶，朱砂是唯一彩色')}
+  <div class="board-body" style="gap:44px">
+    <div style="width:380px">
+      <div class="sec-t">墨分五色 <small>原子色阶 · 全部 UI 灰阶只取这七级</small></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+        ${[['焦', '#111111', '标题·主按钮·墨条'], ['浓', '#262626', '正文'], ['重', '#4A4A4A', '次级文字·图标'], ['淡', '#8C8C8C', '说明·占位'], ['清', '#D9D8D4', '描边·分隔'], ['浅', '#ECEBE7', '浅底填充'], ['素宣', '#F7F6F2', '画布底'], ['宣白', '#FFFFFF', '纸面·卡片']]
+          .map(([n, h, r]) => `<div class="sw"><div class="chipc" style="background:${h}"></div><b>${n}</b><span>${h}<br>${r}</span></div>`).join('')}
+      </div>
+      <div class="sec-t" style="margin-top:28px">一点朱砂 <small>唯一彩色 · 面积 ≤ 5%</small></div>
+      <div style="display:flex;gap:14px;align-items:center">
+        <div class="sw" style="width:84px"><div class="chipc" style="background:#B23A2E"></div><b>朱砂</b><span>#B23A2E<br>夜 #CF5A4B</span></div>
+        <div class="sw" style="width:84px"><div class="chipc" style="background:#F5E2DE"></div><b>朱砂淡</b><span>#F5E2DE<br>夜 #3A1F1B</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;font:12px/1.5 var(--f-sans);color:#4a4a4a">
+          <div style="display:flex;gap:10px;align-items:center">${seal4('墨匣藏书', 40)}${seal('选', 22)}${seal('阅', 22, 'yang')}<span class="seal-dot"></span></div>
+          <span>仅用于：选中印章 · 书签丝带<br>当前导航点 · 危险操作 · 品牌</span>
+        </div>
+      </div>
+      <div class="sec-t" style="margin-top:28px">国画五色 <small>划线高亮 · 低饱和不抢正文</small></div>
+      <div class="rd-text" style="font-size:15px;line-height:30px;text-align:left;color:#222">
+        <span style="background:var(--hl-mo)">淡墨</span>　<span style="background:var(--hl-zhusha)">朱砂</span>　<span style="background:var(--hl-zheshi)">赭石</span>　<span style="background:var(--hl-tenghuang)">藤黄</span>　<span style="background:var(--hl-huaqing)">花青</span>　<span class="wave">波浪批注</span>
+      </div>
+    </div>
+
+    <div style="width:470px">
+      <div class="sec-t">宣白 / 玄墨 <small>语义令牌 · 夜间 = 墨与纸反相</small></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        ${[['xuan', '宣白 · 日', '#fafaf8', '#111'], ['xuanmo', '玄墨 · 夜', '#111111', '#ecebe6']].map(([th, n, b, c]) => `
+          <div data-theme="${th}" style="background:var(--bg);color:var(--text);border-radius:10px;padding:14px;border:1px solid var(--line)">
+            <div style="font:700 15px/1 var(--f-kai);letter-spacing:.2em;margin-bottom:10px">${n}</div>
+            ${[['bg', 'canvasBg'], ['surface', 'cardSurface'], ['line', 'subtleBorder'], ['text', 'inkPrimary'], ['text-2', 'inkSecondary'], ['text-3', 'inkMuted'], ['accent', 'accentPrimary'], ['seal', 'seal'], ['paper', 'paper'], ['desk', 'desk']].map(([v, k]) => `
+              <div class="tok"><i style="background:var(--${v})"></i><span>${k}</span><code class="hx" data-v="--${v}"></code></div>`).join('')}
+          </div>`).join('')}
+      </div>
+      <div class="sec-t" style="margin-top:24px">字 <small>书法品牌 · 楷体标题 · 宋体正文 · 黑体 UI</small></div>
+      <div style="display:flex;gap:18px;align-items:flex-end">
+        <div style="font:66px/1 var(--f-brush)">墨匣</div>
+        <div style="display:flex;flex-direction:column;gap:6px;padding-bottom:4px">
+          <div style="font:700 24px/1 var(--f-kai);letter-spacing:.14em">浮生六记 <small style="font:11px var(--f-sans);color:#8c8c8c;letter-spacing:0">Kai 24 / 标题</small></div>
+          <div style="font:17px/1 var(--f-kai);letter-spacing:.1em">卷一 · 闺房记乐 <small style="font:11px var(--f-sans);color:#8c8c8c;letter-spacing:0">Kai 17 / 书眉·分组</small></div>
+          <div style="font:13px/1 var(--f-sans);color:#4a4a4a">续读 · 第 27 页 · 8.6% <small style="font:11px;color:#8c8c8c">Sans 13 / UI</small></div>
+        </div>
+      </div>
+      <div class="rd-text" style="font-size:15px;line-height:27px;margin-top:12px;color:#262626"><p>余生乾隆癸未冬十一月二十有二日，正值太平盛世，且在衣冠之家，居苏州沧浪亭畔，天之厚我，可谓至矣。</p></div>
+      <div style="font:11px/1.6 var(--f-sans);color:#8c8c8c;margin-top:6px">正文 Serif 17 / 行高 1.76 · 页码用汉字「— 二十七 —」· 品牌字生产环境为定制书法矢量（演示用系统行楷）</div>
+    </div>
+
+    <div style="flex:1">
+      <div class="sec-t">器 <small>组件</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="btn primary">续读</button><button class="btn ghost">导入</button><button class="btn text">稍后</button><button class="btn seal-btn">删除</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;align-items:center">
+        <span class="chip on">卷曲</span><span class="chip">覆盖</span><span class="chip">滑动</span>
+        <div class="seg" style="margin-left:8px"><span class="seg-ink" style="left:2px;width:56px"></span><button class="on" style="width:56px;padding:0">电子书</button><button style="width:56px;padding:0">仿真</button></div>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:16px;align-items:center">
+        <span class="switch on"></span><span class="switch"></span>
+        <div class="slider" style="max-width:190px"><div class="track"></div><div class="fill" style="width:62%"></div><div class="thumb" style="left:62%"></div></div>
+      </div>
+      <div style="display:flex;gap:26px;margin-top:20px;font:16px/1 var(--f-kai);letter-spacing:.14em;color:#8c8c8c">
+        <span class="brush-u" style="color:#111;font-weight:700">所有</span><span>在读</span><span>已读完</span>
+      </div>
+      ${IK.dockNav(0, 'margin-top:22px;width:330px')}
+      <div style="display:flex;gap:12px;margin-top:20px">${BOOKS.slice(0, 5).map((b) => cover(b, 60)).join('')}</div>
+      <div style="display:flex;gap:9px;margin-top:16px;color:#262626">${['shelf', 'manga', 'import', 'me', 'toc', 'type', 'turn', 'moon', 'headphones', 'bookmark', 'book', 'ebook'].map((n) => icon(n)).join('')}</div>
+      <div class="sec-t" style="margin-top:22px">动 <small>墨落 · 运笔</small></div>
+      <div style="display:flex;gap:18px;font:11.5px/1.6 var(--f-sans);color:#4a4a4a">
+        <svg width="74" height="54" viewBox="0 0 74 54"><path d="M2 52 C 18 8, 30 4, 72 2" fill="none" stroke="#111" stroke-width="2"/><path d="M2 52H72M2 52V2" stroke="#ccc"/></svg>
+        <div><b style="font-family:var(--f-kai);font-size:13px">墨落</b> (.22,.61,.36,1)<br>快起慢收：出现 / 点击<br>160 · 240 · 420 ms</div>
+        <svg width="74" height="54" viewBox="0 0 74 54"><path d="M2 52 C 50 52, 24 2, 72 2" fill="none" stroke="#111" stroke-width="2"/><path d="M2 52H72M2 52V2" stroke="#ccc"/></svg>
+        <div><b style="font-family:var(--f-kai);font-size:13px">运笔</b> (.65,0,.35,1)<br>起收皆缓：切换 / 形变</div>
+      </div>
+    </div>
+  </div>${sig()}</section>`);
+
+/* ============ 02 品牌与书架 ============ */
+boards.push(`<section class="board" id="b2">${bg()}
+  ${head('02', '启屏与书架', '书籍 / 漫画合一的书架：泼墨山水题头，墨玉玻璃坞，线装书封面 —— 宣白日间 / 玄墨夜间')}
+  <div class="board-body">
+    ${phone(splashScreen(), 'xuan', '启屏 · 宣白', [[1, 236, 230]])}
+    ${phone(shelfScreen(), 'xuan', '书架 · 书籍 · 宣白', [[2, 214, 76], [3, 16, 104], [4, 16, 224], [5, 18, 706]])}
+    ${phone(IK.shelfScreen({ kind: 'manga' }), 'xuanmo', '书架 · 漫画 · 玄墨', [[6, 16, 266]])}
+    ${notes([
+      ['竖排题名 + 四字方印', '「墨匣」书法竖排居中，右下「墨匣藏书」朱文方印；底部淡墨晕染，启屏 ≤ 600ms 后墨迹晕开过渡到书架。'],
+      ['泼墨山水题头', '题头右侧山水留白在左，品牌字压在留白处；日间正片叠底，夜间反相 + 滤色成「拓片」效果。'],
+      ['续读卡', '琉璃玻璃卡，进度为 2dp 焦墨线；主按钮「续读」焦墨实底；漫画下为「续看」。'],
+      ['书籍 / 漫画 + 笔触分组', '分段控件在书籍与漫画之间切换，各自保留书架与分组；选中的分组下方为飞白笔触。漫画不再占底部入口。'],
+      ['四入口墨玉坞', '书架 · 在线 · 发现 · 设置，墨玉玻璃坞，选中项顶部一枚朱砂小印。玄墨下自动反相。'],
+      ['线装书封面', '无封面书籍按「书名题签 + 四眼订线」生成，色板只取墨阶与一档深朱，保证书架整体安静。'],
+    ])}
+  </div>${sig()}</section>`);
+
+/* ============ 03 电子书形态 ============ */
+boards.push(`<section class="board" id="b3">${bg()}
+  ${head('03', '阅读 · 电子书形态', '保留现有平铺阅读：纯白满屏、零装饰，适合长时间沉浸与高效翻页')}
+  <div class="board-body">
+    ${phone(readerScreen({ form: 'ebook', marks: true, from: 2 }), 'xuan', '沉浸阅读', [[1, 20, 38], [2, 346, 300]])}
+    ${phone(readerScreen({ form: 'ebook', menu: true, from: 2 }), 'xuan', '菜单唤起（点按中央）', [[3, 250, 40], [4, 10, 650]])}
+    ${phone(readerScreen({ form: 'ebook', sheet: true, from: 2 }), 'xuan', '排版面板', [[5, 10, 300], [6, 10, 590]])}
+    ${notes([
+      ['沉浸版面', '隐藏系统栏；页眉淡墨 11sp（卷名 / 书名），页脚为页码 · 进度 · 时间。正文思源宋体 17sp / 行高 30。'],
+      ['国画色划线', '朱砂淡底高亮 + 朱砂波浪线批注；与纯白纸面低对比共存，不打断阅读。'],
+      ['形态切换在顶栏', '返回 · 书名/卷名 · 书签 · 「电子书 | 仿真」分段 —— 形态是一级入口，一触即换。'],
+      ['进度卡 + 墨条', '上一卷 / 进度滑杆 / 下一卷；墨条五入口：目录 · 排版 · 翻页 · 夜读 · 听书。'],
+      ['阅读形态卡片', '排版面板顶部常驻两张缩略卡，朱砂「选」印标记当前形态，切换后面板不关闭、实时预览。'],
+      ['纸墨与翻页', '宣白 / 素宣 / 青瓷 / 墨灰 / 玄墨五种纸；电子书形态可选 卷曲 · 覆盖 · 滑动 · 滚动。'],
+    ])}
+  </div>${sig()}</section>`);
+
+/* ============ 04 仿真形态 ============ */
+boards.push(`<section class="board" id="b4">${bg()}
+  ${head('04', '阅读 · 仿真形态', '一本放在书案上的真书：宣纸纹理、书脊阴影、书口厚度、书眉页码、朱砂丝带书签')}
+  <div class="board-body">
+    ${phone(readerScreen({ form: 'real', ribbon: true }), 'xuan', '仿真阅读 · 书签已夹', [[1, 120, 46], [2, 328, 120], [3, 352, 420], [4, 120, 744], [5, 10, 300]])}
+    ${phone(readerScreen({ form: 'real', curl: { x: 150, y: 560 } }), 'xuan', '卷曲翻页（拖动右下角）', [[6, 200, 600]])}
+    ${phone(readerScreen({ form: 'real', vertical: true }), 'xuan', '古籍版式（实验）', [[7, 330, 60]])}
+    ${notes([
+      ['书眉', '居中楷体书名 · 卷名，两侧发丝线；单页显示「书名 · 卷」，对页时左页书名、右页卷名。'],
+      ['朱砂丝带', '书签 = 从书顶垂下的丝带，带织纹与燕尾；点按书签按钮时 320ms 垂落，再次点按收回。'],
+      ['书口厚度', '右侧书口条纹宽度 = 剩余页数映射（2–8dp），读得越多越薄；底部同样露出书页切口。'],
+      ['汉字页码', '「— 二十七 —」楷体居中；书壳为玄青布面，在纸页外露 2–6dp。'],
+      ['书脊阴影 + 宣纸纹理', '装订侧 46dp 渐变阴影；纸面叠加噪点与横向纤维两层纹理（强度可调 0–100%）。'],
+      ['卷曲翻页', '折线为「页角—手指」中垂线；背面镜像呈现 9% 透字，折痕高光 + 下页投影；页角绕书脊约束，不会撕离。'],
+      ['古籍版式', '竖排右起、文武线版框、界栏；引号自动替换为「」。作为仿真形态的子选项，P2 实验特性。'],
+    ])}
+  </div>${sig()}</section>`);
+
+/* ============ 05 平板对页 ============ */
+const W2 = 460, H2 = 624;
+const spreadLeaf = (side, from, folio, headTxt) => `<div class="leaf" style="${side === 'l' ? 'left:0;right:auto' : 'left:auto;right:0'};width:${W2}px">
+  <div class="runhead" style="left:40px;right:40px">${headTxt}</div>
+  <div class="rd-text" style="position:absolute;top:56px;left:${side === 'l' ? 44 : 50}px;right:${side === 'l' ? 50 : 44}px;height:510px;overflow:hidden">${paras(from)}</div>
+  <div class="folio" style="text-align:${side === 'l' ? 'left' : 'right'};${side === 'l' ? 'left:44px' : 'right:44px'};right:${side === 'l' ? 'auto' : '44px'}">${folio}</div>
+  <div class="${side === 'l' ? 'spine-r' : 'spine-l'}" style="width:70px"></div></div>`;
+const tabletSpread = () => `
+  <div class="rd rd-real"><img class="ink-img desk-ink" src="${A}ink_mountains_wide.png" style="bottom:-120px" alt="">
+    <div class="book" style="top:40px;left:60px;right:60px;bottom:36px">
+      <div class="hard" style="inset:-6px -8px -7px -8px"></div>
+      <div class="stack-l" style="width:4px;left:-4px"></div><div class="stack-r" style="width:7px;right:-6px"></div>
+      ${spreadLeaf('l', 0, '二十六', '浮生六记')}${spreadLeaf('r', 3, '二十七', '卷一 · 闺房记乐')}
+      <div style="position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(0,0,0,.18)"></div>
+      <div class="ribbon" style="left:calc(50% + 26px);height:180px"></div>
+    </div>
+    <div class="glass-ink" style="position:absolute;left:50%;bottom:52px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font:12px/1 var(--f-sans);letter-spacing:.08em">${icon('pinch', 'sm')}双指捏合 · 回到电子书</div>
+  </div>`;
+boards.push(`<section class="board" id="b5">${bg()}
+  ${head('05', '仿真形态 · 平板对页', '横屏 ≥ 680dp 自动对页：书脊双侧阴影、左右书口随进度此消彼长；玄墨夜读同样保留纸书质感')}
+  <div class="board-body" style="gap:40px">
+    <figure class="ph"><div class="wrap"><div class="tablet"><div class="screen" data-theme="xuan" style="width:1040px;height:700px">${tabletSpread()}</div></div>
+      <span class="pin" style="left:528px;top:52px">1</span><span class="pin" style="left:44px;top:330px">2</span><span class="pin" style="left:600px;top:200px">3</span><span class="pin" style="left:420px;top:650px">4</span></div>
+      <figcaption>平板横屏 · 宣白 · 对页</figcaption>
+      <div style="display:flex;gap:30px;width:1060px;margin-top:6px">
+        ${[['书脊', '中缝两侧各 70dp 渐变阴影 + 1dp 折痕线，阴影浓度随纸色自适应。'], ['此消彼长的书口', '左书口 = 已读，右书口 = 未读，宽度按进度线性映射 2–8dp。'], ['跨页丝带', '书签丝带夹在右页靠书脊处，长度 180dp，翻到该页时轻微摆动。'], ['一次性引导', '首次进入仿真形态时出现「双指捏合」墨条提示，2.4s 后墨迹淡出。']]
+          .map(([t, d], i) => `<div class="note" style="flex:1"><span class="n">${i + 1}</span><div><b>${t}</b>${d}</div></div>`).join('')}
+      </div>
+    </figure>
+    ${phone(readerScreen({ form: 'real', ribbon: true, from: 5 }), 'xuanmo', '仿真 · 玄墨夜读')}
+  </div>${sig()}</section>`);
+
+/* ============ 06 阅读细节 ============ */
+const selScreen = () => readerScreen({ form: 'ebook', marks: true, sel: true, from: 3 }) + `
+  <div class="sel-bar" style="left:22px;right:22px;top:102px">
+    <div class="acts"><span>${icon('copy', 'sm')}复制</span><span>${icon('underline', 'sm')}划线</span><span>${icon('pen', 'sm')}批注</span><span>${icon('dict', 'sm')}查词</span><span>${icon('share', 'sm')}分享</span></div>
+    <div class="hls"><i style="background:#8c8c8c"></i><i style="background:#c9584b"></i><i style="background:#b08055"></i><i style="background:#d9b43c"></i><i style="background:#5a7f9a"></i>
+      <i style="border:0;width:auto;display:flex;align-items:center;color:var(--on-accent);opacity:.8">${icon('wave', 'sm')}</i></div>
+  </div>`;
+const ttsScreen = () => readerScreen({ form: 'ebook', tts: 4, from: 3 }) + `
+  <div class="glass" style="position:absolute;left:12px;right:12px;bottom:16px;z-index:30;border-radius:22px;padding:14px 16px">
+    <div style="display:flex;align-items:center;gap:10px">${cover(BOOKS[0], 30)}
+      <div style="flex:1"><div style="font:700 14px/1.2 var(--f-kai);letter-spacing:.1em">浮生六记 · 卷一</div><div style="font:11px/1 var(--f-sans);color:var(--text-3);margin-top:5px">晓晓 · Edge 在线 · 自动翻页</div></div>
+      <span class="chip" style="height:26px">1.0×</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:0 6px;color:var(--text-2)">
+      ${icon('timer')}${icon('prev')}<span style="width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center">${icon('pause')}</span>${icon('next')}${icon('close')}</div>
+  </div>`;
+boards.push(`<section class="board" id="b6">${bg()}
+  ${head('06', '阅读细节', '划词浮条 · 书式目录 · 听书 —— 两种形态共用同一套墨色组件')}
+  <div class="board-body">
+    ${phone(selScreen(), 'xuan', '划词 · 电子书 · 宣白', [[1, 6, 110], [2, 300, 190]])}
+    ${phone(readerScreen({ form: 'real', toc: true }), 'xuan', '目录 · 仿真 · 书式目录页', [[3, 30, 190], [4, 23, 685]])}
+    ${phone(ttsScreen(), 'xuanmo', '听书 · 电子书 · 玄墨', [[5, 340, 210], [6, 10, 640]])}
+    ${notes([
+      ['墨条划词浮条', '长按 350ms 选词，焦墨浮条：复制 · 划线 · 批注 · 查词 · 分享；下排国画五色 + 波浪线一键高亮。'],
+      ['选区', '选区为 16% 墨色底，拖拽两端墨点调整范围；浮条始终避让选区，空间不足时翻到选区下方。'],
+      ['书式目录页', '仿真形态下目录以「目录页」翻入：卷次 · 题名 · 点线引导 · 汉字页码，当前卷用朱砂「阅」印。'],
+      ['目录 / 书签 / 笔记', '同页三标签，笔触下划线切换；电子书形态则为左侧抽屉列表，信息一致。'],
+      ['句级跟读', '当前朗读句加淡墨晕带（两端羽化），随句推进滑动；自动翻页时沿用当前翻页动画。'],
+      ['听书浮卡', '书名 · 发音人 · 倍速；定时 / 上一句 / 播放 / 下一句 / 关闭。玄墨下主按钮反相为宣白。'],
+    ])}
+  </div>${sig()}</section>`);
+
+/* ============ 07 动效分镜 ============ */
+const curlMini = (px, py) => readerScreen({ form: 'real', curl: { x: px, y: py } });
+const themeSplit = (r) => `<div style="position:absolute;inset:0" data-theme="xuan">${readerScreen({ form: 'real' })}</div>
+  <div style="position:absolute;inset:0;clip-path:circle(${r}px at 300px 740px);background:var(--bg)" data-theme="xuanmo">${readerScreen({ form: 'real' })}</div>`;
+const fr = (inner, theme, t, d) => `<div style="display:flex;flex-direction:column;align-items:center">${mini(inner, theme, 0.42)}<div class="frame-cap"><b>${t}</b>${d}</div></div>`;
+boards.push(`<section class="board" id="b7">${bg()}
+  ${head('07', '动效分镜', '形态切换「墨散 → 成书 → 墨聚」· 夜读「墨晕」· 卷曲翻页')}
+  <div class="board-body" style="flex-direction:column;gap:22px">
+    <div><div class="sec-t">电子书 → 仿真 <small>总时长 560ms · 运笔曲线 · 反向切换镜像回放</small></div>
+      <div style="display:flex;gap:18px;align-items:flex-start">
+        ${fr(morphScreen(0), 'xuan', '0ms 电子书', '点按「仿真」')}<span class="arrow" style="margin-top:150px">→</span>
+        ${fr(morphScreen(0.18), 'xuan', '120ms 墨散', '正文 opacity→0<br>页眉页脚淡出')}<span class="arrow" style="margin-top:150px">→</span>
+        ${fr(morphScreen(0.45), 'xuan', '260ms 成书', '纸页收缩 · 书案浮现<br>书壳与书口滑出')}<span class="arrow" style="margin-top:150px">→</span>
+        ${fr(morphScreen(0.82), 'xuan', '420ms 墨聚', '按新版心重排<br>正文墨迹晕开')}<span class="arrow" style="margin-top:150px">→</span>
+        ${fr(readerScreen({ form: 'real', ribbon: true }), 'xuan', '560ms 仿真', '书眉 · 页码 · 丝带就位')}
+      </div></div>
+    <div style="display:flex;gap:60px">
+      <div><div class="sec-t">夜读 · 墨晕 <small>以点按处为圆心扩散 600ms</small></div>
+        <div style="display:flex;gap:18px">${fr(themeSplit(0), 'xuan', '0ms', '点按「夜读」')}${fr(themeSplit(260), 'xuan', '300ms', '玄墨自按钮晕开')}${fr(themeSplit(900), 'xuan', '600ms', '完成 · 纸面反相')}</div></div>
+      <div><div class="sec-t">卷曲翻页 <small>跟手 + 释放后 300–380ms 落页</small></div>
+        <div style="display:flex;gap:18px">${fr(curlMini(300, 690), 'xuan', '按下', '页角轻掀 · 投影浮现')}${fr(curlMini(150, 560), 'xuan', '拖动', '折痕高光 · 背面透字')}${fr(curlMini(-120, 640), 'xuan', '释放', '越过中线 → 翻过')}</div></div>
+    </div>
+  </div>${sig()}</section>`);
+
+/* ============ 08 琉璃 · 液态玻璃 ============ */
+const glStage = (th) => `<div data-theme="${th}" style="position:relative;width:430px;height:600px;border-radius:22px;overflow:hidden;background:var(--bg);color:var(--text);isolation:isolate;box-shadow:0 0 0 1px rgba(127,127,127,.25)">
+  <img class="ink-img" src="${A}ink_mountains_wide.png" style="position:absolute;top:-10px;left:-120px;width:760px;opacity:min(var(--ink-img-opacity),.5);-webkit-mask-image:linear-gradient(#000 45%,transparent 95%);mask-image:linear-gradient(#000 45%,transparent 95%)" alt="">
+  <img class="ink-img" src="${A}ink_splash_blob.png" style="position:absolute;bottom:-60px;right:-80px;width:360px;opacity:min(var(--ink-img-opacity),.5)" alt="">
+  <div class="rd-text" style="position:absolute;top:214px;left:22px;right:22px;font-size:15px;line-height:27px;color:var(--text)">${paras(2)}</div>
+  <div class="glass" style="position:absolute;top:36px;left:22px;right:22px;height:84px;border-radius:22px;padding:14px;display:flex;gap:12px;align-items:center">${cover(BOOKS[0], 40)}
+    <div style="flex:1"><div style="font:700 16px/1.2 var(--f-kai);letter-spacing:.1em">浮生六记</div><div style="font:11px/1 var(--f-sans);color:var(--text-2);margin-top:7px">卷一 · 闺房记乐 · 第 27 页</div></div><button class="btn primary sm">续读</button></div>
+  <div class="glass-ink" style="position:absolute;left:60px;right:60px;top:146px;height:42px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font:12px/1 var(--f-sans);letter-spacing:.1em">${icon('pinch', 'sm')}双指捏合 · 回到电子书</div>
+  ${IK.dockNav(0, 'position:absolute;left:22px;right:22px;bottom:22px')}
+</div>`;
+const glLayers = [
+  ['折射', 'backdrop-filter：blur 20 + saturate 1.7。背景被揉开并提饱和，透出下层墨色与文字轮廓。'],
+  ['染色底', '明玻璃 rgba(250,249,246,.55) 承卡片与进度卡；墨玉 rgba(17,17,17,.80) 承墨条坞与划词浮条；顶栏与面板用 .78 厚玻璃以保证读字。'],
+  ['高光', '左上角 radial-gradient 白色高光，光从左上来，玻璃才有体积。'],
+  ['受光边', '1px 锥形渐变描边，对角最亮、背光侧近乎消失；用 mask-composite 挖空中心，只留边不填充。'],
+  ['投影', '双层投影：远 0 16 36 -16 加近 0 3 10 -3，日间另加 .5px 暗发丝线，保证白纸上有轮廓。'],
+];
+const glRules = [
+  ['只给浮层上玻璃', '墨条坞 · 阅读顶栏 · 进度卡 · 排版面板 · 划词浮条 · 听书卡 · 提示胶囊。'],
+  ['永不给纸面上玻璃', '纸页、正文、封面、书式目录页一律不透明。仿真形态下纸页就是纸，玻璃只悬在书之上。'],
+  ['朱砂不进玻璃', '玻璃只用中性色；朱砂仍只用于印章、书签、选中与危险，保持唯一彩色。'],
+  ['降级', '系统「降低透明度」或设置里关闭「琉璃」时，--lg-fill 退回 surface 实面、模糊为 0。Flutter 端同屏 BackdropFilter ≤ 3，并包 RepaintBoundary。'],
+];
+boards.push(`<section class="board" id="b8">${bg()}
+  ${head('08', '琉璃 · 液态玻璃层', '只给浮层上玻璃，纸面与正文永远不透明 —— 一块玻璃 = 折射 + 染色 + 高光 + 受光边 + 投影')}
+  <div class="board-body" style="gap:34px">
+    <figure class="ph">${glStage('xuan')}<figcaption>宣白 · 明玻璃 + 墨玉</figcaption></figure>
+    <figure class="ph">${glStage('xuanmo')}<figcaption>玄墨 · 玻璃自动反相</figcaption></figure>
+    <div style="width:520px">
+      <div class="sec-t">一块玻璃的五层 <small>assets/glass.css</small></div>
+      <div class="notes" style="width:520px;gap:11px">${glLayers.map(([t, d], i) => `<div class="note"><span class="n">${i + 1}</span><div><b>${t}</b>${d}</div></div>`).join('')}</div>
+      <div class="sec-t" style="margin-top:24px">边界与降级</div>
+      <div class="notes" style="width:520px;gap:11px">${glRules.map(([t, d]) => `<div class="note"><span class="n" style="background:#111">●</span><div><b>${t}</b>${d}</div></div>`).join('')}</div>
+    </div>
+  </div>${sig()}</section>`);
+
+/* ============ 09 在线阅读 · 新导航 ============ */
+boards.push(`<section class='board' id='b9'>${bg()}
+  ${head('09', '在线 · 新导航', '四个入口：书架 · 在线 · 发现 · 设置 —— 漫画并入书架，导入并入设置，本地与在线各管一摊')}
+  <div class='board-body'>
+    ${phone(IK.onlineShelfScreen(), 'xuan', '在线书架 · 宣白', [[1, 20, 706], [2, 62, 288], [3, 130, 166], [5, 20, 646]])}
+    ${phone(IK.onlineSearchScreen(), 'xuan', '聚合搜索 · 宣白', [[4, 14, 140], [6, 20, 722]])}
+    ${phone(IK.onlineShelfScreen(), 'xuanmo', '在线书架 · 玄墨')}
+    ${notes([
+      ['四入口导航', '书架 · 在线 · 发现 · 设置。漫画并入书架顶部的「书籍 / 漫画」分段，原「导入」页并入设置的「导入」标签。'],
+      ['引擎徽标', '封面左下角「阅」= 阅读 Legado 书源，「轻」= 轻悦时光书源；只用墨色，朱砂不参与。'],
+      ['未读更新', '封面右上角墨丸显示新章数；书架底部玻璃卡一键检查更新。'],
+      ['聚合搜索', '跨书源并发搜索，进度条显示已完成书源数与命中数；同一本书的多个来源合并为一行。'],
+      ['检查更新卡', '在线书架直接展示全部，不再分「最近更新 / 阅读记录」；悬浮玻璃卡显示上次检查时间与有新章的书数。'],
+      ['失败可重试', '失败书源以朱砂「失败」标签列在底部，点按重试，不打断已出的结果。'],
+    ])}
+  </div>${sig()}</section>`);
+
+/* ============ 10 书源发现 ============ */
+const engCmp = () => {
+  const rows = [
+    ['书源形态', 'JSON 规则，声明式', 'HTML 内嵌 JS 函数，webview 运行'],
+    ['搜索', 'searchUrl + ruleSearch', 'search(key, page)'],
+    ['发现', 'exploreUrl，名称::地址', 'getfinds() 分组，type 0 ~ 4'],
+    ['目录正文', 'ruleToc · ruleContent', 'chapter() · content()'],
+    ['书源类型', '0 文字 · 1 有声', '0 小说 · 1 听书 · 2 漫画 · 4 短剧'],
+    ['一键导入', 'yuedu://booksource/importonline?src=', 'qread://import/auto?src='],
+  ];
+  const cell = 'padding:9px 8px 9px 0;border-top:1px dashed rgba(127,127,127,.3);overflow-wrap:anywhere';
+  return `<div style='width:340px;flex:none'><div class='sec-t'>两套引擎 <small>同一个入口 · 导入时自动识别</small></div>
+    <div style='display:grid;grid-template-columns:64px 1fr 1fr;font:11.5px/1.5 var(--f-sans);color:#262626'>
+      <span></span><b style='padding:6px 0;display:flex;align-items:center;gap:5px'>${IK.eng('lg')}阅读 Legado</b><b style='padding:6px 0;display:flex;align-items:center;gap:5px'>${IK.eng('qy')}轻悦时光</b>
+      ${rows.map(([k, a, b]) => `<span style='${cell};color:#8c8c8c'>${k}</span><span style='${cell}'>${a}</span><span style='${cell}'>${b}</span>`).join('')}
+    </div>
+    <div style='margin-top:12px;font:11px/1.6 var(--f-sans);color:#8c8c8c'>应用不内置任何书源；字段与语法以两家官方说明为准，书源内容的合法性由使用者自行负责。</div></div>`;
+};
+boards.push(`<section class='board' id='b10'>${bg()}
+  ${head('10', '书源发现', '阅读 = 分类即入口，轻悦时光 = 分组与筛选控件由书源自带 —— 同一个页面承载两套发现结构')}
+  <div class='board-body'>
+    ${phone(IK.discoverLgScreen(), 'xuan', '发现 · 阅读书源', [[1, 14, 80], [2, 14, 128]])}
+    ${phone(IK.discoverQyScreen(), 'xuan', '发现 · 轻悦书源', [[3, 14, 160], [4, 330, 372]])}
+    ${engCmp()}
+    ${notes([
+      ['书源选择器', '玻璃胶囊，左侧引擎徽标，右侧显示延迟；点开可切换书源。'],
+      ['阅读：分类即入口', 'exploreUrl 的「名称::地址」渲染成横向分类条，点选分类即出书籍列表。'],
+      ['轻悦：分组浏览', 'getfinds 返回的分组按 width 排版：0 一行 3 个，1 一行 2 个，3 一行 1 个。'],
+      ['筛选控件', 'type 为 2 的下拉框、3 的输入框、4 的按钮，均由书源自带；type 为 1 时用内置 webview 打开。'],
+    ])}
+  </div>${sig()}</section>`);
+
+/* ============ 11 设置 · 三标签 ============ */
+boards.push(`<section class='board' id='b11'>${bg()}
+  ${head('11', '设置 · 通用 / 导入 / 书源', '原「导入」页并入设置的第二个标签，书源管理为第三个标签 —— 底部入口只剩四个')}
+  <div class='board-body'>
+    ${phone(IK.settingsGeneralScreen(), 'xuan', '设置 · 通用', [[1, 8, 82], [2, 338, 114], [3, 14, 304]])}
+    ${phone(IK.settingsImportScreen(), 'xuan', '设置 · 导入', [[4, 8, 82], [5, 338, 104]])}
+    ${phone(IK.settingsSourcesScreen(), 'xuan', '设置 · 书源', [[6, 8, 82], [7, 14, 562]])}
+    ${notes([
+      ['设置三标签', '通用 · 导入 · 书源，笔触下划线切换；底部入口因此只剩四个。'],
+      ['统计卡', '本地书、在线书、已读完、阅读分钟；沿用原「我的」页内容。'],
+      ['琉璃开关', '浮层玻璃效果可在此关闭；系统开启「降低透明度」时自动关闭。'],
+      ['导入标签', '原导入页整页并入第二个标签，不再占用底部入口。'],
+      ['功能原样保留', '选择本地文件 · 扫描监视文件夹 · 智能分类 · 覆盖重复 · 导入历史，逻辑不变，只换位置。'],
+      ['书源标签', '书源管理入口：导入书源、检测全部，按分组列出所有书源。'],
+      ['引擎与状态', '徽标区分阅读与轻悦；行内显示延迟、发现、类型与登录锁；失效书源以朱砂「超时」标出。'],
+    ])}
+  </div>${sig()}</section>`);
+
+/* ============ 12 书源导入 ============ */
+const impFmt = () => {
+  const rows = [
+    ['阅读一键导入', 'yuedu://booksource/importonline?src=&lt;JSON 地址&gt;'],
+    ['轻悦一键导入', 'qread://import/auto?src=&lt;JSON 地址&gt;'],
+    ['阅读 JSON', '顶层为数组；bookSourceUrl 为唯一标识，重复导入会覆盖'],
+    ['轻悦 JSON', '含 html 字段：页面源码，或指向 html 的链接（all.json 索引）；单源 JSON 为单元素数组，站点页展示为对象，解析时两种都兼容'],
+    ['合集索引', 'bookSourceUrl · bookSourceName · bookSourceGroup · enabled · enabledExplore · help · login · author · html'],
+  ];
+  const cell = 'padding:9px 8px 9px 0;border-top:1px dashed rgba(127,127,127,.3);overflow-wrap:anywhere';
+  return `<div style='width:330px;flex:none'><div class='sec-t'>导入格式 <small>来自两家官方说明与合集站</small></div>
+    <div style='display:grid;grid-template-columns:84px 1fr;font:11.5px/1.5 var(--f-sans);color:#262626'>
+      ${rows.map(([k, v]) => `<span style='${cell};color:#8c8c8c'>${k}</span><span style='${cell}'>${v}</span>`).join('')}
+    </div>
+    <div style='margin-top:12px;font:11px/1.6 var(--f-sans);color:#8c8c8c'>二维码导入列为 P2：轻悦合集站标注 App 尚未完成该功能。</div></div>`;
+};
+boards.push(`<section class='board' id='b12'>${bg()}
+  ${head('12', '书源导入', '网络链接 · 剪贴板 · 本地文件，导入时自动识别阅读与轻悦时光书源 —— 先预览，再入库')}
+  <div class='board-body'>
+    ${phone(IK.importSourceScreen(), 'xuan', '导入书源 · 宣白', [[1, 8, 370], [2, 8, 424], [3, 8, 514], [4, 8, 664], [5, 8, 722]])}
+    ${phone(IK.importSourceScreen(), 'xuanmo', '导入书源 · 玄墨')}
+    ${impFmt()}
+    ${notes([
+      ['四种入口', '网络链接 · 剪贴板 · 本地文件 · 扫码；扫码为 P2。'],
+      ['一键导入链接', '粘贴框直接识别 yuedu://booksource/importonline?src= 与 qread://import/auto?src= 两种链接。'],
+      ['自动识别引擎', '含 ruleSearch 等规则组的为阅读书源，含 html 字段的为轻悦时光书源；识别结果按徽标计数。'],
+      ['覆盖提示', '阅读书源以 bookSourceUrl 为唯一标识，重复导入会覆盖，列表里以朱砂「覆盖」标出。'],
+      ['先预览再入库', '勾选要导入的书源后一并导入，不直接写库；导入完成后回到书源列表。'],
+    ])}
+  </div>${sig()}</section>`);
+
+/* ============ 13 在线书籍 · 详情 · 换源 · 阅读 ============ */
+boards.push(`<section class='board' id='b13'>${bg()}
+  ${head('13', '在线书籍 · 详情 · 换源 · 阅读', '来源、延迟与缓存状态一目了然 —— 阅读版面与本地电子书完全一致')}
+  <div class='board-body'>
+    ${phone(IK.onlineDetailScreen(), 'xuan', '书籍详情 · 宣白', [[1, 14, 276], [2, 14, 450], [3, 14, 700]])}
+    ${phone(IK.onlineSwitchScreen(), 'xuan', '换源面板 · 宣白', [[4, 8, 508], [5, 336, 490]])}
+    ${phone(IK.onlineReaderScreen(), 'xuanmo', '在线阅读 · 玄墨', [[6, 322, 112]])}
+    ${notes([
+      ['来源条', '玻璃卡显示当前来源、延迟与来源总数，点按进入换源。'],
+      ['目录状态', '每章标「已缓存」或「在线」；书源标记 isVip 而未 isPay 的章节显示「购买」。'],
+      ['加入书架 / 开始阅读', '底部玻璃双按钮，加入后在线书架出现该书。'],
+      ['换源面板', '列出同一本书的各来源、最新章节与延迟；落后的章数用标签提示。'],
+      ['重新测速', '并发请求各来源并更新延迟；换源只替换章节来源，阅读进度按章节名对齐。'],
+      ['在线标识', '阅读菜单顶部墨玉胶囊显示来源、延迟与缓存章数，正文版面与本地电子书一致。'],
+    ])}
+  </div>${sig()}</section>`);
+
+document.getElementById('boards').innerHTML = boards.join('');
+
+// 令牌十六进制标注
+document.querySelectorAll('.hx').forEach((el) => {
+  const v = getComputedStyle(el).getPropertyValue(el.dataset.v).trim();
+  el.textContent = v.toUpperCase();
+});
+// ?b=N 只显示单块画板（截图用）
+const q = new URLSearchParams(location.search).get('b');
+if (q) {
+  document.body.classList.add('single');
+  document.querySelectorAll('.board').forEach((b) => { if (b.id !== 'b' + q) b.remove(); });
+}
+</script>
+</body>
+</html>

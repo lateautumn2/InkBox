@@ -10,6 +10,138 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get navOnline => '在线';
+
+  @override
+  String get navDiscover => '发现';
+
+  @override
+  String get shelfBooksSegment => '书籍';
+
+  @override
+  String get settingsGeneral => '通用';
+
+  @override
+  String get settingsSources => '书源';
+
+  @override
+  String get sourceImport => '导入书源';
+
+  @override
+  String get sourceCheck => '检测';
+
+  @override
+  String get sourceCheckAll => '检测全部';
+
+  @override
+  String get sourcePreview => '预览';
+
+  @override
+  String get sourceClipboard => '剪贴板';
+
+  @override
+  String get sourceFile => '本地文件';
+
+  @override
+  String get sourceInput => '书源链接、JSON 或 HTML';
+
+  @override
+  String get sourceImportHelp => '支持 Legado 和轻悦时光链接及原始书源文件。';
+
+  @override
+  String get sourceEmpty => '尚未导入书源';
+
+  @override
+  String get sourceReplace => '覆盖';
+
+  @override
+  String get sourceUnavailable => '当前平台或书源不支持此能力';
+
+  @override
+  String get sourceHealthy => '可用';
+
+  @override
+  String get sourceTimeout => '超时';
+
+  @override
+  String get sourceNetwork => '网络失败';
+
+  @override
+  String get sourceInvalid => '解析失败';
+
+  @override
+  String get sourceUnchecked => '未检测';
+
+  @override
+  String get sourceEnableDiscover => '启用发现';
+
+  @override
+  String get sourceNoDiscover => '没有已启用且支持发现的书源';
+
+  @override
+  String get sourceSelect => '选择书源';
+
+  @override
+  String get onlineTitle => '在线阅读';
+
+  @override
+  String get onlineSearchHint => '搜书名或作者';
+
+  @override
+  String get onlineEmpty => '在线书架暂无书籍';
+
+  @override
+  String get onlineNoResults => '没有搜索结果';
+
+  @override
+  String get onlineAdd => '加入书架';
+
+  @override
+  String get onlineRemove => '移出书架';
+
+  @override
+  String get onlineRead => '开始阅读';
+
+  @override
+  String get onlineSwitch => '换源';
+
+  @override
+  String get onlineSelectChapter => '请选择目标章节';
+
+  @override
+  String get onlineCached => '已缓存';
+
+  @override
+  String get onlineUncached => '需联网读取';
+
+  @override
+  String get onlineLocked => '购买';
+
+  @override
+  String get onlineStop => '停止';
+
+  @override
+  String get onlineMore => '加载更多';
+
+  @override
+  String get onlineVolume => '卷';
+
+  @override
+  String get onlineCatalog => '目录';
+
+  @override
+  String get onlineOffline => '无法读取此章，请联网重试';
+
+  @override
+  String get themeXuanWhite => '宣白';
+
+  @override
+  String get themeXuanInk => '玄墨';
+
+  @override
+  String get glassAppearance => '琉璃';
+
+  @override
   String get appName => '墨匣 InkBox';
 
   @override

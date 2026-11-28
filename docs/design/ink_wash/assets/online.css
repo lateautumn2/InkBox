@@ -1,0 +1,60 @@
+/* =====================================================================
+   墨匣 InkBox · 「泼墨」在线阅读与书源样式（在 inkwash.css、glass.css 之后加载）
+   § 1 徽标与标签  § 2 页头与搜索  § 3 列表行  § 4 表单与选择  § 5 状态
+   朱砂铁律不变：引擎徽标一律用墨色，朱砂只用于危险、失败与当前选中
+   ===================================================================== */
+
+.glass, .glass-ink { position: relative; }
+
+/* § 1 引擎徽标：阅 = 阅读 Legado（焦墨实底） · 轻 = 轻悦时光（焦墨描边） */
+.eng { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; font: 700 10px/1 var(--f-kai); flex: none; }
+.eng.lg { background: var(--accent); color: var(--on-accent); }
+.eng.qy { color: var(--accent); box-shadow: inset 0 0 0 1.2px var(--accent); }
+.eng.off { opacity: .38; }
+.tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 3px; font: 10.5px/1 var(--f-sans); letter-spacing: .04em; color: var(--text-2); background: var(--surface-2); flex: none; white-space: nowrap; }
+.tag.warn { color: var(--seal); background: var(--zhusha-soft); }
+.tag.solid { color: var(--on-accent); background: var(--accent); }
+.ms { font: 11px/1 Consolas, monospace; color: var(--text-3); }
+.ms.slow { color: var(--text-2); }
+.ms.bad { color: var(--seal); }
+
+/* 封面角标：来源徽标（左下）与更新数（右上，墨色小丸） */
+.cvw { position: relative; display: block; }
+.cvw .cv-src { position: absolute; left: 12px; bottom: 6px; z-index: 3; }
+.cvw .cv-up { position: absolute; right: -4px; top: -5px; z-index: 4; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font: 700 10px/18px var(--f-sans); text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+
+/* § 2 页头 / 搜索条 / 笔触分段 */
+.pg-h { position: absolute; top: 40px; left: 22px; right: 16px; z-index: 3; }
+.pg-h h2 { margin: 0; font: 700 26px/1 var(--f-kai); letter-spacing: .2em; }
+/* 页头不再带副标题：标题下不放 desc，空间留给主题画面 */
+.sbar { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 8px 0 14px; border-radius: 21px; font: 13px/1 var(--f-sans); color: var(--text-3); }
+.sbar .go { margin-left: auto; height: 28px; padding: 0 14px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font: 500 12px/28px var(--f-sans); letter-spacing: .1em; }
+.tabs-b { display: flex; align-items: center; gap: 22px; font: 15px/1 var(--f-kai); letter-spacing: .14em; color: var(--text-3); white-space: nowrap; }
+.tabs-b .on { color: var(--text); font-weight: 700; }
+.rail { display: flex; gap: 8px; overflow: hidden; white-space: nowrap; }
+.rail .chip { height: 28px; font-size: 12.5px; }
+
+/* § 3 列表行 */
+.group-card { padding: 4px 0; overflow: hidden; }
+.srow { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
+.srow + .srow { border-top: 1px solid var(--line); }
+.srow .mid, .brow .mid { flex: 1; min-width: 0; }
+.srow .nm { display: flex; align-items: center; gap: 6px; font: 600 14px/1.2 var(--f-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srow .sub { display: flex; align-items: center; gap: 8px; margin-top: 5px; font: 11px/1.2 var(--f-sans); color: var(--text-3); white-space: nowrap; }
+.brow { display: flex; gap: 12px; padding: 12px 0; }
+.brow + .brow { border-top: 1px solid var(--line); }
+.brow .bt { font: 700 15px/1.2 var(--f-kai); letter-spacing: .08em; }
+.brow .bm { margin-top: 6px; font: 11.5px/1.5 var(--f-sans); color: var(--text-2); }
+
+/* § 4 表单与选择 */
+.inp { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: color-mix(in srgb, var(--surface) 60%, transparent); font: 13px/1.4 var(--f-sans); color: var(--text); }
+.inp.ph { color: var(--text-3); }
+.inp.area { align-items: flex-start; min-height: 92px; padding: 12px 14px; font: 11px/1.6 Consolas, monospace; color: var(--text-2); overflow: hidden; }
+.cbox { width: 20px; height: 20px; border-radius: 5px; border: 1.4px solid var(--line-strong); display: flex; align-items: center; justify-content: center; flex: none; color: var(--on-accent); }
+.cbox.on { background: var(--accent); border-color: var(--accent); }
+.lbl { font: 11px/1 var(--f-sans); color: var(--text-3); letter-spacing: .3em; padding: 0 2px 8px; }
+
+/* § 5 状态 */
+.prog2 { position: relative; height: 2px; background: var(--line); }
+.prog2 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.skel { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--text) 8%, transparent); }

@@ -100,6 +100,270 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @navOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线'**
+  String get navOnline;
+
+  /// No description provided for @navDiscover.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现'**
+  String get navDiscover;
+
+  /// No description provided for @shelfBooksSegment.
+  ///
+  /// In zh, this message translates to:
+  /// **'书籍'**
+  String get shelfBooksSegment;
+
+  /// No description provided for @settingsGeneral.
+  ///
+  /// In zh, this message translates to:
+  /// **'通用'**
+  String get settingsGeneral;
+
+  /// No description provided for @settingsSources.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源'**
+  String get settingsSources;
+
+  /// No description provided for @sourceImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入书源'**
+  String get sourceImport;
+
+  /// No description provided for @sourceCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测'**
+  String get sourceCheck;
+
+  /// No description provided for @sourceCheckAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测全部'**
+  String get sourceCheckAll;
+
+  /// No description provided for @sourcePreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览'**
+  String get sourcePreview;
+
+  /// No description provided for @sourceClipboard.
+  ///
+  /// In zh, this message translates to:
+  /// **'剪贴板'**
+  String get sourceClipboard;
+
+  /// No description provided for @sourceFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地文件'**
+  String get sourceFile;
+
+  /// No description provided for @sourceInput.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源链接、JSON 或 HTML'**
+  String get sourceInput;
+
+  /// No description provided for @sourceImportHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持 Legado 和轻悦时光链接及原始书源文件。'**
+  String get sourceImportHelp;
+
+  /// No description provided for @sourceEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未导入书源'**
+  String get sourceEmpty;
+
+  /// No description provided for @sourceReplace.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖'**
+  String get sourceReplace;
+
+  /// No description provided for @sourceUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前平台或书源不支持此能力'**
+  String get sourceUnavailable;
+
+  /// No description provided for @sourceHealthy.
+  ///
+  /// In zh, this message translates to:
+  /// **'可用'**
+  String get sourceHealthy;
+
+  /// No description provided for @sourceTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'超时'**
+  String get sourceTimeout;
+
+  /// No description provided for @sourceNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络失败'**
+  String get sourceNetwork;
+
+  /// No description provided for @sourceInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'解析失败'**
+  String get sourceInvalid;
+
+  /// No description provided for @sourceUnchecked.
+  ///
+  /// In zh, this message translates to:
+  /// **'未检测'**
+  String get sourceUnchecked;
+
+  /// No description provided for @sourceEnableDiscover.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用发现'**
+  String get sourceEnableDiscover;
+
+  /// No description provided for @sourceNoDiscover.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有已启用且支持发现的书源'**
+  String get sourceNoDiscover;
+
+  /// No description provided for @sourceSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择书源'**
+  String get sourceSelect;
+
+  /// No description provided for @onlineTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线阅读'**
+  String get onlineTitle;
+
+  /// No description provided for @onlineSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜书名或作者'**
+  String get onlineSearchHint;
+
+  /// No description provided for @onlineEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线书架暂无书籍'**
+  String get onlineEmpty;
+
+  /// No description provided for @onlineNoResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有搜索结果'**
+  String get onlineNoResults;
+
+  /// No description provided for @onlineAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入书架'**
+  String get onlineAdd;
+
+  /// No description provided for @onlineRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移出书架'**
+  String get onlineRemove;
+
+  /// No description provided for @onlineRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始阅读'**
+  String get onlineRead;
+
+  /// No description provided for @onlineSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'换源'**
+  String get onlineSwitch;
+
+  /// No description provided for @onlineSelectChapter.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择目标章节'**
+  String get onlineSelectChapter;
+
+  /// No description provided for @onlineCached.
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存'**
+  String get onlineCached;
+
+  /// No description provided for @onlineUncached.
+  ///
+  /// In zh, this message translates to:
+  /// **'需联网读取'**
+  String get onlineUncached;
+
+  /// No description provided for @onlineLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'购买'**
+  String get onlineLocked;
+
+  /// No description provided for @onlineStop.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止'**
+  String get onlineStop;
+
+  /// No description provided for @onlineMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get onlineMore;
+
+  /// No description provided for @onlineVolume.
+  ///
+  /// In zh, this message translates to:
+  /// **'卷'**
+  String get onlineVolume;
+
+  /// No description provided for @onlineCatalog.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录'**
+  String get onlineCatalog;
+
+  /// No description provided for @onlineOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取此章，请联网重试'**
+  String get onlineOffline;
+
+  /// No description provided for @themeXuanWhite.
+  ///
+  /// In zh, this message translates to:
+  /// **'宣白'**
+  String get themeXuanWhite;
+
+  /// No description provided for @themeXuanInk.
+  ///
+  /// In zh, this message translates to:
+  /// **'玄墨'**
+  String get themeXuanInk;
+
+  /// No description provided for @glassAppearance.
+  ///
+  /// In zh, this message translates to:
+  /// **'琉璃'**
+  String get glassAppearance;
+
   /// No description provided for @appName.
   ///
   /// In zh, this message translates to:

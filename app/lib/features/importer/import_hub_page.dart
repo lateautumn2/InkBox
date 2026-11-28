@@ -17,7 +17,9 @@ import '../../data/providers/app_providers.dart';
 import 'import_service.dart';
 
 class ImportHubPage extends ConsumerStatefulWidget {
-  const ImportHubPage({super.key});
+  const ImportHubPage({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   ConsumerState<ImportHubPage> createState() => _ImportHubPageState();
@@ -345,15 +347,15 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
     );
   }
 
-  void _openOutcome(ImportFileOutcome item) {
-    if (item.id == null) {
-      context.go(item.kind == 'comic' ? '/manga' : '/bookshelf');
-      return;
-    }
-    if (item.kind == 'comic') {
-      context.push('/manga/${item.id}');
-    } else {
-      context.push('/reader/book/${item.id}');
+  void _openOutcome(ImportFileOutcome item) =>
+      _openImportedMedia(item.kind == 'comic', item.id);
+
+  Future<void> _openImportedMedia(bool comic, int? id) async {
+    final router = GoRouter.of(context);
+    router.go(comic ? '/bookshelf?kind=manga' : '/bookshelf');
+    if (id != null) {
+      await WidgetsBinding.instance.endOfFrame;
+      router.push(comic ? '/manga/$id' : '/reader/book/$id');
     }
   }
 
@@ -381,7 +383,9 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
                       ? l10n.viewBookshelf
                       : l10n.viewMangaShelf,
                   onPressed: () => context.go(
-                    res.booksImported > 0 ? '/bookshelf' : '/manga',
+                    res.booksImported > 0
+                        ? '/bookshelf'
+                        : '/bookshelf?kind=manga',
                   ),
                 )
               : null,
@@ -464,6 +468,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
     );
 
     return SafeArea(
+      top: !widget.embedded,
       bottom: false,
       child: Stack(
         children: [
@@ -471,29 +476,32 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
             children: [
               ResponsiveConstrainedBody(
                 maxWidth: expanded ? 1040 : kMaxContentWidth,
-                child: FloatingHeaderBar(
-                  title: l10n.importHubTitle,
-                  actions: [
-                    InkCircleButton(
-                      icon: InkIconWidget(
-                        InkIcon.info,
-                        size: 17,
-                        color: tokens.inkPrimary,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      InkCircleButton(
+                        icon: InkIconWidget(
+                          InkIcon.info,
+                          size: 17,
+                          color: tokens.inkPrimary,
+                        ),
+                        tooltip: l10n.supportedFormats,
+                        onPressed: () => _showSupportedFormatsModal(health),
                       ),
-                      tooltip: l10n.supportedFormats,
-                      onPressed: () => _showSupportedFormatsModal(health),
-                    ),
-                    const SizedBox(width: 8),
-                    InkCircleButton(
-                      icon: InkIconWidget(
-                        InkIcon.refresh,
-                        size: 17,
-                        color: tokens.inkPrimary,
+                      const SizedBox(width: 8),
+                      InkCircleButton(
+                        icon: InkIconWidget(
+                          InkIcon.refresh,
+                          size: 17,
+                          color: tokens.inkPrimary,
+                        ),
+                        tooltip: l10n.rescanFolders,
+                        onPressed: _scanFolders,
                       ),
-                      tooltip: l10n.rescanFolders,
-                      onPressed: _scanFolders,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               if (_busy)
@@ -1214,11 +1222,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                     ),
-                    onPressed: () => context.push(
-                      item.isComic
-                          ? '/manga/${item.id}'
-                          : '/reader/book/${item.id}',
-                    ),
+                    onPressed: () => _openImportedMedia(item.isComic, item.id),
                     child: Text(
                       loc.readNow,
                       style: TextStyle(

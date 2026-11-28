@@ -368,6 +368,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Books'), findsWidgets);
       expect(find.text('Manga'), findsWidgets);
+      expect(find.text('Online'), findsWidgets);
+      expect(find.text('Discover'), findsWidgets);
       expect(find.text('Settings'), findsWidgets);
 
       await tester.runAsync(

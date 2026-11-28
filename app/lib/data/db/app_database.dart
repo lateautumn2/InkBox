@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../features/toc_rules/toc_rules_parser.dart';
+import 'online_tables.dart';
 
 part 'app_database.g.dart';
 
@@ -162,6 +163,11 @@ class TocRules extends Table {
     SyncStates,
     Shelves,
     TocRules,
+    OnlineSources,
+    OnlineWorks,
+    OnlineEditions,
+    OnlineCatalogs,
+    OnlineCachedChapters,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -170,7 +176,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -312,6 +318,13 @@ class AppDatabase extends _$AppDatabase {
                       )
                   )
               ''');
+        }
+        if (from < 5) {
+          await m.createTable(onlineSources);
+          await m.createTable(onlineWorks);
+          await m.createTable(onlineEditions);
+          await m.createTable(onlineCatalogs);
+          await m.createTable(onlineCachedChapters);
         }
       });
     },
@@ -1165,7 +1178,13 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
-  Future<List<Annotation>> getAllAnnotations() => select(annotations).get();
+  Future<List<Annotation>> getAllAnnotations({bool includeOnline = true}) {
+    final query = select(annotations);
+    if (!includeOnline) {
+      query.where((row) => row.mediaKind.equals('online').not());
+    }
+    return query.get();
+  }
 
   Future<int> upsertAnnotation(AnnotationsCompanion entry) => into(annotations)
       .insert(

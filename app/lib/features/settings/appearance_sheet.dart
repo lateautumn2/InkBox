@@ -139,6 +139,18 @@ class _AppearanceSheet extends ConsumerWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        for (final (preset, label) in [
+                          (
+                            InkBoxThemePreference.xuanWhite,
+                            l10n.themeXuanWhite,
+                          ),
+                          (InkBoxThemePreference.xuanInk, l10n.themeXuanInk),
+                        ])
+                          _ChoicePill(
+                            label: label,
+                            selected: appearance.themePreference == preset,
+                            onTap: () => ctrl.setThemePreference(preset),
+                          ),
                         _ChoicePill(
                           label: l10n.themeCrispLight,
                           selected: appearance.themePreference ==

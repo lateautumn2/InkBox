@@ -1,0 +1,99 @@
+/* =====================================================================
+   墨匣 InkBox · 「琉璃」液态玻璃层（在 inkwash.css 之后加载）
+   只给「浮层」上玻璃：墨条坞 · 阅读顶栏 · 进度卡 · 排版面板 · 划词浮条 · 续读卡
+   纸面 / 正文 / 封面一律不透明；玻璃只用中性色，朱砂仍是唯一彩色。
+   一块玻璃 = 背景模糊饱和 + 染色底 + 左上高光 + 受光边 rim + 投影
+   ===================================================================== */
+:root,
+[data-theme="xuan"] {
+  --lg-fill: rgba(250, 249, 246, .55);     /* 明玻璃：卡片 / 进度卡 */
+  --lg-fill-hi: rgba(255, 255, 255, .78);  /* 需读字的浮层：顶栏 / 面板 */
+  --lg-ink: rgba(17, 17, 17, .80);         /* 墨玉：墨条坞 / 划词浮条 */
+  --lg-pill: rgba(255, 255, 255, .18);     /* 墨玉上的选中透镜 */
+  --lg-blur: 20px;
+  --lg-sat: 1.7;
+  --lg-rim-a: rgba(255, 255, 255, .95);    /* 受光边 */
+  --lg-rim-b: rgba(255, 255, 255, .14);    /* 背光边 */
+  --lg-ink-a: rgba(255, 255, 255, .55);
+  --lg-ink-b: rgba(255, 255, 255, .08);
+  --lg-spec: rgba(255, 255, 255, .55);     /* 左上高光 */
+  --lg-glow: inset 0 0 18px -4px rgba(255, 255, 255, .35);
+  --lg-shadow: 0 0 0 .5px rgba(17, 17, 17, .10), 0 16px 36px -16px rgba(17, 17, 17, .38), 0 3px 10px -3px rgba(17, 17, 17, .12);
+}
+[data-theme="xuanmo"] {
+  --lg-fill: rgba(44, 44, 42, .48);
+  --lg-fill-hi: rgba(26, 26, 25, .78);
+  --lg-ink: rgba(236, 235, 230, .84);
+  --lg-pill: rgba(17, 17, 17, .10);
+  --lg-blur: 22px;
+  --lg-sat: 1.5;
+  --lg-rim-a: rgba(255, 255, 255, .40);
+  --lg-rim-b: rgba(255, 255, 255, .05);
+  --lg-ink-a: rgba(255, 255, 255, .95);
+  --lg-ink-b: rgba(255, 255, 255, .30);
+  --lg-spec: rgba(255, 255, 255, .14);
+  --lg-glow: inset 0 0 18px -6px rgba(255, 255, 255, .10);
+  --lg-shadow: 0 18px 40px -14px rgba(0, 0, 0, .85), 0 3px 10px rgba(0, 0, 0, .40);
+}
+
+/* 共用：背景模糊饱和 + 投影 */
+.glass, .glass-ink, .card[data-act="open"], .dock, .rd-top, .rd-prog, .sheet, .sel-bar {
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border: 0;
+  box-shadow: var(--lg-glow), var(--lg-shadow);
+}
+.dock, .rd-prog { position: relative; }
+.card[data-act="open"] { border-radius: 20px; }
+
+/* 明玻璃：左上高光 + 淡白底 */
+.glass, .rd-prog, .card[data-act="open"] {
+  background: radial-gradient(130% 170% at 6% -35%, var(--lg-spec), transparent 52%), var(--lg-fill);
+}
+/* 厚玻璃：顶栏 / 面板要承载文字，底更实 */
+.rd-top, .sheet {
+  background: radial-gradient(120% 160% at 6% -40%, var(--lg-spec), transparent 50%), var(--lg-fill-hi);
+}
+/* 墨玉：墨条坞 / 划词浮条 / 提示胶囊 */
+.glass-ink, .dock, .sel-bar {
+  background: radial-gradient(120% 160% at 8% -45%, rgba(255, 255, 255, .30), transparent 50%), var(--lg-ink);
+  color: var(--on-accent);
+}
+
+/* 受光边：1px 锥形渐变描边，对角最亮（挖空中心，只留边） */
+:where(.glass, .glass-ink, .card[data-act="open"], .dock, .rd-top, .rd-prog, .sheet, .sel-bar)::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from 215deg, var(--lg-rim-a), var(--lg-rim-b) 24%, var(--lg-rim-a) 50%, var(--lg-rim-b) 76%, var(--lg-rim-a));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+:where(.glass-ink, .dock, .sel-bar)::before {
+  background: conic-gradient(from 215deg, var(--lg-ink-a), var(--lg-ink-b) 24%, var(--lg-ink-a) 50%, var(--lg-ink-b) 76%, var(--lg-ink-a));
+}
+
+/* 阅读顶栏：由通栏改为悬浮玻璃岛 */
+.rd-top { top: 38px; left: 10px; right: 10px; padding: 6px 10px 6px 4px; border-radius: 22px; }
+
+/* 排版面板：厚玻璃，向上投影 */
+.sheet { --lg-blur: 30px; border-radius: 26px 26px 0 0; box-shadow: var(--lg-glow), 0 -14px 40px -18px rgba(0, 0, 0, .42); }
+.sheet .form-card, .seg { background: color-mix(in srgb, var(--surface) 50%, transparent); border-color: color-mix(in srgb, var(--text) 16%, transparent); }
+.form-card.on { border-color: var(--accent); }
+.seg .seg-ink { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30), inset 0 -5px 8px -5px rgba(255, 255, 255, .14), 0 3px 8px -2px rgba(0, 0, 0, .35); }
+
+/* 墨条坞：选中项下方一枚玻璃透镜 */
+.dock .di { opacity: .8; }
+.dock .di.on::after {
+  content: ""; position: absolute; inset: -9px -8px; z-index: -1; border-radius: 15px; background: var(--lg-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 0 12px rgba(255, 255, 255, .10);
+}
+
+/* 划词浮条：尖角改为不旋转的三角，避免与浮条叠色 */
+.sel-bar::after { width: 16px; height: 8px; margin-left: -8px; bottom: -7px; border-radius: 0; transform: none; background: var(--lg-ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+
+/* 降级：系统「降低透明度」或手动 data-glass=off → 回退为不透明实面 */
+@media (prefers-reduced-transparency: reduce) {
+  :root, [data-theme] { --lg-fill: var(--surface); --lg-fill-hi: var(--surface); --lg-ink: var(--accent); --lg-pill: transparent; --lg-spec: transparent; --lg-blur: 0px; --lg-sat: 1; }
+}
+[data-theme][data-glass="off"] { --lg-fill: var(--surface); --lg-fill-hi: var(--surface); --lg-ink: var(--accent); --lg-pill: transparent; --lg-spec: transparent; --lg-blur: 0px; --lg-sat: 1; }

@@ -19,6 +19,7 @@ class FloatingCard extends StatelessWidget {
     this.backgroundColor,
     this.borderColor,
     this.frosted = false,
+    this.inkGlass = false,
   });
 
   final Widget child;
@@ -31,22 +32,37 @@ class FloatingCard extends StatelessWidget {
   final Color? backgroundColor;
   final Color? borderColor;
   final bool frosted;
+  final bool inkGlass;
 
   @override
   Widget build(BuildContext context) {
     final tokens = InkBoxTokens.of(context);
+    final media = MediaQuery.maybeOf(context);
+    final glass =
+        frosted &&
+        tokens.glassEnabled &&
+        media?.highContrast != true &&
+        media?.disableAnimations != true;
     final corners =
         borderRadius ?? BorderRadius.circular(radius ?? tokens.cardRadius);
-    final bg =
-        backgroundColor ?? (frosted ? tokens.glassSurface : tokens.cardSurface);
+    final defaultSurface = glass ? tokens.glassSurface : tokens.cardSurface;
+    final bg = backgroundColor ??
+        (inkGlass ? tokens.inkPrimary.withValues(alpha: glass ? .84 : 1) : defaultSurface);
     final border = borderColor ?? tokens.subtleBorder;
 
     Widget surface = Container(
       decoration: BoxDecoration(
         color: bg,
         borderRadius: corners,
+        gradient: glass
+            ? RadialGradient(
+                center: Alignment.topLeft,
+                radius: 1.45,
+                colors: [Color.alphaBlend(const Color(0x26FFFFFF), bg), bg],
+              )
+            : null,
         border: Border.all(color: border, width: 1),
-        boxShadow: frosted ? null : tokens.cardShadows,
+        boxShadow: glass ? null : tokens.cardShadows,
       ),
       child: Material(
         color: Colors.transparent,
@@ -61,17 +77,19 @@ class FloatingCard extends StatelessWidget {
       ),
     );
 
-    if (frosted) {
-      surface = DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: corners,
-          boxShadow: tokens.dockShadows,
-        ),
-        child: ClipRRect(
-          borderRadius: corners,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: surface,
+    if (glass) {
+      surface = RepaintBoundary(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: corners,
+            boxShadow: tokens.dockShadows,
+          ),
+          child: ClipRRect(
+            borderRadius: corners,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: surface,
+            ),
           ),
         ),
       );
@@ -93,12 +111,14 @@ class FloatingHeaderBar extends StatelessWidget {
     this.titleTrailing,
     this.onTitleTap,
     this.actions = const [],
+    this.compact = false,
   });
 
   final String title;
   final Widget? titleTrailing;
   final VoidCallback? onTitleTap;
   final List<Widget> actions;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +167,16 @@ class FloatingHeaderBar extends StatelessWidget {
         ...actions,
       ],
     );
+
+    if (compact) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 14, 2),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: row,
+        ),
+      );
+    }
 
     if (tokens.isFloatingCard) {
       return Padding(
@@ -203,4 +233,3 @@ class InkCircleButton extends StatelessWidget {
     return btn;
   }
 }
-

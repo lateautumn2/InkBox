@@ -13,10 +13,19 @@ import 'package:inkbox/data/db/app_database.dart';
 import 'package:inkbox/data/ffi/rust_core_bridge.dart';
 import 'package:inkbox/data/platform/platform_bridge.dart';
 import 'package:inkbox/data/providers/app_providers.dart';
+import 'package:inkbox/features/book_reader/book_reader_page.dart';
+import 'package:inkbox/features/online/legado_engine.dart';
+import 'package:inkbox/features/online/online_detail.dart';
+import 'package:inkbox/features/online/online_library.dart';
+import 'package:inkbox/features/online/source_engine.dart';
+import 'package:inkbox/features/online/source_import.dart';
+import 'package:inkbox/features/online/source_script.dart';
 import 'package:inkbox/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fixtures/online_sources.dart';
 
 class _WidgetTestPlatformBridge implements PlatformBridge {
   String? lastSpokenText;
@@ -193,6 +202,47 @@ void main() {
   });
 
   group('UI Navigation, Multi-Shelves, TTS Settings, Theme Presets & Overlay Verification', () {
+    testWidgets('online shelf opens paginated reading and restores detail when going back', (tester) async {
+      final db = AppDatabase.inMemory();
+      final transport = OnlineFixtureTransport();
+      final library = OnlineLibrary(db, SourceImporter(transport), {
+        SourceEngineKind.legado: LegadoEngine(transport, AndroidSourceScriptRuntime()),
+      });
+      await tester.runAsync(() async {
+        final cancel = SearchCancellation();
+        final preview = await library.importer.preview(legadoFixture, cancel);
+        await library.importSources(preview.sources);
+        final source = (await library.sources()).single;
+        final matches = await library.engine(source).search(source, 'Alpha', 1, cancel);
+        await library.open(matches, addToShelf: true);
+      });
+      appRouter.go('/online');
+      await tester.pumpWidget(ProviderScope(overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        platformBridgeProvider.overrideWithValue(_WidgetTestPlatformBridge()),
+        rustCoreProvider.overrideWithValue(null),
+        onlineLibraryProvider.overrideWithValue(library),
+      ], child: const InkBoxApp()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Alpha').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(OnlineDetailPage), findsOneWidget);
+      await tester.tap(find.text('开始阅读'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BookReaderPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(OnlineDetailPage), findsOneWidget);
+      expect(find.text('已缓存'), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(appRouter.routeInformationProvider.value.uri.path, '/online');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(db.close);
+    });
+
     testWidgets('navigation fits larger text, a short landscape, and the IME', (
       tester,
     ) async {
@@ -236,6 +286,10 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final container = ProviderScope.containerOf(tester.element(fab));
+      expect(find.byType(BackdropFilter), findsWidgets);
+      await container.read(appearanceProvider.notifier).setGlassEnabled(false);
+      await tester.pumpAndSettle();
+      expect(find.byType(BackdropFilter), findsNothing);
       await container
           .read(appearanceProvider.notifier)
           .setUiStyle(InkBoxUiStyle.classic);
@@ -280,10 +334,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 4 tabs: 书架, 漫画, 导入, 设置 (no 同步 tab)
+        // The dock has four destinations, and Manga is a shelf segment.
         expect(find.text('书架'), findsWidgets);
         expect(find.text('漫画'), findsWidgets);
-        expect(find.text('导入'), findsWidgets);
+        expect(find.text('在线'), findsWidgets);
+        expect(find.text('发现'), findsWidgets);
         expect(find.text('设置'), findsWidgets);
         expect(find.text('同步'), findsNothing);
         expect(find.byType(InkIconWidget), findsWidgets);
@@ -312,7 +367,7 @@ void main() {
         // Theme Presets button MUST NOT appear on Bookshelf
         expect(find.byTooltip('主题预设'), findsNothing);
 
-        // Switch to Manga tab -> default groups only, multi-manga-shelf switcher, no custom categories
+        // The legacy Manga URL opens the same segment.
         await tester.tap(find.text('漫画').last);
         await tester.pumpAndSettle();
         expect(find.text('默认漫画架'), findsOneWidget);
@@ -320,11 +375,21 @@ void main() {
         expect(find.text('浪客行'), findsNothing);
         expect(find.text('追更中'), findsNothing);
         expect(find.byTooltip('主题预设'), findsNothing);
-
-        // Switch to Import tab -> clean header modal for Supported Formats + Import History, NO inline clutter card
-        await tester.tap(find.text('导入').last);
+        appRouter.go('/manga');
         await tester.pumpAndSettle();
-        expect(find.text('导入中心'), findsOneWidget);
+        expect(appRouter.routeInformationProvider.value.uri.toString(), '/bookshelf?kind=manga');
+        await tester.tap(find.text('书籍'));
+        await tester.pumpAndSettle();
+        expect(find.text('书架1（历史）'), findsOneWidget);
+        appRouter.go('/manga/12345');
+        await tester.pumpAndSettle();
+        expect(appRouter.routeInformationProvider.value.uri.toString(), '/manga/12345');
+
+        // The legacy Import URL opens the settings tab.
+        appRouter.go('/import');
+        await tester.pumpAndSettle();
+        expect(appRouter.routeInformationProvider.value.uri.toString(), '/settings?tab=import');
+        expect(find.text('导入中心'), findsNothing);
         expect(find.text('导入历史 (0)'), findsOneWidget);
         expect(find.byTooltip('支持格式'), findsOneWidget);
         expect(find.textContaining('解析内核已就绪'), findsNothing);
@@ -332,7 +397,7 @@ void main() {
         expect(find.byTooltip('主题预设'), findsNothing);
 
         // Settings offers TTS, TOC rules, WebDAV, and appearance.
-        await tester.tap(find.text('设置').last);
+        await tester.tap(find.text('通用'));
         await tester.pumpAndSettle();
         expect(find.text('多书架管理'), findsNothing);
         expect(find.text('TTS 语音朗读'), findsOneWidget);
@@ -466,6 +531,8 @@ void main() {
         // Navigate back to Mine and enter WebDAV Sync.
         await tester.tap(find.byType(InkCircleButton).first);
         await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('WebDAV 同步'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('WebDAV 同步'));
         await tester.pumpAndSettle();

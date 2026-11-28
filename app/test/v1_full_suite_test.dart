@@ -1229,7 +1229,7 @@ void main() {
           )
           .get();
 
-      expect(userVersionRows.single.data['user_version'], 4);
+      expect(userVersionRows.single.data['user_version'], 5);
       expect(bookShelves.any((s) => s.isDefault && s.name == '默认书架'), isTrue);
       expect(comicShelves.any((s) => s.isDefault && s.name == '默认漫画架'), isTrue);
       expect(books.length, 1);

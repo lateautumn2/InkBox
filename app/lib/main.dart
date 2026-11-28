@@ -11,6 +11,7 @@ import 'core/theme/inkbox_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'data/platform/platform_bridge.dart';
 import 'data/providers/app_providers.dart';
+import 'features/online/source_settings.dart';
 import 'l10n/app_localizations.dart';
 
 void main() {
@@ -45,13 +46,27 @@ class _InkBoxAppState extends ConsumerState<InkBoxApp> {
   void _listenIncomingOpenFiles() {
     try {
       _openFileSub = ref.read(platformBridgeProvider).events.listen((ev) {
-        if (ev.type != 'open_file' || !mounted) return;
-        _incomingImports = _incomingImports.then(
-          (_) => _importIncomingFile(ev),
-        );
+        if (!mounted) return;
+        if (ev.type == 'open_file' || ev.type == 'import_source') {
+          _incomingImports = _incomingImports.then((_) =>
+              ev.type == 'import_source' ? _previewIncomingSource(ev) : _importIncomingFile(ev));
+        }
       });
     } catch (_) {
       // Some environments have no native event channel.
+    }
+  }
+
+  Future<void> _previewIncomingSource(PlatformEvent event) async {
+    final link = event.payload['uri'];
+    if (!mounted || link is! String) return;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    appRouter.go('/settings?tab=sources');
+    await WidgetsBinding.instance.endOfFrame;
+    final navigator = rootNavigatorKey.currentContext;
+    if (mounted && navigator != null && navigator.mounted) {
+      await showSourceImport(navigator, link: link);
     }
   }
 
@@ -71,6 +86,9 @@ class _InkBoxAppState extends ConsumerState<InkBoxApp> {
       if (path == null || path.isEmpty) return;
       final outcome = await importer.importLocalPathDetailed(path);
       if (!mounted || outcome.id == null) return;
+      appRouter.go(outcome.kind == 'comic' ? '/bookshelf?kind=manga' : '/bookshelf');
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
       appRouter.push(
         outcome.kind == 'comic'
             ? '/manga/${outcome.id}'
@@ -103,6 +121,8 @@ class _InkBoxAppState extends ConsumerState<InkBoxApp> {
         final lightTheme = InkBoxTheme.light(
           uiStyle: appearance.uiStyle,
           inkWash: appearance.themePreference == InkBoxThemePreference.inkWash,
+          xuan: appearance.themePreference == InkBoxThemePreference.xuanWhite,
+          glassEnabled: appearance.glassEnabled,
           dynamicSeedColor: appearance.useDynamicColor
               ? lightDynamic?.primary
               : null,
@@ -110,6 +130,8 @@ class _InkBoxAppState extends ConsumerState<InkBoxApp> {
         final darkTheme = InkBoxTheme.dark(
           uiStyle: appearance.uiStyle,
           oled: appearance.isOledDark,
+          xuan: appearance.themePreference == InkBoxThemePreference.xuanInk,
+          glassEnabled: appearance.glassEnabled,
           dynamicSeedColor: appearance.useDynamicColor
               ? darkDynamic?.primary
               : null,

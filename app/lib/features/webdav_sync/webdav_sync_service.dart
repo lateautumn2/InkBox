@@ -658,7 +658,7 @@ class WebDavSyncService {
 
       // --- Layer 1B: Annotations UUID LWW three-way merge ---
       if (cfg.syncMeta) {
-        final localAnns = (await db.getAllAnnotations())
+        final localAnns = (await db.getAllAnnotations(includeOnline: false))
             .map(
               (a) => {
                 'uuid': a.uuid,
@@ -869,7 +869,7 @@ class WebDavSyncService {
     final fileName = 'inkbox_backup_${stamp}_$subSecond.zip';
 
     final files = await db.transaction(() async {
-      final anns = await db.getAllAnnotations();
+      final anns = await db.getAllAnnotations(includeOnline: false);
       final states = await db.getAllSyncStates();
       return <String, String>{
         'sync/library_meta.json': jsonEncode(await _libraryMetadata()),
@@ -974,7 +974,7 @@ class WebDavSyncService {
 
         if (annRaw != null && annRaw.isNotEmpty) {
           final annotationsById = {
-            for (final row in await db.getAllAnnotations())
+            for (final row in await db.getAllAnnotations(includeOnline: false))
               row.uuid: (row.updatedAtMs, row.isDeleted),
           };
           for (final m in _rows(_jsonObject(annRaw), 'items')) {

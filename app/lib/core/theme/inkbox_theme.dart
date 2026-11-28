@@ -1,10 +1,7 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
 /// Visual layout mode: detached FloatingCard (default) vs Classic flush MD3.
-enum InkBoxUiStyle {
-  floatingCard,
-  classic,
-}
+enum InkBoxUiStyle { floatingCard, classic }
 
 /// Global application color theme preference (Crisp Ink & Mineral Paper).
 enum InkBoxThemePreference {
@@ -13,6 +10,8 @@ enum InkBoxThemePreference {
   oledBlack,
   system,
   inkWash,
+  xuanWhite,
+  xuanInk,
 }
 
 /// Built-in 5 paper palettes for the book reader engine.
@@ -95,6 +94,8 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
     required this.cardShadows,
     required this.dockShadows,
     required this.uiStyle,
+    this.glassEnabled = true,
+    this.inkMenu = false,
   });
 
   final Color canvasBg;
@@ -113,6 +114,8 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
   final List<BoxShadow> cardShadows;
   final List<BoxShadow> dockShadows;
   final InkBoxUiStyle uiStyle;
+  final bool glassEnabled;
+  final bool inkMenu;
 
   bool get isFloatingCard => uiStyle == InkBoxUiStyle.floatingCard;
 
@@ -140,6 +143,8 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
     List<BoxShadow>? cardShadows,
     List<BoxShadow>? dockShadows,
     InkBoxUiStyle? uiStyle,
+    bool? glassEnabled,
+    bool? inkMenu,
   }) {
     return InkBoxTokens(
       canvasBg: canvasBg ?? this.canvasBg,
@@ -158,6 +163,8 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
       cardShadows: cardShadows ?? this.cardShadows,
       dockShadows: dockShadows ?? this.dockShadows,
       uiStyle: uiStyle ?? this.uiStyle,
+      glassEnabled: glassEnabled ?? this.glassEnabled,
+      inkMenu: inkMenu ?? this.inkMenu,
     );
   }
 
@@ -181,6 +188,8 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
       cardShadows: t < 0.5 ? cardShadows : other.cardShadows,
       dockShadows: t < 0.5 ? dockShadows : other.dockShadows,
       uiStyle: t < 0.5 ? uiStyle : other.uiStyle,
+      glassEnabled: t < 0.5 ? glassEnabled : other.glassEnabled,
+      inkMenu: t < 0.5 ? inkMenu : other.inkMenu,
     );
   }
 }
@@ -195,18 +204,24 @@ class InkBoxTheme {
     required InkBoxUiStyle uiStyle,
     Color? dynamicSeedColor,
     bool inkWash = false,
+    bool xuan = false,
+    bool glassEnabled = true,
   }) {
     final isFloating = uiStyle == InkBoxUiStyle.floatingCard;
-    final dynamicScheme = !inkWash && dynamicSeedColor != null
+    final dynamicScheme = !inkWash && !xuan && dynamicSeedColor != null
         ? ColorScheme.fromSeed(
             seedColor: dynamicSeedColor,
             brightness: Brightness.light,
           )
         : null;
-    final accent = inkWash
+    final accent = xuan
+        ? const Color(0xFF35332F)
+        : inkWash
         ? const Color(0xFF455B51)
         : dynamicScheme?.primary ?? slateInkLight;
-    final accentSoft = inkWash
+    final accentSoft = xuan
+        ? const Color(0xFFE6E3DD)
+        : inkWash
         ? const Color(0xFFDEE5D8)
         : dynamicScheme?.primaryContainer ?? const Color(0xFFE3ECF6);
 
@@ -253,6 +268,8 @@ class InkBoxTheme {
         ),
       ],
       uiStyle: uiStyle,
+      glassEnabled: glassEnabled,
+      inkMenu: xuan,
     );
     final tokens = inkWash
         ? baseTokens.copyWith(
@@ -265,6 +282,17 @@ class InkBoxTheme {
             inkMuted: const Color(0xFF686658),
             accentWarm: const Color(0xFFA44739),
             statusOk: const Color(0xFF4B654E),
+          )
+        : xuan
+        ? baseTokens.copyWith(
+            canvasBg: const Color(0xFFF7F6F2),
+            cardSurface: const Color(0xFFFCFBF8),
+            glassSurface: const Color(0x8CFAF9F6),
+            surfaceVariant: const Color(0xFFECE9E3),
+            subtleBorder: const Color(0x252C2B26),
+            inkPrimary: const Color(0xFF161615),
+            inkMuted: const Color(0xFF5E5B55),
+            accentWarm: const Color(0xFFB23A2E),
           )
         : baseTokens;
 
@@ -280,6 +308,9 @@ class InkBoxTheme {
       surfaceContainerLowest: tokens.canvasBg,
       onSurface: tokens.inkPrimary,
       onSurfaceVariant: tokens.inkMuted,
+      onPrimary: xuan ? tokens.cardSurface : null,
+      onPrimaryContainer: xuan ? tokens.inkPrimary : null,
+      primaryContainer: xuan ? tokens.accentSoft : null,
     );
 
     return ThemeData(
@@ -334,20 +365,26 @@ class InkBoxTheme {
   static ThemeData dark({
     required InkBoxUiStyle uiStyle,
     bool oled = false,
+    bool xuan = false,
+    bool glassEnabled = true,
     Color? dynamicSeedColor,
   }) {
     final isFloating = uiStyle == InkBoxUiStyle.floatingCard;
-    final dynamicScheme = dynamicSeedColor != null
+    final dynamicScheme = !xuan && dynamicSeedColor != null
         ? ColorScheme.fromSeed(
             seedColor: dynamicSeedColor,
             brightness: Brightness.dark,
           )
         : null;
-    final accent = dynamicScheme?.primary ?? slateInkDark;
-    final accentSoft = dynamicScheme?.primaryContainer ??
-        (oled ? const Color(0xFF1A283A) : const Color(0xFF1F2F43));
+    final accent = xuan
+        ? const Color(0xFFECEAE4)
+        : dynamicScheme?.primary ?? slateInkDark;
+    final accentSoft = xuan
+        ? const Color(0xFF383733)
+        : dynamicScheme?.primaryContainer ??
+              (oled ? const Color(0xFF1A283A) : const Color(0xFF1F2F43));
 
-    final tokens = InkBoxTokens(
+    final baseTokens = InkBoxTokens(
       canvasBg: oled ? const Color(0xFF000000) : const Color(0xFF101216),
       cardSurface: oled ? const Color(0xFF0D0F13) : const Color(0xFF181B21),
       glassSurface: oled ? const Color(0xEB0D0F13) : const Color(0xEB181B21),
@@ -381,21 +418,39 @@ class InkBoxTheme {
         ),
       ],
       uiStyle: uiStyle,
+      glassEnabled: glassEnabled,
+      inkMenu: xuan,
     );
+    final tokens = xuan
+        ? baseTokens.copyWith(
+            canvasBg: const Color(0xFF151514),
+            cardSurface: const Color(0xFF222220),
+            glassSurface: const Color(0xD6232321),
+            surfaceVariant: const Color(0xFF30302E),
+            subtleBorder: const Color(0x2EFFFFFF),
+            inkPrimary: const Color(0xFFF0EFEB),
+            inkMuted: const Color(0xFFB6B3AB),
+            accentWarm: const Color(0xFFCF5A4B),
+          )
+        : baseTokens;
 
-    final colorScheme = (dynamicScheme ??
-            ColorScheme.fromSeed(
-              seedColor: slateInkDark,
-              brightness: Brightness.dark,
-            ))
-        .copyWith(
-      primary: accent,
-      secondary: vermilionDark,
-      surface: tokens.cardSurface,
-      surfaceContainerLowest: tokens.canvasBg,
-      onSurface: tokens.inkPrimary,
-      onSurfaceVariant: tokens.inkMuted,
-    );
+    final colorScheme =
+        (dynamicScheme ??
+                ColorScheme.fromSeed(
+                  seedColor: accent,
+                  brightness: Brightness.dark,
+                ))
+            .copyWith(
+              primary: accent,
+              secondary: tokens.accentWarm,
+              surface: tokens.cardSurface,
+              surfaceContainerLowest: tokens.canvasBg,
+              onSurface: tokens.inkPrimary,
+              onSurfaceVariant: tokens.inkMuted,
+              onPrimary: xuan ? tokens.cardSurface : null,
+              onPrimaryContainer: xuan ? tokens.inkPrimary : null,
+              primaryContainer: xuan ? tokens.accentSoft : null,
+            );
 
     return ThemeData(
       useMaterial3: true,

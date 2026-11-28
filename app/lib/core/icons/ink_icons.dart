@@ -5,6 +5,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 enum InkIcon {
   bookshelf,
   manga,
+  online,
+  discover,
   importTray,
   syncCloud,
   search,
@@ -122,6 +124,8 @@ class InkIconWidget extends StatelessWidget {
         '<path d="M14.5 11.9l-.1 1.8-1.8-.2"/>'
         '<path d="M14.5 15.8a2.9 2.9 0 0 1-4.7 1.1"/>'
         '<path d="M9.5 18.4l.1-1.8 1.8.2"/>',
+    InkIcon.online: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+    InkIcon.discover: '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/>',
     InkIcon.search:
         '<path d="M10.7 4.4c3.6-.1 6.4 2.7 6.3 6.2-.1 3.5-2.9 6.3-6.4 6.2-3.5-.1-6.2-2.9-6.1-6.4.1-3.4 2.8-5.9 6.2-6Z"/>'
         '<path d="M15.4 15.5c1.4 1.3 2.8 2.8 4.2 4.1"/>',
@@ -180,7 +184,7 @@ class InkIconWidget extends StatelessWidget {
         '<path d="M13.6 7.1l3.2 3.2"/>',
     InkIcon.gear:
         '<circle cx="12" cy="12" r="3.1"/>'
-        '<path d="M12 4.3v2.1M12 17.6v2.1M4.3 12h2.1M17.6 12h2.1M6.6 6.6l1.5 1.5M15.9 15.9l1.5 1.5M17.4 6.6l-1.5 1.5M8.1 15.9l-1.5 1.5"/>',
+        '<path d="M10 3h4l.5 2.4 1.7 1 2.3-.8 2 3.4-1.8 1.7v2.6l1.8 1.7-2 3.4-2.3-.8-1.7 1L14 21h-4l-.5-2.4-1.7-1-2.3.8-2-3.4 1.8-1.7v-2.6L3.5 9l2-3.4 2.3.8 1.7-1z"/>',
     InkIcon.back:
         '<path d="M14.8 6.1c-2 2-4.1 3.9-6 5.9 1.9 2 4 4 6 5.9"/>',
     InkIcon.play:
@@ -252,4 +256,3 @@ class InkIconWidget extends StatelessWidget {
         '<circle cx="12" cy="8.1" r=".7" fill="{ink}"/>',
   };
 }
-

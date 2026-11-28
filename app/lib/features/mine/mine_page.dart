@@ -67,6 +67,8 @@ class _MinePageState extends ConsumerState<MinePage> {
       InkBoxThemePreference.oledBlack => l10n.themeOledBlack,
       InkBoxThemePreference.inkWash => l10n.themeInkWash,
       InkBoxThemePreference.system => l10n.themeFollowSystem,
+      InkBoxThemePreference.xuanWhite => l10n.themeXuanWhite,
+      InkBoxThemePreference.xuanInk => l10n.themeXuanInk,
     };
     return '$color · $style';
   }
@@ -119,147 +121,137 @@ class _MinePageState extends ConsumerState<MinePage> {
 
     final bottomPad = MediaQuery.paddingOf(context).bottom + 28;
 
-    return SafeArea(
-      bottom: false,
-      child: ResponsiveConstrainedBody(
-        child: Column(
-          children: [
-            FloatingHeaderBar(
-              title: l10n.mineTitle,
-              actions: [
-                InkCircleButton(
-                  icon: InkIconWidget(
-                    Theme.of(context).brightness == Brightness.dark
-                        ? InkIcon.moon
-                        : InkIcon.sun,
-                    size: 17,
-                    color: tokens.inkPrimary,
+    return ResponsiveConstrainedBody(
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(14, 6, 14, bottomPad),
+              children: [
+                FloatingCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
                   ),
-                  tooltip: l10n.themePresets,
-                  onPressed: () => showAppearanceSheet(context),
+                  child: Row(
+                    children: [
+                      _StatTile(
+                        label: l10n.statBooks,
+                        value: '${books.length}',
+                      ),
+                      _StatTile(
+                        label: l10n.statReading,
+                        value: '$readingCount',
+                      ),
+                      _StatTile(
+                        label: l10n.statFinished,
+                        value: '$finishedCount',
+                      ),
+                      _StatTile(
+                        label: l10n.statMinutes,
+                        value: '$totalMinutes',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _SectionLabel(l10n.sectionAppearanceLanguage),
+                FloatingCard(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      _MineMenuTile(
+                        icon: InkIcon.floatingCard,
+                        title: l10n.appearanceSettings,
+                        subtitle: _themeSummary(appearance, context),
+                        onTap: () => showAppearanceSheet(context),
+                      ),
+                      SwitchListTile(
+                        title: Text(l10n.glassAppearance),
+                        value: appearance.glassEnabled,
+                        onChanged: ref
+                            .read(appearanceProvider.notifier)
+                            .setGlassEnabled,
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 54,
+                        color: tokens.subtleBorder,
+                      ),
+                      _MineMenuTile(
+                        icon: InkIcon.language,
+                        title: l10n.appLanguageTitle,
+                        subtitle: _languageDisplay(
+                          appearance.appLocaleCode,
+                          context,
+                        ),
+                        onTap: _pickLanguage,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _SectionLabel(l10n.sectionReadingSync),
+                FloatingCard(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      _MineMenuTile(
+                        icon: InkIcon.tts,
+                        title: l10n.ttsMenuTitle,
+                        subtitle: ttsSubtitle,
+                        onTap: () => context.push('/mine/tts-settings'),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 54,
+                        color: tokens.subtleBorder,
+                      ),
+                      _MineMenuTile(
+                        icon: InkIcon.toc,
+                        title: l10n.tocRulesMenuTitle,
+                        subtitle: l10n.tocRulesMenuSummary(
+                          enabledRulesCount,
+                          tocRules.length,
+                        ),
+                        onTap: () => context.push('/mine/toc-rules'),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 54,
+                        color: tokens.subtleBorder,
+                      ),
+                      _MineMenuTile(
+                        icon: InkIcon.syncCloud,
+                        title: l10n.webdavMenuTitle,
+                        subtitle: _webdavCfg.isConfigured
+                            ? '${_webdavCfg.presetName} · ${_webdavCfg.remoteRoot}'
+                            : l10n.webdavUnconfigured,
+                        onTap: () async {
+                          await context.push('/mine/sync');
+                          await _loadWebDavSummary();
+                        },
+                      ),
+                      if (Platform.isAndroid) ...[
+                        Divider(
+                          height: 1,
+                          indent: 54,
+                          color: tokens.subtleBorder,
+                        ),
+                        _MineMenuTile(
+                          icon: InkIcon.file,
+                          title: l10n.localBackupTitle,
+                          subtitle: l10n.localBackupSummary,
+                          onTap: () => context.push('/mine/local-backup'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(14, 6, 14, bottomPad),
-                children: [
-                  FloatingCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 16,
-                    ),
-                    child: Row(
-                      children: [
-                        _StatTile(
-                          label: l10n.statBooks,
-                          value: '${books.length}',
-                        ),
-                        _StatTile(
-                          label: l10n.statReading,
-                          value: '$readingCount',
-                        ),
-                        _StatTile(
-                          label: l10n.statFinished,
-                          value: '$finishedCount',
-                        ),
-                        _StatTile(
-                          label: l10n.statMinutes,
-                          value: '$totalMinutes',
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _SectionLabel(l10n.sectionAppearanceLanguage),
-                  FloatingCard(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      children: [
-                        _MineMenuTile(
-                          icon: InkIcon.floatingCard,
-                          title: l10n.appearanceSettings,
-                          subtitle: _themeSummary(appearance, context),
-                          onTap: () => showAppearanceSheet(context),
-                        ),
-                        Divider(
-                          height: 1,
-                          indent: 54,
-                          color: tokens.subtleBorder,
-                        ),
-                        _MineMenuTile(
-                          icon: InkIcon.language,
-                          title: l10n.appLanguageTitle,
-                          subtitle:
-                              _languageDisplay(appearance.appLocaleCode, context),
-                          onTap: _pickLanguage,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _SectionLabel(l10n.sectionReadingSync),
-                  FloatingCard(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      children: [
-                        _MineMenuTile(
-                          icon: InkIcon.tts,
-                          title: l10n.ttsMenuTitle,
-                          subtitle: ttsSubtitle,
-                          onTap: () => context.push('/mine/tts-settings'),
-                        ),
-                        Divider(
-                          height: 1,
-                          indent: 54,
-                          color: tokens.subtleBorder,
-                        ),
-                        _MineMenuTile(
-                          icon: InkIcon.toc,
-                          title: l10n.tocRulesMenuTitle,
-                          subtitle: l10n.tocRulesMenuSummary(
-                            enabledRulesCount,
-                            tocRules.length,
-                          ),
-                          onTap: () => context.push('/mine/toc-rules'),
-                        ),
-                        Divider(
-                          height: 1,
-                          indent: 54,
-                          color: tokens.subtleBorder,
-                        ),
-                        _MineMenuTile(
-                          icon: InkIcon.syncCloud,
-                          title: l10n.webdavMenuTitle,
-                          subtitle: _webdavCfg.isConfigured
-                              ? '${_webdavCfg.presetName} · ${_webdavCfg.remoteRoot}'
-                              : l10n.webdavUnconfigured,
-                          onTap: () async {
-                            await context.push('/mine/sync');
-                            await _loadWebDavSummary();
-                          },
-                        ),
-                        if (Platform.isAndroid) ...[
-                          Divider(
-                            height: 1,
-                            indent: 54,
-                            color: tokens.subtleBorder,
-                          ),
-                          _MineMenuTile(
-                            icon: InkIcon.file,
-                            title: l10n.localBackupTitle,
-                            subtitle: l10n.localBackupSummary,
-                            onTap: () => context.push('/mine/local-backup'),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

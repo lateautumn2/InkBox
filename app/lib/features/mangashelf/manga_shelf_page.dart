@@ -15,7 +15,9 @@ import '../../data/providers/app_providers.dart';
 import '../bookshelf/shelf_sheets.dart';
 
 class MangaShelfPage extends ConsumerStatefulWidget {
-  const MangaShelfPage({super.key});
+  const MangaShelfPage({super.key, this.segments});
+
+  final Widget? segments;
 
   @override
   ConsumerState<MangaShelfPage> createState() => _MangaShelfPageState();
@@ -132,6 +134,7 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
           Column(
             children: [
               FloatingHeaderBar(
+                compact: true,
                 title: selecting
                     ? l10n.selectedCountManga(_selectedIds.length)
                     : headerTitle,
@@ -198,6 +201,7 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                         ),
                       ],
               ),
+              if (widget.segments != null) widget.segments!,
               if (_showSearch)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
@@ -303,8 +307,9 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                                                       tokens.accentPrimary,
                                                   shape: const StadiumBorder(),
                                                 ),
-                                                onPressed: () =>
-                                                    context.go('/import'),
+                                                onPressed: () => context.go(
+                                                  '/settings?tab=import',
+                                                ),
                                                 icon: InkIconWidget(
                                                   InkIcon.importTray,
                                                   size: 16,
@@ -480,7 +485,7 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                onPressed: () => context.go('/import'),
+                onPressed: () => context.go('/settings?tab=import'),
                 child: InkIconWidget(
                   InkIcon.plus,
                   size: 20,
