@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
+import '../../core/navigation/book_opening_page.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
@@ -996,7 +997,9 @@ class _BookListItem extends StatelessWidget {
           SizedBox(
             width: 44,
             height: 60,
-            child: _BookCoverArt(book: book, palette: palette, compact: true),
+            child: BookOpenSource(
+              child: _BookCoverArt(book: book, palette: palette, compact: true),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

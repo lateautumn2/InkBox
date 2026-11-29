@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
+import '../../core/navigation/book_opening_page.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart'
@@ -217,12 +218,14 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
                             Expanded(
                               child: Semantics(
                                 label: item.source.name,
-                                child: OnlineCover(
-                                  title: item.work.title,
-                                  source: item.source,
-                                  url: book.cover,
-                                  workId: item.work.id,
-                                  updates: _unreadUpdates(item),
+                                child: BookOpenSource(
+                                  child: OnlineCover(
+                                    title: item.work.title,
+                                    source: item.source,
+                                    url: book.cover,
+                                    workId: item.work.id,
+                                    updates: _unreadUpdates(item),
+                                  ),
                                 ),
                               ),
                             ),
@@ -1354,8 +1357,7 @@ class _DiscoverResultsState extends ConsumerState<_DiscoverResults> {
     _cancel?.cancel();
     final cancel = SearchCancellation();
     final prevGroupIndex = _groupIndex;
-    final prevHeadingTitle =
-        _groups.isNotEmpty && _groupIndex < _groups.length
+    final prevHeadingTitle = _groups.isNotEmpty && _groupIndex < _groups.length
         ? _groups[_groupIndex].heading?.title
         : null;
     final prevCurrentTitle = _current?.title;
@@ -1420,14 +1422,16 @@ class _DiscoverResultsState extends ConsumerState<_DiscoverResults> {
                   prevDefaults.containsKey(entry.title) &&
                   serverDefault != prevDefaults[entry.title];
               final prevValue = prevControls[entry.title] ?? '';
-              _controlValues[entry.title] =
-                  serverChanged || prevValue.isEmpty ? serverDefault : prevValue;
+              _controlValues[entry.title] = serverChanged || prevValue.isEmpty
+                  ? serverDefault
+                  : prevValue;
             }
           });
           if (first != null) await _load(value: first);
         }
       } else {
-        if ((value.type >= 2 || sourceString(value.raw['js']).trim().isNotEmpty) &&
+        if ((value.type >= 2 ||
+                sourceString(value.raw['js']).trim().isNotEmpty) &&
             SourceEngineKind.of(widget.source) == SourceEngineKind.qingyue) {
           await library.applyDiscoveryControl(
             widget.source,
