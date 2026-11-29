@@ -25,3 +25,8 @@ base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
 sevenz-rust = { version = "0.6", default-features = false }
 lopdf = { version = "0.35", default-features = false, features = ["nom_parser"] }
+
+[profile.android-release]
+inherits = "release"
+opt-level = "s"
+lto = "thin"

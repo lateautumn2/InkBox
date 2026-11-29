@@ -134,6 +134,11 @@ class SourceBrowserOutcome {
   final String urlCookies;
   final String? userAgent;
 
+  bool get hasSessionData =>
+      cookies.isNotEmpty ||
+      urlCookies.isNotEmpty ||
+      (userAgent?.isNotEmpty ?? false);
+
   factory SourceBrowserOutcome.fromMap(Map<Object?, Object?>? map) {
     if (map == null) return const SourceBrowserOutcome();
     return SourceBrowserOutcome(

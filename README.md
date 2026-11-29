@@ -3,7 +3,7 @@
 墨匣（InkBox）是一款基于 **Flutter + Rust Core（C-ABI FFI）+ 极薄 PlatformBridge** 构建的本地书籍与漫画双引擎阅读器。  
 项目以 **Android** 作为首个落地平台，整体架构面向 **Android → iOS → Windows → HarmonyOS NEXT → macOS** 五端演进。
 
-Android 安装包可从 [GitHub Releases](https://github.com/lateautumn2/InkBox/releases/latest) 下载。每次推送 `vMAJOR.MINOR.PATCH` 标签后，GitHub Actions 会生成并上传一个通用 APK。
+Android 安装包可从 [GitHub Releases](https://github.com/lateautumn2/InkBox/releases/latest) 下载。推送 `vMAJOR.MINOR.PATCH` 标签后，GitHub Actions 会发布三种架构的 APK 和通用 APK。多数 Android 手机和平板可选体积更小的 `android-arm64-v8a.apk`。不确定设备架构时可选 `android.apk`。
 
 ## 设计与架构文档
 
@@ -63,16 +63,17 @@ InkBox/
   - `aarch64-linux-android`
   - `armv7-linux-androideabi`
   - `x86_64-linux-android`
-- **Android 开发环境**：Android SDK、Android NDK（需包含 LLVM toolchain）与 JDK 17
+- **Android 开发环境**：Android SDK、Android NDK（需包含 LLVM toolchain）与 JDK 21
 
 ## 构建与测试说明
 
 > **重要提示**：仓库通过 `.gitignore` 排除了编译产物与原生 `.so` 动态库。在执行 Android 调试或 `flutter build apk` 打包前，**请务必先运行 `scripts\build_rust_android.ps1 -Release`**，将 Rust 核心编译并输出到 `app\android\app\src\main\jniLibs\`（覆盖 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三个 ABI）。
 
+从仓库根目录执行以下命令。
+
 ```powershell
 # 1. 运行 Rust Core 全部单元与集成测试
-cd rust_core
-cargo test
+cargo test --locked --manifest-path rust_core/Cargo.toml
 
 # 2. 编译 Rust Core 动态库
 # 2a. Windows 测试动态库（供本地 flutter test 加载 inkbox_core.dll）
@@ -85,11 +86,10 @@ cd app
 flutter analyze --no-fatal-infos
 flutter test -r expanded
 
-# 4. 打包 Android Release APK
-cd app
-flutter build apk --release
-# 或按 ABI 拆分更小安装包：
-flutter build apk --release --split-per-abi
+# 4. 在 app/ 下按 ABI 生成 Android Release APK
+flutter build apk --release --split-per-abi --split-debug-info=build/dart-symbols
+# 生成通用 APK
+flutter build apk --release --split-debug-info=build/dart-symbols
 ```
 
 ## 后续演进路线

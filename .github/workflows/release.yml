@@ -1,4 +1,4 @@
-name: Publish Android APK
+name: Publish Android APKs
 
 on:
   push:
@@ -27,7 +27,7 @@ env:
 
 jobs:
   build_android:
-    name: Build and sign Android APK
+    name: Build and sign Android APKs
     runs-on: windows-2025
     timeout-minutes: 35
     steps:
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: gradle
 
       - name: Install Flutter
@@ -81,12 +81,44 @@ jobs:
         working-directory: app
         run: flutter pub get --enforce-lockfile
 
-      - name: Build and verify universal APK
+      - name: Build and verify universal and per-ABI APKs
         working-directory: app
         env:
           INKBOX_ANDROID_KEYSTORE: ${{ secrets.INKBOX_ANDROID_KEYSTORE }}
           INKBOX_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.INKBOX_ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          $androidTools = "$env:ANDROID_HOME/build-tools/$env:ANDROID_BUILD_TOOLS"
+          $releaseDir = Join-Path $env:RUNNER_TEMP 'release'
+          New-Item -ItemType Directory -Path $releaseDir | Out-Null
+
+          function Copy-VerifiedApk($fileName, [string[]]$abis) {
+            $apk = "build/app/outputs/flutter-apk/$fileName"
+            & "$androidTools/apksigner.bat" verify $apk
+            if ($LASTEXITCODE -ne 0) { throw "Signature verification failed for $fileName" }
+
+            $summary = & "$androidTools/aapt.exe" dump badging $apk
+            if ($LASTEXITCODE -ne 0 -or $summary[0] -notlike "package: name='dev.inkbox.inkbox' versionCode='$env:APK_VERSION_CODE' versionName='$env:APK_VERSION_NAME'*") {
+              throw "Unexpected package or version in $fileName"
+            }
+
+            $entries = tar -tf $apk
+            if ($LASTEXITCODE -ne 0) { throw "Unable to list the contents of $fileName" }
+            $apkAbis = $entries | ForEach-Object {
+              if ($_ -match '^lib/([^/]+)/.+\.so$') { $Matches[1] }
+            } | Sort-Object -Unique
+            if (!$apkAbis -or (Compare-Object $abis @($apkAbis))) {
+              throw "Unexpected native library architectures in $fileName"
+            }
+            foreach ($abi in $abis) {
+              foreach ($library in @('libapp.so', 'libflutter.so', 'libinkbox_core.so', 'libsqlite3.so')) {
+                if ($entries -notcontains "lib/$abi/$library") { throw "Missing lib/$abi/$library in $fileName" }
+              }
+            }
+
+            $suffix = if ($abis.Count -eq 1) { "-$($abis[0])" } else { '' }
+            Copy-Item -LiteralPath $apk -Destination "$releaseDir/InkBox-$env:RELEASE_TAG-android$suffix.apk"
+          }
+
           if (-not $env:INKBOX_ANDROID_KEYSTORE -or -not $env:INKBOX_ANDROID_KEYSTORE_PASSWORD) {
             throw 'Configure the InkBox Android signing secrets before publishing'
           }
@@ -94,21 +126,23 @@ jobs:
           [IO.File]::WriteAllBytes($env:INKBOX_ANDROID_KEYSTORE_PATH, [Convert]::FromBase64String($env:INKBOX_ANDROID_KEYSTORE))
           Remove-Item Env:INKBOX_ANDROID_KEYSTORE
           try {
-            flutter build apk --release --no-pub --target-platform android-arm,android-arm64,android-x64 `
-              --build-name $env:APK_VERSION_NAME --build-number $env:APK_VERSION_CODE
+            $abis = @('arm64-v8a', 'armeabi-v7a', 'x86_64')
+            $buildArgs = @(
+              'build', 'apk', '--release', '--no-pub',
+              '--target-platform=android-arm,android-arm64,android-x64',
+              "--build-name=$env:APK_VERSION_NAME", "--build-number=$env:APK_VERSION_CODE",
+              "--split-debug-info=$env:RUNNER_TEMP/dart-symbols"
+            )
+
+            flutter @buildArgs
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $apk = 'build/app/outputs/flutter-apk/app-release.apk'
-            & "$env:ANDROID_HOME/build-tools/$env:ANDROID_BUILD_TOOLS/apksigner.bat" verify $apk
+            Copy-VerifiedApk 'app-release.apk' $abis
+
+            flutter @buildArgs --split-per-abi
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $entries = tar -tf $apk
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            foreach ($abi in @('arm64-v8a', 'armeabi-v7a', 'x86_64')) {
-              if ($entries -notcontains "lib/$abi/libinkbox_core.so") {
-                throw "Missing InkBox native library for $abi"
-              }
+            foreach ($abi in $abis) {
+              Copy-VerifiedApk "app-$abi-release.apk" $abi
             }
-            New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/release" | Out-Null
-            Copy-Item -LiteralPath $apk -Destination "$env:RUNNER_TEMP/release/InkBox-$env:RELEASE_TAG-android.apk"
           } finally {
             Remove-Item -LiteralPath $env:INKBOX_ANDROID_KEYSTORE_PATH
           }
@@ -120,8 +154,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-dart-symbols
+          path: ${{ runner.temp }}/dart-symbols/*.symbols
+          if-no-files-found: error
+
   publish:
-    name: Upload APK to GitHub Release
+    name: Upload APKs to GitHub Release
     needs: build_android
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -137,10 +177,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="release/InkBox-$RELEASE_TAG-android.apk"
+          apks=(release/InkBox-"$RELEASE_TAG"-android*.apk)
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$apk" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$RELEASE_TAG" "${apks[@]}" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$RELEASE_TAG" "$apk" --verify-tag --generate-notes \
+            gh release create "$RELEASE_TAG" "${apks[@]}" --verify-tag --generate-notes \
               --title "InkBox $RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
           fi

@@ -17,7 +17,8 @@ $llvmBin = Join-Path $ndkDir 'toolchains\llvm\prebuilt\windows-x86_64\bin'
 Write-Host "Using NDK LLVM toolchain: $llvmBin"
 
 $cargo = Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe'
-$profileDir = if ($Release) { 'release' } else { 'debug' }
+$profile = if ($Release) { 'android-release' } else { 'dev' }
+$profileDir = if ($Release) { $profile } else { 'debug' }
 
 $targets = @(
     @{ Triple = 'aarch64-linux-android'; Abi = 'arm64-v8a'; Linker = 'aarch64-linux-android24-clang.cmd'; EnvKey = 'CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER' },
@@ -31,10 +32,8 @@ try {
         $linkerPath = Join-Path $llvmBin $t.Linker
         Set-Item -Path "Env:$($t.EnvKey)" -Value $linkerPath
         $env:AR = Join-Path $llvmBin 'llvm-ar.exe'
-        $args = @('build', '--locked', '--target', $t.Triple)
-        if ($Release) { $args += '--release' }
         Write-Host "Building $($t.Triple) ($profileDir)..."
-        & $cargo @args
+        & $cargo rustc --locked --target $t.Triple --profile $profile --lib --crate-type cdylib
         if ($LASTEXITCODE -ne 0) { throw "Cargo build failed for $($t.Triple)" }
 
         $outDir = Join-Path $jniLibs $t.Abi

@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,91 +18,37 @@ import 'source_site_session.dart';
 import 'source_webview.dart' hide sourceSiteChannel;
 import 'source_webview_win.dart';
 
-Future<Map<String, Object?>?> _openWebsite(
+Future<SourceBrowserOutcome> _openWebsite(
   BuildContext context,
   OnlineSource source,
   Uri url, {
-  bool login = false,
-  bool readPage = false,
-  bool visit = false,
+  required SourceBrowserMode mode,
+  required String doneLabel,
   Uri? requestUri,
   Map<String, String> headers = const <String, String>{},
-}) async {
-  final strings = context.l10n;
+}) {
   final customUserAgent = headers.entries
       .where((entry) => entry.key.toLowerCase() == 'user-agent')
       .map((entry) => entry.value)
       .firstOrNull;
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
-    final outcome = await showWindowsSourceBrowser(
-      context,
-      SourceBrowserRequest(
-        sourceKey: sourceSiteKey(source),
-        title: source.name,
-        siteUrl: source.sourceUrl,
-        url: url.toString(),
-        requestUrl: requestUri?.toString(),
-        headers: headers,
-        userAgent: customUserAgent,
-        mode: login
-            ? SourceBrowserMode.login
-            : (readPage
-                  ? SourceBrowserMode.verification
-                  : SourceBrowserMode.browse),
-        readPage: readPage,
-        refetchAfterSuccess: readPage,
-      ),
-      closeLabel: strings.close,
-      backLabel: strings.siteBack,
-      forwardLabel: strings.siteForward,
-      refreshLabel: strings.refresh,
-      doneLabel: visit
-          ? strings.close
-          : login
-          ? strings.sourceUseAccount
-          : strings.sourceReturnRetry,
-      notReadyLabel: strings.sourcePageNotReady,
-      verificationNotReadyLabel: strings.sourceVerificationPageNotReady,
-    );
-    if (!outcome.saved && !outcome.retry && !outcome.error && outcome.html == null) {
-      return null;
-    }
-    return <String, Object?>{
-      'saved': outcome.saved,
-      'retry': outcome.retry,
-      if (outcome.error) 'error': true,
-      if (outcome.html != null) 'html': outcome.html,
-      if (outcome.responseUrl != null) 'responseUrl': outcome.responseUrl,
-      if (outcome.finalUrl != null) 'finalUrl': outcome.finalUrl,
-      if (outcome.cookies.isNotEmpty) 'cookies': outcome.cookies,
-      if (outcome.urlCookies.isNotEmpty) 'urlCookies': outcome.urlCookies,
-      if (outcome.userAgent != null) 'userAgent': outcome.userAgent,
-    };
-  }
-  return sourceSiteChannel.invokeMapMethod<String, Object?>('open', {
-    'key': sourceSiteKey(source),
-    'site': source.sourceUrl,
-    'url': url.toString(),
-    if (requestUri != null) 'requestUrl': requestUri.toString(),
-    if (headers.isNotEmpty) 'headersJson': jsonEncode(headers),
-    if (customUserAgent != null) 'userAgent': customUserAgent,
-    'login': login,
-    'readPage': readPage,
-    'mode': login ? 'login' : (readPage ? 'verification' : 'browse'),
-    'name': source.name,
-    'dark': Theme.of(context).brightness == Brightness.dark,
-    'close': strings.close,
-    'back': strings.siteBack,
-    'forward': strings.siteForward,
-    'refresh': strings.refresh,
-    'done': visit
-        ? strings.close
-        : login
-        ? strings.sourceUseAccount
-        : strings.sourceReturnRetry,
-    'notReady': strings.sourcePageNotReady,
-    'verificationPageNotReady': strings.sourceVerificationPageNotReady,
-  });
+  final readPage = mode == SourceBrowserMode.verification;
+  return openPlatformSourceBrowser(
+    context,
+    SourceBrowserRequest(
+      sourceKey: sourceSiteKey(source),
+      title: source.name,
+      siteUrl: source.sourceUrl,
+      url: url.toString(),
+      requestUrl: requestUri?.toString(),
+      headers: headers,
+      userAgent: customUserAgent,
+      mode: mode,
+      readPage: readPage,
+      refetchAfterSuccess: readPage,
+    ),
+    l10n: context.l10n,
+    doneLabel: doneLabel,
+  );
 }
 
 class SourceFailureActions extends StatelessWidget {
@@ -129,35 +72,31 @@ class SourceFailureActions extends StatelessWidget {
         context,
         source,
         verification.uri,
-        readPage: canRead,
+        mode: canRead
+            ? SourceBrowserMode.verification
+            : SourceBrowserMode.browse,
+        doneLabel: context.l10n.sourceReturnRetry,
         requestUri: verification.requestUri,
         headers: verification.headers,
       );
-      if (!context.mounted || result == null || retry == null) return;
-      final cookies = result['cookies'];
-      final urlCookies = result['urlCookies'] as String?;
-      final finalUrl = result['finalUrl'] as String?;
-      final userAgent = result['userAgent'] as String?;
-      final sessionStore = _resolveSessionStore(context, source);
-      if ((cookies is String && cookies.isNotEmpty) ||
-          (urlCookies != null && urlCookies.isNotEmpty) ||
-          (userAgent != null && userAgent.isNotEmpty)) {
+      if (!context.mounted || retry == null) return;
+      if (result.hasSessionData) {
         await syncCapturedWebViewCookies(
-          sessionStore,
+          _resolveSessionStore(context, source),
           source,
-          finalUrl ?? verification.uri.toString(),
-          cookies is String ? cookies : '',
+          result.finalUrl ?? verification.uri.toString(),
+          result.cookies,
           fallbackUrl: verification.uri.toString(),
-          fallbackCookies: urlCookies,
-          userAgent: userAgent,
+          fallbackCookies: result.urlCookies,
+          userAgent: result.userAgent,
         );
       }
       if (!context.mounted) return;
-      if (result['html'] case final String html) {
-        final rawUrl = result['responseUrl'];
-        final responseUri = rawUrl is String
-            ? Uri.tryParse(rawUrl)
-            : verification.uri;
+      if (result.html case final html?) {
+        final responseUrl = result.responseUrl;
+        final responseUri = responseUrl == null
+            ? verification.uri
+            : Uri.tryParse(responseUrl);
         if (!canRead ||
             responseUri == null ||
             !responseUri.isScheme('https') ||
@@ -172,7 +111,7 @@ class SourceFailureActions extends StatelessWidget {
           html,
           requestUri: verification.requestUri,
         ).retry(retry!, continuation: verification);
-      } else if (result['retry'] == true) {
+      } else if (result.retry) {
         retry!();
       }
     } on PlatformException catch (error) {
@@ -255,7 +194,13 @@ Future<void> visitSourceWebsite(
   Uri uri,
 ) async {
   try {
-    await _openWebsite(context, source, uri, visit: true);
+    await _openWebsite(
+      context,
+      source,
+      uri,
+      mode: SourceBrowserMode.browse,
+      doneLabel: context.l10n.close,
+    );
   } on PlatformException catch (error) {
     if (context.mounted) _websiteError(context, error);
   } on MissingPluginException {
@@ -374,35 +319,29 @@ Future<bool> openSourceLoginAction(
       _notice(context, context.l10n.sourceLoginScriptOnly);
       return false;
     }
-    final answer = await _openWebsite(context, source, url, login: true);
-    var updated = false;
-    if (answer != null) {
-      final cookies = answer['cookies'];
-      final urlCookies = answer['urlCookies'] as String?;
-      final finalUrl = answer['finalUrl'] as String?;
-      final userAgent = answer['userAgent'] as String?;
-      if ((cookies is String && cookies.isNotEmpty) ||
-          (urlCookies != null && urlCookies.isNotEmpty) ||
-          (userAgent != null && userAgent.isNotEmpty)) {
-        await syncCapturedWebViewCookies(
-          sessionStore,
-          source,
-          finalUrl ?? url.toString(),
-          cookies is String ? cookies : '',
-          fallbackUrl: url.toString(),
-          fallbackCookies: urlCookies,
-          userAgent: userAgent,
-        );
-        updated = true;
-      }
+    final answer = await _openWebsite(
+      context,
+      source,
+      url,
+      mode: SourceBrowserMode.login,
+      doneLabel: context.l10n.sourceUseAccount,
+    );
+    if (answer.hasSessionData) {
+      await syncCapturedWebViewCookies(
+        sessionStore,
+        source,
+        answer.finalUrl ?? url.toString(),
+        answer.cookies,
+        fallbackUrl: url.toString(),
+        fallbackCookies: answer.urlCookies,
+        userAgent: answer.userAgent,
+      );
     }
-    if (context.mounted &&
-        !effectiveCancel.cancelled &&
-        answer?['saved'] == true) {
+    if (context.mounted && !effectiveCancel.cancelled && answer.saved) {
       _notice(context, context.l10n.sourceLoginSaved);
       return true;
     }
-    return updated;
+    return answer.hasSessionData;
   } on PlatformException catch (error) {
     if (context.mounted) _websiteError(context, error);
     return false;

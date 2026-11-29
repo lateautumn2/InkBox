@@ -471,7 +471,14 @@ Future<SourceBrowserOutcome> openPlatformSourceBrowser(
   BuildContext context,
   SourceBrowserRequest request, {
   AppLocalizations? l10n,
+  String? doneLabel,
 }) async {
+  final done =
+      doneLabel ??
+      (request.mode == SourceBrowserMode.login
+          ? l10n?.sourceUseAccount
+          : l10n?.confirm) ??
+      'Done';
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
     return showWindowsSourceBrowser(
       context,
@@ -480,9 +487,7 @@ Future<SourceBrowserOutcome> openPlatformSourceBrowser(
       backLabel: l10n?.siteBack ?? 'Back',
       forwardLabel: l10n?.siteForward ?? 'Forward',
       refreshLabel: l10n?.refresh ?? 'Refresh',
-      doneLabel: request.mode == SourceBrowserMode.login
-          ? (l10n?.sourceUseAccount ?? 'Done')
-          : (l10n?.confirm ?? 'Done'),
+      doneLabel: done,
       notReadyLabel: l10n?.sourcePageNotReady ?? 'Not ready',
       verificationNotReadyLabel:
           l10n?.sourceVerificationPageNotReady ?? 'Verification not ready',
@@ -511,9 +516,7 @@ Future<SourceBrowserOutcome> openPlatformSourceBrowser(
     'back': l10n?.siteBack ?? 'Back',
     'forward': l10n?.siteForward ?? 'Forward',
     'refresh': l10n?.refresh ?? 'Refresh',
-    'done': request.mode == SourceBrowserMode.login
-        ? (l10n?.sourceUseAccount ?? 'Done')
-        : (l10n?.confirm ?? 'Done'),
+    'done': done,
     'notReady': l10n?.sourcePageNotReady ?? 'Not ready',
     'verificationPageNotReady':
         l10n?.sourceVerificationPageNotReady ?? 'Verification not ready',
