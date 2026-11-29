@@ -10,6 +10,261 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get sourcePickerHint => '搜索书源、分组或网址';
+
+  @override
+  String get sourceOrderImported => '导入顺序';
+
+  @override
+  String get sourceOrderName => '书源名称';
+
+  @override
+  String get sourceOrderLatency => '响应最快';
+
+  @override
+  String get siteAddressUnsupported => '此网页需要有效的公开 HTTPS 地址。';
+
+  @override
+  String get siteAlreadyOpen => '已有书源网页打开，请先返回。';
+
+  @override
+  String get siteBack => '后退';
+
+  @override
+  String get siteForward => '前进';
+
+  @override
+  String get sourceBrowserUnsupported =>
+      '无法启动内置网页。请检查 Android 系统 WebView 是否已启用并更新。';
+
+  @override
+  String get shelfDetailSelect => '多选';
+
+  @override
+  String get shelfDetailCache => '缓存书籍';
+
+  @override
+  String get shelfDetailLatest => '最新章节';
+
+  @override
+  String get shelfDetailIntro => '简介';
+
+  @override
+  String get onlineCacheTitle => '缓存管理';
+
+  @override
+  String get onlineCacheSourceSettings => '书源设置';
+
+  @override
+  String get onlineCacheTotal => '缓存总量';
+
+  @override
+  String get onlineCacheImages => '图片缓存';
+
+  @override
+  String get onlineCacheBooks => '书本缓存';
+
+  @override
+  String get onlineCacheCleanup => '缓存清理';
+
+  @override
+  String onlineCacheCovers(int count) {
+    return '$count 张封面';
+  }
+
+  @override
+  String onlineCacheCatalogs(int count) {
+    return '$count 个目录';
+  }
+
+  @override
+  String get onlineCachePrefetch => '预缓存章数';
+
+  @override
+  String get onlineCacheSearchThreads => '搜索线程';
+
+  @override
+  String get onlineCacheDownloadThreads => '缓存线程';
+
+  @override
+  String get onlineCacheDownload => '缓存全部可读章节';
+
+  @override
+  String get onlineCacheRemove => '清除已缓存的章节与目录';
+
+  @override
+  String get onlineCacheClearPrompt => '清除这部分缓存？';
+
+  @override
+  String get onlineCacheClearHint => '已下载的内容可重新获取。阅读进度和批注会保留。';
+
+  @override
+  String onlineCacheCount(int count) {
+    return '已缓存 $count 章';
+  }
+
+  @override
+  String get onlineCacheBookList => '已缓存书籍';
+
+  @override
+  String onlineCacheRange(int min, int max) {
+    return '请输入 $min 到 $max 的整数';
+  }
+
+  @override
+  String get onlineCacheFinished => '可读章节已缓存完成';
+
+  @override
+  String get onlineCacheStopped => '缓存已停止，已下载章节可离线阅读。';
+
+  @override
+  String get qyLoginFormTitle => '书源登录';
+
+  @override
+  String get qyLoginSubmit => '提交登录';
+
+  @override
+  String qyLoginSendTo(String origin) {
+    return '提交后，此书源可将填写的信息发送到 $origin。';
+  }
+
+  @override
+  String qyLoginButtonConfirm(String action, String origin) {
+    return '允许此书源使用已填写的信息，在 $origin 执行「$action」？';
+  }
+
+  @override
+  String get qyLoginFailed => '书源未能完成此次登录操作。';
+
+  @override
+  String get qyLoginUnconfirmed => '书源未返回登录结果。';
+
+  @override
+  String get qyLoginActionDone => '操作已完成';
+
+  @override
+  String get qyLoginOriginMissing => '此书源未声明可接收登录表单的 HTTPS 网站。';
+
+  @override
+  String get sourceOpenVerification => '前往验证';
+
+  @override
+  String get sourceWebsiteLogin => '书源登录';
+
+  @override
+  String get sourceForgetSession => '清除登录';
+
+  @override
+  String get sourceLoginCleared => '已清除此书源的网页登录状态';
+
+  @override
+  String get sourceLoginScriptOnly => '此书源要求专用登录脚本或表单，当前无法使用网页登录。';
+
+  @override
+  String get sourceReadDisplayed => '使用当前页重试';
+
+  @override
+  String get sourceUseAccount => '使用此登录会话';
+
+  @override
+  String get sourceReturnRetry => '返回重试';
+
+  @override
+  String get sourcePageNotReady => '请返回书源网站后再保存登录。';
+
+  @override
+  String get sourceVerificationPageNotReady => '原页面尚未加载成功。完成验证后再保存。';
+
+  @override
+  String get sourceLoginSaved => '已保存此书源的网页登录会话';
+
+  @override
+  String get settingsLibraryManagement => '书架管理';
+
+  @override
+  String get settingsImportManagement => '导入管理';
+
+  @override
+  String get settingsSourceManagement => '书源管理';
+
+  @override
+  String get shelfResume => '续读';
+
+  @override
+  String get shelfResumeComic => '续看';
+
+  @override
+  String get readerGestureLabel => '手势';
+
+  @override
+  String get readerTurnCurl => '卷曲';
+
+  @override
+  String get glassAppearanceDesc => '浮层玻璃效果';
+
+  @override
+  String get sourceEnabledOnly => '已启用';
+
+  @override
+  String get sourceFailed => '失效';
+
+  @override
+  String get sourceAutoDetect => '自动识别引擎';
+
+  @override
+  String get sourceLink => '网络链接';
+
+  @override
+  String get sourceScan => '扫码';
+
+  @override
+  String get onlineCheckUpdates => '检查更新';
+
+  @override
+  String get onlineNewChapters => '有新章';
+
+  @override
+  String get onlineNoNewChapters => '暂无新章';
+
+  @override
+  String get onlineLastChecked => '上次检查';
+
+  @override
+  String get onlineSearchActive => '搜索中';
+
+  @override
+  String get searchScopeAll => '全部书源';
+
+  @override
+  String searchScopeSelected(int count) {
+    return '已选 $count 个书源';
+  }
+
+  @override
+  String get searchScopeUnavailable => '所选书源已停用或不支持搜索';
+
+  @override
+  String get readerFormLabel => '阅读形态';
+
+  @override
+  String get readerPaperLabel => '纸墨';
+
+  @override
+  String get readerMarginLabel => '页边距';
+
+  @override
+  String get onlineBooksStat => '在线书';
+
+  @override
+  String get onlineSortAscending => '正序';
+
+  @override
+  String get onlineSortDescending => '倒序';
+
+  @override
+  String get onlineRetest => '重新测速';
+
+  @override
   String get navOnline => '在线';
 
   @override
@@ -46,10 +301,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceInput => '书源链接、JSON 或 HTML';
 
   @override
-  String get sourceImportHelp => '支持 Legado 和轻悦时光链接及原始书源文件。';
+  String get sourceImportHelp =>
+      '可直接粘贴 HTTPS 书源文件地址、阅读或轻悦时光的一键导入链接，也可导入原始 JSON / HTML。';
+
+  @override
+  String get sourceWebPageHint => '链接打开的是普通网页。请复制书源文件的下载地址或一键导入链接。';
+
+  @override
+  String get sourceImportAddressHint => '请输入完整的公开 HTTP(S) 书源地址或一键导入链接。';
+
+  @override
+  String get sourceImportNonPublicAddress =>
+      '此域名解析到非公网地址。请检查 DNS 或代理设置，再重试书源链接。';
 
   @override
   String get sourceEmpty => '尚未导入书源';
+
+  @override
+  String get sourceNoSearch => '没有已启用且支持搜索的书源';
 
   @override
   String get sourceReplace => '覆盖';
@@ -67,6 +336,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceNetwork => '网络失败';
 
   @override
+  String get sourceVerification => '网站需要人工验证';
+
+  @override
   String get sourceInvalid => '解析失败';
 
   @override
@@ -79,10 +351,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceNoDiscover => '没有已启用且支持发现的书源';
 
   @override
+  String get sourceNoLogin => '当前书源未提供登录入口。';
+
+  @override
   String get sourceSelect => '选择书源';
 
   @override
   String get onlineTitle => '在线阅读';
+
+  @override
+  String get onlineShelfTitle => '在线书架';
 
   @override
   String get onlineSearchHint => '搜书名或作者';
@@ -98,6 +376,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onlineRemove => '移出书架';
+
+  @override
+  String get onlineAdded => '已加入在线书架';
 
   @override
   String get onlineRead => '开始阅读';
@@ -528,6 +809,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noAnnotationsHint => '暂无书签或划线笔记';
+
+  @override
+  String get noSavedBookmarks => '这本书还没有书签';
+
+  @override
+  String get noSavedHighlights => '这本书还没有划线或笔记';
 
   @override
   String get bookmarkTag => '书签';
@@ -1037,6 +1324,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get readerTabToc => '目录';
+
+  @override
+  String get readerFormEbook => '电子书';
+
+  @override
+  String get readerFormBound => '仿真';
+
+  @override
+  String get readerBoundPinchHint => '双指捏合 · 回到电子书';
 
   @override
   String get readerTabDark => '夜间';
@@ -1957,7 +2253,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyComics => '漫画';
 
   @override
-  String get themeInkWash => '水墨';
+  String get themeInkWash => '宣纸';
 
   @override
   String get localBackupTitle => '本地备份';
@@ -1995,5 +2291,72 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workingDirectoryChoose => '选择存放书籍和漫画的目录';
 
   @override
+  String get chooseDirectoryBeforeImport => '请先选择工作目录，用来存放导入的书籍和漫画。';
+
+  @override
+  String get chooseDirectoryAction => '选择目录';
+
+  @override
   String get errWorkDirectory => '请重新选择一个可读写的工作目录';
+
+  @override
+  String get readerPanelNotes => '笔记';
+
+  @override
+  String get readerPanelLocate => '定位当前章';
+
+  @override
+  String get readerPanelHighlight => '添加笔记 / 高亮';
+
+  @override
+  String get readerPanelNoteHint => '不填则仅保存高亮';
+
+  @override
+  String readerPanelColor(String color) {
+    return '标记颜色 $color';
+  }
+
+  @override
+  String get readerPanelExcerpt => '引用文本';
+
+  @override
+  String get readerPanelPalette => '高亮颜色';
+
+  @override
+  String get readerPanelNoteLabel => '笔记内容（可选）';
+
+  @override
+  String readerPanelChapterCount(int count) {
+    return '共 $count 章';
+  }
+
+  @override
+  String get sourceLoginMenu => '更多选项';
+
+  @override
+  String get sourceLoginViewHeader => '查看登录请求头';
+
+  @override
+  String get sourceLoginClearHeader => '清除登录请求头';
+
+  @override
+  String get sourceLoginHeaderEmpty => '当前未保存登录请求头';
+
+  @override
+  String get sourceLoginHeaderCopied => '已复制登录请求头';
+
+  @override
+  String get sourceOpenLoginWeb => '打开网页登录';
+
+  @override
+  String get sourceLoginFormFailed => '登录脚本执行失败';
+
+  @override
+  String get readerRefreshChapter => '刷新本章';
+
+  @override
+  String get readerRefreshCatalog => '刷新目录';
+
+  @override
+  String get readerReloadToc => '重新加载目录';
 }

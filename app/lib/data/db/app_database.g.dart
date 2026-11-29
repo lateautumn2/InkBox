@@ -7784,6 +7784,1055 @@ class OnlineCachedChaptersCompanion
   }
 }
 
+class $OnlineCachedImagesTable extends OnlineCachedImages
+    with TableInfo<$OnlineCachedImagesTable, OnlineCachedImage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineCachedImagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<int> sourceId = GeneratedColumn<int>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL REFERENCES online_sources(id) ON DELETE CASCADE',
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bytesMeta = const VerificationMeta('bytes');
+  @override
+  late final GeneratedColumn<Uint8List> bytes = GeneratedColumn<Uint8List>(
+    'bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [sourceId, revision, url, bytes];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_cached_images';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineCachedImage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_urlMeta);
+    }
+    if (data.containsKey('bytes')) {
+      context.handle(
+        _bytesMeta,
+        bytes.isAcceptableOrUnknown(data['bytes']!, _bytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bytesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sourceId, revision, url};
+  @override
+  OnlineCachedImage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineCachedImage(
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}source_id'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      bytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}bytes'],
+      )!,
+    );
+  }
+
+  @override
+  $OnlineCachedImagesTable createAlias(String alias) {
+    return $OnlineCachedImagesTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineCachedImage extends DataClass
+    implements Insertable<OnlineCachedImage> {
+  final int sourceId;
+  final int revision;
+  final String url;
+  final Uint8List bytes;
+  const OnlineCachedImage({
+    required this.sourceId,
+    required this.revision,
+    required this.url,
+    required this.bytes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['source_id'] = Variable<int>(sourceId);
+    map['revision'] = Variable<int>(revision);
+    map['url'] = Variable<String>(url);
+    map['bytes'] = Variable<Uint8List>(bytes);
+    return map;
+  }
+
+  OnlineCachedImagesCompanion toCompanion(bool nullToAbsent) {
+    return OnlineCachedImagesCompanion(
+      sourceId: Value(sourceId),
+      revision: Value(revision),
+      url: Value(url),
+      bytes: Value(bytes),
+    );
+  }
+
+  factory OnlineCachedImage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineCachedImage(
+      sourceId: serializer.fromJson<int>(json['sourceId']),
+      revision: serializer.fromJson<int>(json['revision']),
+      url: serializer.fromJson<String>(json['url']),
+      bytes: serializer.fromJson<Uint8List>(json['bytes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sourceId': serializer.toJson<int>(sourceId),
+      'revision': serializer.toJson<int>(revision),
+      'url': serializer.toJson<String>(url),
+      'bytes': serializer.toJson<Uint8List>(bytes),
+    };
+  }
+
+  OnlineCachedImage copyWith({
+    int? sourceId,
+    int? revision,
+    String? url,
+    Uint8List? bytes,
+  }) => OnlineCachedImage(
+    sourceId: sourceId ?? this.sourceId,
+    revision: revision ?? this.revision,
+    url: url ?? this.url,
+    bytes: bytes ?? this.bytes,
+  );
+  OnlineCachedImage copyWithCompanion(OnlineCachedImagesCompanion data) {
+    return OnlineCachedImage(
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      url: data.url.present ? data.url.value : this.url,
+      bytes: data.bytes.present ? data.bytes.value : this.bytes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineCachedImage(')
+          ..write('sourceId: $sourceId, ')
+          ..write('revision: $revision, ')
+          ..write('url: $url, ')
+          ..write('bytes: $bytes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(sourceId, revision, url, $driftBlobEquality.hash(bytes));
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineCachedImage &&
+          other.sourceId == this.sourceId &&
+          other.revision == this.revision &&
+          other.url == this.url &&
+          $driftBlobEquality.equals(other.bytes, this.bytes));
+}
+
+class OnlineCachedImagesCompanion extends UpdateCompanion<OnlineCachedImage> {
+  final Value<int> sourceId;
+  final Value<int> revision;
+  final Value<String> url;
+  final Value<Uint8List> bytes;
+  final Value<int> rowid;
+  const OnlineCachedImagesCompanion({
+    this.sourceId = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.url = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OnlineCachedImagesCompanion.insert({
+    required int sourceId,
+    required int revision,
+    required String url,
+    required Uint8List bytes,
+    this.rowid = const Value.absent(),
+  }) : sourceId = Value(sourceId),
+       revision = Value(revision),
+       url = Value(url),
+       bytes = Value(bytes);
+  static Insertable<OnlineCachedImage> custom({
+    Expression<int>? sourceId,
+    Expression<int>? revision,
+    Expression<String>? url,
+    Expression<Uint8List>? bytes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sourceId != null) 'source_id': sourceId,
+      if (revision != null) 'revision': revision,
+      if (url != null) 'url': url,
+      if (bytes != null) 'bytes': bytes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OnlineCachedImagesCompanion copyWith({
+    Value<int>? sourceId,
+    Value<int>? revision,
+    Value<String>? url,
+    Value<Uint8List>? bytes,
+    Value<int>? rowid,
+  }) {
+    return OnlineCachedImagesCompanion(
+      sourceId: sourceId ?? this.sourceId,
+      revision: revision ?? this.revision,
+      url: url ?? this.url,
+      bytes: bytes ?? this.bytes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sourceId.present) {
+      map['source_id'] = Variable<int>(sourceId.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (bytes.present) {
+      map['bytes'] = Variable<Uint8List>(bytes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineCachedImagesCompanion(')
+          ..write('sourceId: $sourceId, ')
+          ..write('revision: $revision, ')
+          ..write('url: $url, ')
+          ..write('bytes: $bytes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OnlineSourceSettingsTable extends OnlineSourceSettings
+    with TableInfo<$OnlineSourceSettingsTable, OnlineSourceOptions> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineSourceSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _prefetchMeta = const VerificationMeta(
+    'prefetch',
+  );
+  @override
+  late final GeneratedColumn<int> prefetch = GeneratedColumn<int>(
+    'prefetch',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _searchThreadsMeta = const VerificationMeta(
+    'searchThreads',
+  );
+  @override
+  late final GeneratedColumn<int> searchThreads = GeneratedColumn<int>(
+    'search_threads',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cacheThreadsMeta = const VerificationMeta(
+    'cacheThreads',
+  );
+  @override
+  late final GeneratedColumn<int> cacheThreads = GeneratedColumn<int>(
+    'cache_threads',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    prefetch,
+    searchThreads,
+    cacheThreads,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_source_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineSourceOptions> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('prefetch')) {
+      context.handle(
+        _prefetchMeta,
+        prefetch.isAcceptableOrUnknown(data['prefetch']!, _prefetchMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_prefetchMeta);
+    }
+    if (data.containsKey('search_threads')) {
+      context.handle(
+        _searchThreadsMeta,
+        searchThreads.isAcceptableOrUnknown(
+          data['search_threads']!,
+          _searchThreadsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_searchThreadsMeta);
+    }
+    if (data.containsKey('cache_threads')) {
+      context.handle(
+        _cacheThreadsMeta,
+        cacheThreads.isAcceptableOrUnknown(
+          data['cache_threads']!,
+          _cacheThreadsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_cacheThreadsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OnlineSourceOptions map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineSourceOptions(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      prefetch: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}prefetch'],
+      )!,
+      searchThreads: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}search_threads'],
+      )!,
+      cacheThreads: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cache_threads'],
+      )!,
+    );
+  }
+
+  @override
+  $OnlineSourceSettingsTable createAlias(String alias) {
+    return $OnlineSourceSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineSourceOptions extends DataClass
+    implements Insertable<OnlineSourceOptions> {
+  final int id;
+  final int prefetch;
+  final int searchThreads;
+  final int cacheThreads;
+  const OnlineSourceOptions({
+    required this.id,
+    required this.prefetch,
+    required this.searchThreads,
+    required this.cacheThreads,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['prefetch'] = Variable<int>(prefetch);
+    map['search_threads'] = Variable<int>(searchThreads);
+    map['cache_threads'] = Variable<int>(cacheThreads);
+    return map;
+  }
+
+  OnlineSourceSettingsCompanion toCompanion(bool nullToAbsent) {
+    return OnlineSourceSettingsCompanion(
+      id: Value(id),
+      prefetch: Value(prefetch),
+      searchThreads: Value(searchThreads),
+      cacheThreads: Value(cacheThreads),
+    );
+  }
+
+  factory OnlineSourceOptions.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineSourceOptions(
+      id: serializer.fromJson<int>(json['id']),
+      prefetch: serializer.fromJson<int>(json['prefetch']),
+      searchThreads: serializer.fromJson<int>(json['searchThreads']),
+      cacheThreads: serializer.fromJson<int>(json['cacheThreads']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'prefetch': serializer.toJson<int>(prefetch),
+      'searchThreads': serializer.toJson<int>(searchThreads),
+      'cacheThreads': serializer.toJson<int>(cacheThreads),
+    };
+  }
+
+  OnlineSourceOptions copyWith({
+    int? id,
+    int? prefetch,
+    int? searchThreads,
+    int? cacheThreads,
+  }) => OnlineSourceOptions(
+    id: id ?? this.id,
+    prefetch: prefetch ?? this.prefetch,
+    searchThreads: searchThreads ?? this.searchThreads,
+    cacheThreads: cacheThreads ?? this.cacheThreads,
+  );
+  OnlineSourceOptions copyWithCompanion(OnlineSourceSettingsCompanion data) {
+    return OnlineSourceOptions(
+      id: data.id.present ? data.id.value : this.id,
+      prefetch: data.prefetch.present ? data.prefetch.value : this.prefetch,
+      searchThreads: data.searchThreads.present
+          ? data.searchThreads.value
+          : this.searchThreads,
+      cacheThreads: data.cacheThreads.present
+          ? data.cacheThreads.value
+          : this.cacheThreads,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineSourceOptions(')
+          ..write('id: $id, ')
+          ..write('prefetch: $prefetch, ')
+          ..write('searchThreads: $searchThreads, ')
+          ..write('cacheThreads: $cacheThreads')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, prefetch, searchThreads, cacheThreads);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineSourceOptions &&
+          other.id == this.id &&
+          other.prefetch == this.prefetch &&
+          other.searchThreads == this.searchThreads &&
+          other.cacheThreads == this.cacheThreads);
+}
+
+class OnlineSourceSettingsCompanion
+    extends UpdateCompanion<OnlineSourceOptions> {
+  final Value<int> id;
+  final Value<int> prefetch;
+  final Value<int> searchThreads;
+  final Value<int> cacheThreads;
+  const OnlineSourceSettingsCompanion({
+    this.id = const Value.absent(),
+    this.prefetch = const Value.absent(),
+    this.searchThreads = const Value.absent(),
+    this.cacheThreads = const Value.absent(),
+  });
+  OnlineSourceSettingsCompanion.insert({
+    this.id = const Value.absent(),
+    required int prefetch,
+    required int searchThreads,
+    required int cacheThreads,
+  }) : prefetch = Value(prefetch),
+       searchThreads = Value(searchThreads),
+       cacheThreads = Value(cacheThreads);
+  static Insertable<OnlineSourceOptions> custom({
+    Expression<int>? id,
+    Expression<int>? prefetch,
+    Expression<int>? searchThreads,
+    Expression<int>? cacheThreads,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (prefetch != null) 'prefetch': prefetch,
+      if (searchThreads != null) 'search_threads': searchThreads,
+      if (cacheThreads != null) 'cache_threads': cacheThreads,
+    });
+  }
+
+  OnlineSourceSettingsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? prefetch,
+    Value<int>? searchThreads,
+    Value<int>? cacheThreads,
+  }) {
+    return OnlineSourceSettingsCompanion(
+      id: id ?? this.id,
+      prefetch: prefetch ?? this.prefetch,
+      searchThreads: searchThreads ?? this.searchThreads,
+      cacheThreads: cacheThreads ?? this.cacheThreads,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (prefetch.present) {
+      map['prefetch'] = Variable<int>(prefetch.value);
+    }
+    if (searchThreads.present) {
+      map['search_threads'] = Variable<int>(searchThreads.value);
+    }
+    if (cacheThreads.present) {
+      map['cache_threads'] = Variable<int>(cacheThreads.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineSourceSettingsCompanion(')
+          ..write('id: $id, ')
+          ..write('prefetch: $prefetch, ')
+          ..write('searchThreads: $searchThreads, ')
+          ..write('cacheThreads: $cacheThreads')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OnlineSourceStatesTable extends OnlineSourceStates
+    with TableInfo<$OnlineSourceStatesTable, OnlineSourceStateEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineSourceStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sourceKeyMeta = const VerificationMeta(
+    'sourceKey',
+  );
+  @override
+  late final GeneratedColumn<String> sourceKey = GeneratedColumn<String>(
+    'source_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<int> sourceId = GeneratedColumn<int>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL REFERENCES online_sources(id) ON DELETE CASCADE',
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itemKeyMeta = const VerificationMeta(
+    'itemKey',
+  );
+  @override
+  late final GeneratedColumn<String> itemKey = GeneratedColumn<String>(
+    'item_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expiresAtMsMeta = const VerificationMeta(
+    'expiresAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> expiresAtMs = GeneratedColumn<int>(
+    'expires_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    sourceKey,
+    sourceId,
+    kind,
+    itemKey,
+    value,
+    expiresAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_source_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineSourceStateEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('source_key')) {
+      context.handle(
+        _sourceKeyMeta,
+        sourceKey.isAcceptableOrUnknown(data['source_key']!, _sourceKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceKeyMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('item_key')) {
+      context.handle(
+        _itemKeyMeta,
+        itemKey.isAcceptableOrUnknown(data['item_key']!, _itemKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemKeyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    if (data.containsKey('expires_at_ms')) {
+      context.handle(
+        _expiresAtMsMeta,
+        expiresAtMs.isAcceptableOrUnknown(
+          data['expires_at_ms']!,
+          _expiresAtMsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sourceKey, kind, itemKey};
+  @override
+  OnlineSourceStateEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineSourceStateEntry(
+      sourceKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_key'],
+      )!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}source_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      itemKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+      expiresAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expires_at_ms'],
+      ),
+    );
+  }
+
+  @override
+  $OnlineSourceStatesTable createAlias(String alias) {
+    return $OnlineSourceStatesTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineSourceStateEntry extends DataClass
+    implements Insertable<OnlineSourceStateEntry> {
+  final String sourceKey;
+  final int sourceId;
+  final String kind;
+  final String itemKey;
+  final String value;
+  final int? expiresAtMs;
+  const OnlineSourceStateEntry({
+    required this.sourceKey,
+    required this.sourceId,
+    required this.kind,
+    required this.itemKey,
+    required this.value,
+    this.expiresAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['source_key'] = Variable<String>(sourceKey);
+    map['source_id'] = Variable<int>(sourceId);
+    map['kind'] = Variable<String>(kind);
+    map['item_key'] = Variable<String>(itemKey);
+    map['value'] = Variable<String>(value);
+    if (!nullToAbsent || expiresAtMs != null) {
+      map['expires_at_ms'] = Variable<int>(expiresAtMs);
+    }
+    return map;
+  }
+
+  OnlineSourceStatesCompanion toCompanion(bool nullToAbsent) {
+    return OnlineSourceStatesCompanion(
+      sourceKey: Value(sourceKey),
+      sourceId: Value(sourceId),
+      kind: Value(kind),
+      itemKey: Value(itemKey),
+      value: Value(value),
+      expiresAtMs: expiresAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiresAtMs),
+    );
+  }
+
+  factory OnlineSourceStateEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineSourceStateEntry(
+      sourceKey: serializer.fromJson<String>(json['sourceKey']),
+      sourceId: serializer.fromJson<int>(json['sourceId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      itemKey: serializer.fromJson<String>(json['itemKey']),
+      value: serializer.fromJson<String>(json['value']),
+      expiresAtMs: serializer.fromJson<int?>(json['expiresAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sourceKey': serializer.toJson<String>(sourceKey),
+      'sourceId': serializer.toJson<int>(sourceId),
+      'kind': serializer.toJson<String>(kind),
+      'itemKey': serializer.toJson<String>(itemKey),
+      'value': serializer.toJson<String>(value),
+      'expiresAtMs': serializer.toJson<int?>(expiresAtMs),
+    };
+  }
+
+  OnlineSourceStateEntry copyWith({
+    String? sourceKey,
+    int? sourceId,
+    String? kind,
+    String? itemKey,
+    String? value,
+    Value<int?> expiresAtMs = const Value.absent(),
+  }) => OnlineSourceStateEntry(
+    sourceKey: sourceKey ?? this.sourceKey,
+    sourceId: sourceId ?? this.sourceId,
+    kind: kind ?? this.kind,
+    itemKey: itemKey ?? this.itemKey,
+    value: value ?? this.value,
+    expiresAtMs: expiresAtMs.present ? expiresAtMs.value : this.expiresAtMs,
+  );
+  OnlineSourceStateEntry copyWithCompanion(OnlineSourceStatesCompanion data) {
+    return OnlineSourceStateEntry(
+      sourceKey: data.sourceKey.present ? data.sourceKey.value : this.sourceKey,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      itemKey: data.itemKey.present ? data.itemKey.value : this.itemKey,
+      value: data.value.present ? data.value.value : this.value,
+      expiresAtMs: data.expiresAtMs.present
+          ? data.expiresAtMs.value
+          : this.expiresAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineSourceStateEntry(')
+          ..write('sourceKey: $sourceKey, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('kind: $kind, ')
+          ..write('itemKey: $itemKey, ')
+          ..write('value: $value, ')
+          ..write('expiresAtMs: $expiresAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(sourceKey, sourceId, kind, itemKey, value, expiresAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineSourceStateEntry &&
+          other.sourceKey == this.sourceKey &&
+          other.sourceId == this.sourceId &&
+          other.kind == this.kind &&
+          other.itemKey == this.itemKey &&
+          other.value == this.value &&
+          other.expiresAtMs == this.expiresAtMs);
+}
+
+class OnlineSourceStatesCompanion
+    extends UpdateCompanion<OnlineSourceStateEntry> {
+  final Value<String> sourceKey;
+  final Value<int> sourceId;
+  final Value<String> kind;
+  final Value<String> itemKey;
+  final Value<String> value;
+  final Value<int?> expiresAtMs;
+  final Value<int> rowid;
+  const OnlineSourceStatesCompanion({
+    this.sourceKey = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.itemKey = const Value.absent(),
+    this.value = const Value.absent(),
+    this.expiresAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OnlineSourceStatesCompanion.insert({
+    required String sourceKey,
+    required int sourceId,
+    required String kind,
+    required String itemKey,
+    required String value,
+    this.expiresAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : sourceKey = Value(sourceKey),
+       sourceId = Value(sourceId),
+       kind = Value(kind),
+       itemKey = Value(itemKey),
+       value = Value(value);
+  static Insertable<OnlineSourceStateEntry> custom({
+    Expression<String>? sourceKey,
+    Expression<int>? sourceId,
+    Expression<String>? kind,
+    Expression<String>? itemKey,
+    Expression<String>? value,
+    Expression<int>? expiresAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sourceKey != null) 'source_key': sourceKey,
+      if (sourceId != null) 'source_id': sourceId,
+      if (kind != null) 'kind': kind,
+      if (itemKey != null) 'item_key': itemKey,
+      if (value != null) 'value': value,
+      if (expiresAtMs != null) 'expires_at_ms': expiresAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OnlineSourceStatesCompanion copyWith({
+    Value<String>? sourceKey,
+    Value<int>? sourceId,
+    Value<String>? kind,
+    Value<String>? itemKey,
+    Value<String>? value,
+    Value<int?>? expiresAtMs,
+    Value<int>? rowid,
+  }) {
+    return OnlineSourceStatesCompanion(
+      sourceKey: sourceKey ?? this.sourceKey,
+      sourceId: sourceId ?? this.sourceId,
+      kind: kind ?? this.kind,
+      itemKey: itemKey ?? this.itemKey,
+      value: value ?? this.value,
+      expiresAtMs: expiresAtMs ?? this.expiresAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sourceKey.present) {
+      map['source_key'] = Variable<String>(sourceKey.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<int>(sourceId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (itemKey.present) {
+      map['item_key'] = Variable<String>(itemKey.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (expiresAtMs.present) {
+      map['expires_at_ms'] = Variable<int>(expiresAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineSourceStatesCompanion(')
+          ..write('sourceKey: $sourceKey, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('kind: $kind, ')
+          ..write('itemKey: $itemKey, ')
+          ..write('value: $value, ')
+          ..write('expiresAtMs: $expiresAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7801,6 +8850,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $OnlineCatalogsTable onlineCatalogs = $OnlineCatalogsTable(this);
   late final $OnlineCachedChaptersTable onlineCachedChapters =
       $OnlineCachedChaptersTable(this);
+  late final $OnlineCachedImagesTable onlineCachedImages =
+      $OnlineCachedImagesTable(this);
+  late final $OnlineSourceSettingsTable onlineSourceSettings =
+      $OnlineSourceSettingsTable(this);
+  late final $OnlineSourceStatesTable onlineSourceStates =
+      $OnlineSourceStatesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7819,7 +8874,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     onlineEditions,
     onlineCatalogs,
     onlineCachedChapters,
+    onlineCachedImages,
+    onlineSourceSettings,
+    onlineSourceStates,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'online_sources',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('online_cached_images', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'online_sources',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('online_source_states', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$BooksTableCreateCompanionBuilder =
@@ -10409,6 +11484,57 @@ final class $$OnlineSourcesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$OnlineCachedImagesTable, List<OnlineCachedImage>>
+  _onlineCachedImagesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.onlineCachedImages,
+        aliasName: $_aliasNameGenerator(
+          db.onlineSources.id,
+          db.onlineCachedImages.sourceId,
+        ),
+      );
+
+  $$OnlineCachedImagesTableProcessedTableManager get onlineCachedImagesRefs {
+    final manager = $$OnlineCachedImagesTableTableManager(
+      $_db,
+      $_db.onlineCachedImages,
+    ).filter((f) => f.sourceId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _onlineCachedImagesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $OnlineSourceStatesTable,
+    List<OnlineSourceStateEntry>
+  >
+  _onlineSourceStatesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.onlineSourceStates,
+        aliasName: $_aliasNameGenerator(
+          db.onlineSources.id,
+          db.onlineSourceStates.sourceId,
+        ),
+      );
+
+  $$OnlineSourceStatesTableProcessedTableManager get onlineSourceStatesRefs {
+    final manager = $$OnlineSourceStatesTableTableManager(
+      $_db,
+      $_db.onlineSourceStates,
+    ).filter((f) => f.sourceId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _onlineSourceStatesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$OnlineSourcesTableFilterComposer
@@ -10516,6 +11642,56 @@ class $$OnlineSourcesTableFilterComposer
           }) => $$OnlineEditionsTableFilterComposer(
             $db: $db,
             $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> onlineCachedImagesRefs(
+    Expression<bool> Function($$OnlineCachedImagesTableFilterComposer f) f,
+  ) {
+    final $$OnlineCachedImagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineCachedImages,
+      getReferencedColumn: (t) => t.sourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineCachedImagesTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineCachedImages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> onlineSourceStatesRefs(
+    Expression<bool> Function($$OnlineSourceStatesTableFilterComposer f) f,
+  ) {
+    final $$OnlineSourceStatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineSourceStates,
+      getReferencedColumn: (t) => t.sourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourceStatesTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineSourceStates,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10707,6 +11883,58 @@ class $$OnlineSourcesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> onlineCachedImagesRefs<T extends Object>(
+    Expression<T> Function($$OnlineCachedImagesTableAnnotationComposer a) f,
+  ) {
+    final $$OnlineCachedImagesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.onlineCachedImages,
+          getReferencedColumn: (t) => t.sourceId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OnlineCachedImagesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.onlineCachedImages,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> onlineSourceStatesRefs<T extends Object>(
+    Expression<T> Function($$OnlineSourceStatesTableAnnotationComposer a) f,
+  ) {
+    final $$OnlineSourceStatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.onlineSourceStates,
+          getReferencedColumn: (t) => t.sourceId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OnlineSourceStatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.onlineSourceStates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$OnlineSourcesTableTableManager
@@ -10722,7 +11950,11 @@ class $$OnlineSourcesTableTableManager
           $$OnlineSourcesTableUpdateCompanionBuilder,
           (OnlineSource, $$OnlineSourcesTableReferences),
           OnlineSource,
-          PrefetchHooks Function({bool onlineEditionsRefs})
+          PrefetchHooks Function({
+            bool onlineEditionsRefs,
+            bool onlineCachedImagesRefs,
+            bool onlineSourceStatesRefs,
+          })
         > {
   $$OnlineSourcesTableTableManager(_$AppDatabase db, $OnlineSourcesTable table)
     : super(
@@ -10815,38 +12047,89 @@ class $$OnlineSourcesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({onlineEditionsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (onlineEditionsRefs) db.onlineEditions,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (onlineEditionsRefs)
-                    await $_getPrefetchedData<
-                      OnlineSource,
-                      $OnlineSourcesTable,
-                      OnlineEdition
-                    >(
-                      currentTable: table,
-                      referencedTable: $$OnlineSourcesTableReferences
-                          ._onlineEditionsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$OnlineSourcesTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).onlineEditionsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.sourceId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                onlineEditionsRefs = false,
+                onlineCachedImagesRefs = false,
+                onlineSourceStatesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (onlineEditionsRefs) db.onlineEditions,
+                    if (onlineCachedImagesRefs) db.onlineCachedImages,
+                    if (onlineSourceStatesRefs) db.onlineSourceStates,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (onlineEditionsRefs)
+                        await $_getPrefetchedData<
+                          OnlineSource,
+                          $OnlineSourcesTable,
+                          OnlineEdition
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OnlineSourcesTableReferences
+                              ._onlineEditionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OnlineSourcesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).onlineEditionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.sourceId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (onlineCachedImagesRefs)
+                        await $_getPrefetchedData<
+                          OnlineSource,
+                          $OnlineSourcesTable,
+                          OnlineCachedImage
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OnlineSourcesTableReferences
+                              ._onlineCachedImagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OnlineSourcesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).onlineCachedImagesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.sourceId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (onlineSourceStatesRefs)
+                        await $_getPrefetchedData<
+                          OnlineSource,
+                          $OnlineSourcesTable,
+                          OnlineSourceStateEntry
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OnlineSourcesTableReferences
+                              ._onlineSourceStatesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OnlineSourcesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).onlineSourceStatesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.sourceId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -10863,7 +12146,11 @@ typedef $$OnlineSourcesTableProcessedTableManager =
       $$OnlineSourcesTableUpdateCompanionBuilder,
       (OnlineSource, $$OnlineSourcesTableReferences),
       OnlineSource,
-      PrefetchHooks Function({bool onlineEditionsRefs})
+      PrefetchHooks Function({
+        bool onlineEditionsRefs,
+        bool onlineCachedImagesRefs,
+        bool onlineSourceStatesRefs,
+      })
     >;
 typedef $$OnlineWorksTableCreateCompanionBuilder =
     OnlineWorksCompanion Function({
@@ -12501,6 +13788,879 @@ typedef $$OnlineCachedChaptersTableProcessedTableManager =
       OnlineCachedChapter,
       PrefetchHooks Function({bool editionId})
     >;
+typedef $$OnlineCachedImagesTableCreateCompanionBuilder =
+    OnlineCachedImagesCompanion Function({
+      required int sourceId,
+      required int revision,
+      required String url,
+      required Uint8List bytes,
+      Value<int> rowid,
+    });
+typedef $$OnlineCachedImagesTableUpdateCompanionBuilder =
+    OnlineCachedImagesCompanion Function({
+      Value<int> sourceId,
+      Value<int> revision,
+      Value<String> url,
+      Value<Uint8List> bytes,
+      Value<int> rowid,
+    });
+
+final class $$OnlineCachedImagesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $OnlineCachedImagesTable,
+          OnlineCachedImage
+        > {
+  $$OnlineCachedImagesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OnlineSourcesTable _sourceIdTable(_$AppDatabase db) =>
+      db.onlineSources.createAlias(
+        $_aliasNameGenerator(
+          db.onlineCachedImages.sourceId,
+          db.onlineSources.id,
+        ),
+      );
+
+  $$OnlineSourcesTableProcessedTableManager get sourceId {
+    final $_column = $_itemColumn<int>('source_id')!;
+
+    final manager = $$OnlineSourcesTableTableManager(
+      $_db,
+      $_db.onlineSources,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sourceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OnlineCachedImagesTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineCachedImagesTable> {
+  $$OnlineCachedImagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OnlineSourcesTableFilterComposer get sourceId {
+    final $$OnlineSourcesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.onlineSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourcesTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineCachedImagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineCachedImagesTable> {
+  $$OnlineCachedImagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OnlineSourcesTableOrderingComposer get sourceId {
+    final $$OnlineSourcesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.onlineSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourcesTableOrderingComposer(
+            $db: $db,
+            $table: $db.onlineSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineCachedImagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineCachedImagesTable> {
+  $$OnlineCachedImagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => column);
+
+  $$OnlineSourcesTableAnnotationComposer get sourceId {
+    final $$OnlineSourcesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.onlineSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourcesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineCachedImagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineCachedImagesTable,
+          OnlineCachedImage,
+          $$OnlineCachedImagesTableFilterComposer,
+          $$OnlineCachedImagesTableOrderingComposer,
+          $$OnlineCachedImagesTableAnnotationComposer,
+          $$OnlineCachedImagesTableCreateCompanionBuilder,
+          $$OnlineCachedImagesTableUpdateCompanionBuilder,
+          (OnlineCachedImage, $$OnlineCachedImagesTableReferences),
+          OnlineCachedImage,
+          PrefetchHooks Function({bool sourceId})
+        > {
+  $$OnlineCachedImagesTableTableManager(
+    _$AppDatabase db,
+    $OnlineCachedImagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineCachedImagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineCachedImagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OnlineCachedImagesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> sourceId = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<Uint8List> bytes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineCachedImagesCompanion(
+                sourceId: sourceId,
+                revision: revision,
+                url: url,
+                bytes: bytes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int sourceId,
+                required int revision,
+                required String url,
+                required Uint8List bytes,
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineCachedImagesCompanion.insert(
+                sourceId: sourceId,
+                revision: revision,
+                url: url,
+                bytes: bytes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OnlineCachedImagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sourceId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sourceId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.sourceId,
+                                referencedTable:
+                                    $$OnlineCachedImagesTableReferences
+                                        ._sourceIdTable(db),
+                                referencedColumn:
+                                    $$OnlineCachedImagesTableReferences
+                                        ._sourceIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OnlineCachedImagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineCachedImagesTable,
+      OnlineCachedImage,
+      $$OnlineCachedImagesTableFilterComposer,
+      $$OnlineCachedImagesTableOrderingComposer,
+      $$OnlineCachedImagesTableAnnotationComposer,
+      $$OnlineCachedImagesTableCreateCompanionBuilder,
+      $$OnlineCachedImagesTableUpdateCompanionBuilder,
+      (OnlineCachedImage, $$OnlineCachedImagesTableReferences),
+      OnlineCachedImage,
+      PrefetchHooks Function({bool sourceId})
+    >;
+typedef $$OnlineSourceSettingsTableCreateCompanionBuilder =
+    OnlineSourceSettingsCompanion Function({
+      Value<int> id,
+      required int prefetch,
+      required int searchThreads,
+      required int cacheThreads,
+    });
+typedef $$OnlineSourceSettingsTableUpdateCompanionBuilder =
+    OnlineSourceSettingsCompanion Function({
+      Value<int> id,
+      Value<int> prefetch,
+      Value<int> searchThreads,
+      Value<int> cacheThreads,
+    });
+
+class $$OnlineSourceSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineSourceSettingsTable> {
+  $$OnlineSourceSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get prefetch => $composableBuilder(
+    column: $table.prefetch,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get searchThreads => $composableBuilder(
+    column: $table.searchThreads,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cacheThreads => $composableBuilder(
+    column: $table.cacheThreads,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OnlineSourceSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineSourceSettingsTable> {
+  $$OnlineSourceSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get prefetch => $composableBuilder(
+    column: $table.prefetch,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get searchThreads => $composableBuilder(
+    column: $table.searchThreads,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cacheThreads => $composableBuilder(
+    column: $table.cacheThreads,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OnlineSourceSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineSourceSettingsTable> {
+  $$OnlineSourceSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get prefetch =>
+      $composableBuilder(column: $table.prefetch, builder: (column) => column);
+
+  GeneratedColumn<int> get searchThreads => $composableBuilder(
+    column: $table.searchThreads,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cacheThreads => $composableBuilder(
+    column: $table.cacheThreads,
+    builder: (column) => column,
+  );
+}
+
+class $$OnlineSourceSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineSourceSettingsTable,
+          OnlineSourceOptions,
+          $$OnlineSourceSettingsTableFilterComposer,
+          $$OnlineSourceSettingsTableOrderingComposer,
+          $$OnlineSourceSettingsTableAnnotationComposer,
+          $$OnlineSourceSettingsTableCreateCompanionBuilder,
+          $$OnlineSourceSettingsTableUpdateCompanionBuilder,
+          (
+            OnlineSourceOptions,
+            BaseReferences<
+              _$AppDatabase,
+              $OnlineSourceSettingsTable,
+              OnlineSourceOptions
+            >,
+          ),
+          OnlineSourceOptions,
+          PrefetchHooks Function()
+        > {
+  $$OnlineSourceSettingsTableTableManager(
+    _$AppDatabase db,
+    $OnlineSourceSettingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineSourceSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineSourceSettingsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$OnlineSourceSettingsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> prefetch = const Value.absent(),
+                Value<int> searchThreads = const Value.absent(),
+                Value<int> cacheThreads = const Value.absent(),
+              }) => OnlineSourceSettingsCompanion(
+                id: id,
+                prefetch: prefetch,
+                searchThreads: searchThreads,
+                cacheThreads: cacheThreads,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int prefetch,
+                required int searchThreads,
+                required int cacheThreads,
+              }) => OnlineSourceSettingsCompanion.insert(
+                id: id,
+                prefetch: prefetch,
+                searchThreads: searchThreads,
+                cacheThreads: cacheThreads,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OnlineSourceSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineSourceSettingsTable,
+      OnlineSourceOptions,
+      $$OnlineSourceSettingsTableFilterComposer,
+      $$OnlineSourceSettingsTableOrderingComposer,
+      $$OnlineSourceSettingsTableAnnotationComposer,
+      $$OnlineSourceSettingsTableCreateCompanionBuilder,
+      $$OnlineSourceSettingsTableUpdateCompanionBuilder,
+      (
+        OnlineSourceOptions,
+        BaseReferences<
+          _$AppDatabase,
+          $OnlineSourceSettingsTable,
+          OnlineSourceOptions
+        >,
+      ),
+      OnlineSourceOptions,
+      PrefetchHooks Function()
+    >;
+typedef $$OnlineSourceStatesTableCreateCompanionBuilder =
+    OnlineSourceStatesCompanion Function({
+      required String sourceKey,
+      required int sourceId,
+      required String kind,
+      required String itemKey,
+      required String value,
+      Value<int?> expiresAtMs,
+      Value<int> rowid,
+    });
+typedef $$OnlineSourceStatesTableUpdateCompanionBuilder =
+    OnlineSourceStatesCompanion Function({
+      Value<String> sourceKey,
+      Value<int> sourceId,
+      Value<String> kind,
+      Value<String> itemKey,
+      Value<String> value,
+      Value<int?> expiresAtMs,
+      Value<int> rowid,
+    });
+
+final class $$OnlineSourceStatesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $OnlineSourceStatesTable,
+          OnlineSourceStateEntry
+        > {
+  $$OnlineSourceStatesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OnlineSourcesTable _sourceIdTable(_$AppDatabase db) =>
+      db.onlineSources.createAlias(
+        $_aliasNameGenerator(
+          db.onlineSourceStates.sourceId,
+          db.onlineSources.id,
+        ),
+      );
+
+  $$OnlineSourcesTableProcessedTableManager get sourceId {
+    final $_column = $_itemColumn<int>('source_id')!;
+
+    final manager = $$OnlineSourcesTableTableManager(
+      $_db,
+      $_db.onlineSources,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sourceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OnlineSourceStatesTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineSourceStatesTable> {
+  $$OnlineSourceStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get sourceKey => $composableBuilder(
+    column: $table.sourceKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemKey => $composableBuilder(
+    column: $table.itemKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expiresAtMs => $composableBuilder(
+    column: $table.expiresAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OnlineSourcesTableFilterComposer get sourceId {
+    final $$OnlineSourcesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.onlineSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourcesTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineSourceStatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineSourceStatesTable> {
+  $$OnlineSourceStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get sourceKey => $composableBuilder(
+    column: $table.sourceKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemKey => $composableBuilder(
+    column: $table.itemKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expiresAtMs => $composableBuilder(
+    column: $table.expiresAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OnlineSourcesTableOrderingComposer get sourceId {
+    final $$OnlineSourcesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.onlineSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourcesTableOrderingComposer(
+            $db: $db,
+            $table: $db.onlineSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineSourceStatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineSourceStatesTable> {
+  $$OnlineSourceStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get sourceKey =>
+      $composableBuilder(column: $table.sourceKey, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get itemKey =>
+      $composableBuilder(column: $table.itemKey, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<int> get expiresAtMs => $composableBuilder(
+    column: $table.expiresAtMs,
+    builder: (column) => column,
+  );
+
+  $$OnlineSourcesTableAnnotationComposer get sourceId {
+    final $$OnlineSourcesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.onlineSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineSourcesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineSourceStatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineSourceStatesTable,
+          OnlineSourceStateEntry,
+          $$OnlineSourceStatesTableFilterComposer,
+          $$OnlineSourceStatesTableOrderingComposer,
+          $$OnlineSourceStatesTableAnnotationComposer,
+          $$OnlineSourceStatesTableCreateCompanionBuilder,
+          $$OnlineSourceStatesTableUpdateCompanionBuilder,
+          (OnlineSourceStateEntry, $$OnlineSourceStatesTableReferences),
+          OnlineSourceStateEntry,
+          PrefetchHooks Function({bool sourceId})
+        > {
+  $$OnlineSourceStatesTableTableManager(
+    _$AppDatabase db,
+    $OnlineSourceStatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineSourceStatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineSourceStatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OnlineSourceStatesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> sourceKey = const Value.absent(),
+                Value<int> sourceId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> itemKey = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int?> expiresAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineSourceStatesCompanion(
+                sourceKey: sourceKey,
+                sourceId: sourceId,
+                kind: kind,
+                itemKey: itemKey,
+                value: value,
+                expiresAtMs: expiresAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String sourceKey,
+                required int sourceId,
+                required String kind,
+                required String itemKey,
+                required String value,
+                Value<int?> expiresAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineSourceStatesCompanion.insert(
+                sourceKey: sourceKey,
+                sourceId: sourceId,
+                kind: kind,
+                itemKey: itemKey,
+                value: value,
+                expiresAtMs: expiresAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OnlineSourceStatesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sourceId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sourceId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.sourceId,
+                                referencedTable:
+                                    $$OnlineSourceStatesTableReferences
+                                        ._sourceIdTable(db),
+                                referencedColumn:
+                                    $$OnlineSourceStatesTableReferences
+                                        ._sourceIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OnlineSourceStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineSourceStatesTable,
+      OnlineSourceStateEntry,
+      $$OnlineSourceStatesTableFilterComposer,
+      $$OnlineSourceStatesTableOrderingComposer,
+      $$OnlineSourceStatesTableAnnotationComposer,
+      $$OnlineSourceStatesTableCreateCompanionBuilder,
+      $$OnlineSourceStatesTableUpdateCompanionBuilder,
+      (OnlineSourceStateEntry, $$OnlineSourceStatesTableReferences),
+      OnlineSourceStateEntry,
+      PrefetchHooks Function({bool sourceId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12531,4 +14691,10 @@ class $AppDatabaseManager {
       $$OnlineCatalogsTableTableManager(_db, _db.onlineCatalogs);
   $$OnlineCachedChaptersTableTableManager get onlineCachedChapters =>
       $$OnlineCachedChaptersTableTableManager(_db, _db.onlineCachedChapters);
+  $$OnlineCachedImagesTableTableManager get onlineCachedImages =>
+      $$OnlineCachedImagesTableTableManager(_db, _db.onlineCachedImages);
+  $$OnlineSourceSettingsTableTableManager get onlineSourceSettings =>
+      $$OnlineSourceSettingsTableTableManager(_db, _db.onlineSourceSettings);
+  $$OnlineSourceStatesTableTableManager get onlineSourceStates =>
+      $$OnlineSourceStatesTableTableManager(_db, _db.onlineSourceStates);
 }

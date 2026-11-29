@@ -33,18 +33,23 @@ class SourcePreview {
   final List<String> issues;
 }
 
+class SourceWebPageException extends FormatException {
+  const SourceWebPageException()
+    : super('The URL returned a web page instead of a source definition');
+}
+
 class SourceImporter {
   SourceImporter(this.transport);
   final SourceTransport transport;
   static const maxFileSize = 6 * 1024 * 1024;
 
   Future<SourcePreview> preview(String input, SearchCancellation cancel) async {
-    var text = input.trimLeft().replaceFirst('\uFEFF', '');
+    var text = input.trim();
     Uri? origin;
     SourceEngineKind? expected;
     if (RegExp(r'^[a-z][\w+.-]*://', caseSensitive: false).hasMatch(text)) {
-      final link = Uri.parse(text.trim());
-      var url = link.toString();
+      final link = Uri.parse(text);
+      var url = text;
       expected = switch ((link.scheme, link.host, link.path)) {
         ('yuedu', 'booksource', '/importonline') => SourceEngineKind.legado,
         ('qread', 'import', '/auto') => SourceEngineKind.qingyue,
@@ -54,8 +59,12 @@ class SourceImporter {
           (link.scheme, link.host, link.path) ==
               ('inkbox', 'sources', '/import')) {
         final targets = link.queryParametersAll['src'];
-        if (targets == null || targets.length != 1) {
-          throw const FormatException('Import link must have one src value');
+        if (targets == null ||
+            targets.length != 1 ||
+            targets.single.trim().isEmpty) {
+          throw const SourceAddressException(
+            'Import link must have one src value',
+          );
         }
         url = targets.single;
       }
@@ -140,7 +149,10 @@ class SourceImporter {
       discoverable:
           text &&
           sourceString(record['exploreUrl']).trim().isNotEmpty &&
-          sourceMap(record['ruleExplore']).isNotEmpty,
+          (sourceMap(record['ruleExplore']).isNotEmpty ||
+              sourceString(sourceMap(record['ruleSearch'])['bookList'])
+                  .trim()
+                  .isNotEmpty),
     );
   }
 
@@ -174,6 +186,7 @@ class SourceImporter {
     if (!has('search') &&
         !has('getfinds') &&
         !(has('chapter') && has('content'))) {
+      if (origin != null) throw const SourceWebPageException();
       throw const FormatException('HTML has no Qingyue entry points');
     }
     final declared = sourceString(record['bookSourceUrl']).trim();

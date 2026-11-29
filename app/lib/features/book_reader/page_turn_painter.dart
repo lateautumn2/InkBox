@@ -2,9 +2,11 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show PaintingContextCallback;
 import 'package:material_ui/material_ui.dart';
 
 import 'book_reader_settings.dart';
+import 'bound_book_paper.dart' show BoundBookSpread;
 
 /// Programmatic controller allowing tap-zones and volume keys to trigger the exact
 /// same fluid Simulation / Cover / Slide animations as manual finger drags.
@@ -49,11 +51,12 @@ class PageTurnStage extends StatefulWidget {
     this.onInterceptTap,
     this.selectionActive = false,
     this.isDualSpread = false,
+    this.boundSpread = false,
     this.enableEdgeVerticalDrag = false,
     this.edgeZoneWidth = 56.0,
     this.onEdgeVerticalDragUpdate,
     this.onEdgeVerticalDragEnd,
-    this.onSwipeUpAction,
+    this.onBookmarkSwipe,
   });
 
   final PageTurnMode mode;
@@ -71,12 +74,13 @@ class PageTurnStage extends StatefulWidget {
   final bool Function(Offset globalPosition)? onInterceptTap;
   final bool selectionActive;
   final bool isDualSpread;
+  final bool boundSpread;
   final bool enableEdgeVerticalDrag;
   final double edgeZoneWidth;
   final void Function(double deltaY, double viewportHeight)?
       onEdgeVerticalDragUpdate;
   final VoidCallback? onEdgeVerticalDragEnd;
-  final VoidCallback? onSwipeUpAction;
+  final VoidCallback? onBookmarkSwipe;
 
   bool get effectiveCanTurnNext => canTurnNext ?? (nextPage != null);
   bool get effectiveCanTurnPrev => canTurnPrev ?? (previousPage != null);
@@ -85,11 +89,17 @@ class PageTurnStage extends StatefulWidget {
   State<PageTurnStage> createState() => _PageTurnStageState();
 }
 
-enum _DragMode { undecided, horizontal, edgeBrightness, bodySwipeUp }
+enum _DragMode { undecided, horizontal, edgeBrightness, bookmark }
+
+bool isReaderBookmarkSwipe(Offset displacement) {
+  final height = displacement.dy.abs();
+  return height >= 56 && displacement.dx.abs() <= height * 0.65;
+}
 
 class _PageTurnStageState extends State<PageTurnStage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _anim;
+  final _leafSnapshots = SnapshotController(allowSnapshotting: true);
   double _dragProgress = 0.0; // -1.0 (turn next) .. +1.0 (turn prev)
   double _touchY = 0.62;
   double _dragStartY = 0.78;
@@ -103,6 +113,17 @@ class _PageTurnStageState extends State<PageTurnStage>
   _DragMode _dragMode = _DragMode.undecided;
   Offset _panOrigin = Offset.zero;
   Offset _panDelta = Offset.zero;
+  final Set<int> _pointers = {};
+  bool _multiTouch = false;
+
+  void _trackPointerDown(PointerDownEvent event) {
+    if (_pointers.isEmpty) _multiTouch = false;
+    _pointers.add(event.pointer);
+    if (_pointers.length == 2) {
+      _multiTouch = true;
+      _handlePanCancel();
+    }
+  }
 
   @override
   void initState() {
@@ -132,6 +153,7 @@ class _PageTurnStageState extends State<PageTurnStage>
   void dispose() {
     widget.controller?._detach(this);
     _anim.dispose();
+    _leafSnapshots.dispose();
     super.dispose();
   }
 
@@ -231,14 +253,14 @@ class _PageTurnStageState extends State<PageTurnStage>
   }
 
   void _handlePanUpdate(DragUpdateDetails details, Size size) {
-    if (_isCommitting || size.isEmpty) return;
+    if (_multiTouch || _isCommitting || size.isEmpty) return;
     final delta = details.localPosition - _panOrigin;
     var frameDelta = delta - _panDelta;
     _panDelta = delta;
 
     if (_dragMode == _DragMode.undecided) {
       final insets = MediaQuery.systemGestureInsetsOf(context);
-      final inReadingArea = _panOrigin.dy > insets.top + 24 &&
+      final inReadingArea = _panOrigin.dy > insets.top &&
           _panOrigin.dy < size.height - insets.bottom - 48;
       final onBrightnessEdge = _panOrigin.dx >= insets.left &&
           _panOrigin.dx < insets.left + widget.edgeZoneWidth;
@@ -260,10 +282,9 @@ class _PageTurnStageState extends State<PageTurnStage>
       } else if (inReadingArea && onBrightnessEdge && widget.enableEdgeVerticalDrag) {
         _dragMode = _DragMode.edgeBrightness;
       } else if (inReadingArea &&
-          !onBrightnessEdge &&
-          !simulationCorner &&
-          widget.onSwipeUpAction != null) {
-        _dragMode = _DragMode.bodySwipeUp;
+          (!simulationCorner || delta.dy > 0) &&
+          widget.onBookmarkSwipe != null) {
+        _dragMode = _DragMode.bookmark;
       }
       frameDelta = delta;
     }
@@ -273,21 +294,22 @@ class _PageTurnStageState extends State<PageTurnStage>
         _handleDragUpdate(details, size, frameDelta.dx);
       case _DragMode.edgeBrightness:
         widget.onEdgeVerticalDragUpdate?.call(frameDelta.dy, size.height);
-      case _DragMode.bodySwipeUp:
+      case _DragMode.bookmark:
       case _DragMode.undecided:
         break;
     }
   }
 
   void _handlePanEnd(DragEndDetails details) {
+    if (_multiTouch) return;
     switch (_dragMode) {
       case _DragMode.horizontal:
         _handleDragEnd(details);
       case _DragMode.edgeBrightness:
         widget.onEdgeVerticalDragEnd?.call();
-      case _DragMode.bodySwipeUp:
-        if (_panDelta.dy <= -56.0 && _panDelta.dx.abs() <= -_panDelta.dy * 0.65) {
-          widget.onSwipeUpAction?.call();
+      case _DragMode.bookmark:
+        if (isReaderBookmarkSwipe(_panDelta)) {
+          widget.onBookmarkSwipe?.call();
         }
       case _DragMode.undecided:
         break;
@@ -352,7 +374,7 @@ class _PageTurnStageState extends State<PageTurnStage>
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapUp: (d) {
-            if (_isDragging || _isCommitting || size.width <= 0 || size.height <= 0) {
+            if (_multiTouch || _isDragging || _isCommitting || size.width <= 0 || size.height <= 0) {
               return;
             }
             if (widget.onInterceptTap?.call(d.globalPosition) == true) {
@@ -370,10 +392,19 @@ class _PageTurnStageState extends State<PageTurnStage>
               : (details) => _handlePanUpdate(details, size),
           onPanEnd: widget.selectionActive ? null : _handlePanEnd,
           onPanCancel: widget.selectionActive ? null : _handlePanCancel,
-          child: ClipRect(
-            child: Stack(
-              fit: StackFit.expand,
-              children: _buildLayers(size, turningNext, turningPrev, absP),
+          child: Listener(
+            onPointerDown: _trackPointerDown,
+            onPointerUp: (event) => _pointers.remove(event.pointer),
+            onPointerCancel: (event) {
+              _pointers.remove(event.pointer);
+              _handlePanCancel();
+            },
+            behavior: HitTestBehavior.opaque,
+            child: ClipRect(
+              child: Stack(
+                fit: StackFit.expand,
+                children: _buildLayers(size, turningNext, turningPrev, absP),
+              ),
             ),
           ),
         );
@@ -389,6 +420,33 @@ class _PageTurnStageState extends State<PageTurnStage>
   ) {
     if (absP < 0.001) {
       return [widget.currentPage];
+    }
+
+    if (widget.boundSpread && widget.mode == PageTurnMode.simulation) {
+      final adjacent = turningNext ? widget.nextPage : widget.previousPage;
+      final allowed = turningNext
+          ? widget.effectiveCanTurnNext
+          : widget.effectiveCanTurnPrev;
+      if (!allowed || adjacent == null) return [widget.currentPage];
+      final viewport = MediaQuery.paddingOf(context)
+          .deflateRect(Offset.zero & size);
+      final paper = BoundBookSpread.insetsFor(viewport.size)
+          .deflateRect(viewport);
+      final leaf = _CurlingLeaf(paper, absP, turningNext, _touchY);
+      Widget layer(Widget child, {required bool target}) => SnapshotWidget(
+        key: ValueKey(
+          target
+              ? (turningNext ? 'next-spread' : 'prev-spread')
+              : 'current-spread',
+        ),
+        controller: _leafSnapshots,
+        autoresize: true,
+        painter: _BoundLeafPainter(leaf, target: target),
+        child: child,
+      );
+      final current = layer(widget.currentPage, target: false);
+      final target = layer(adjacent, target: true);
+      return [current, target];
     }
 
     switch (widget.mode) {
@@ -541,6 +599,9 @@ class _PageTurnStageState extends State<PageTurnStage>
           underPage,
           ClipPath(
             clipper: _PageCurlClipper(geom: geom),
+            // Composite the paper, glyphs and annotations before clipping the
+            // fold. Otherwise each antialiased edge blends with the next page.
+            clipBehavior: Clip.antiAliasWithSaveLayer,
             child: topPage,
           ),
           IgnorePointer(
@@ -559,6 +620,205 @@ class _PageTurnStageState extends State<PageTurnStage>
 }
 
 enum _CurlCorner { topRight, middleEdge, bottomRight }
+
+/// The binding is fixed. Each horizontal strip follows a circular arc whose
+/// tangent rotates from the binding to the free edge. The outer portion can
+/// already show its reverse while the inner portion still faces the reader.
+class _CurlingLeaf {
+  _CurlingLeaf(this.paper, this.progress, this.forward, this.grip) {
+    final width = paper.width / 2;
+    final sign = forward ? 1.0 : -1.0;
+    final angle = math.pi * progress;
+    final lift = math.sin(angle);
+
+    // Let the stiff leaf rotate around its spine. A shallow cylindrical
+    // bend leaves a narrow band visible as it passes through vertical.
+    final bend = .16 * lift;
+    final sweep = 2 * bend;
+    for (var row = 0; row <= _LeafFace.rows; row++) {
+      final v = row / _LeafFace.rows;
+      final phase = angle + .065 * lift * (v - .5) * (grip - .5);
+      final root = phase - bend;
+      final horizon = sweep < 1e-6
+          ? (progress < .5 ? 1.0 : 0.0)
+          : ((math.pi / 2 - root) / sweep).clamp(0.0, 1.0);
+      final y = paper.top + paper.height * v;
+
+      void addRow(_LeafFace face, double start, double end, bool reverse) {
+        for (var col = 0; col <= _LeafFace.columns; col++) {
+          final u = start + (end - start) * col / _LeafFace.columns;
+          final tangent = root + sweep * u;
+          final halfArc = bend * u;
+          final chord =
+              width *
+              u *
+              (halfArc.abs() < 1e-5 ? 1 : math.sin(halfArc) / halfArc);
+          final x = chord * math.cos(root + halfArc);
+          final z = chord * math.sin(root + halfArc);
+          face.positions.add(
+            Offset(
+              paper.center.dx + sign * x,
+              y + z * (.026 * (v - .5) - .008),
+            ),
+          );
+          face.paperCoordinates.add(
+            Offset(paper.center.dx + (reverse ? -sign : sign) * width * u, y),
+          );
+          final shade = (255 * (1 - .14 * math.sin(tangent) * lift)).round();
+          face.colors.add(Color.fromARGB(255, shade, shade, shade));
+        }
+        if (end - start > .0001) face.visible = true;
+      }
+
+      addRow(front, 0, horizon, false);
+      addRow(back, horizon, 1, true);
+    }
+  }
+
+  final Rect paper;
+  final double progress;
+  final bool forward;
+  final double grip;
+  final front = _LeafFace();
+  final back = _LeafFace();
+
+  Rect get outgoing => Rect.fromLTRB(
+    forward ? paper.center.dx : paper.left,
+    paper.top,
+    forward ? paper.right : paper.center.dx,
+    paper.bottom,
+  );
+}
+
+class _LeafFace {
+  static const columns = 24;
+  static const rows = 12;
+  static const _stride = columns + 1;
+  final positions = <Offset>[];
+  final paperCoordinates = <Offset>[];
+  final colors = <Color>[];
+  bool visible = false;
+
+  static final _indices = [
+    for (var row = 0; row < rows; row++)
+      for (var col = 0; col < columns; col++) ...[
+        row * _stride + col,
+        row * _stride + col + 1,
+        (row + 1) * _stride + col,
+        (row + 1) * _stride + col,
+        row * _stride + col + 1,
+        (row + 1) * _stride + col + 1,
+      ],
+  ];
+
+  late final Path outline = Path()
+    ..addPolygon([
+      ...positions.take(_stride),
+      for (var row = 1; row <= rows; row++) positions[row * _stride + columns],
+      for (var col = columns - 1; col >= 0; col--)
+        positions[rows * _stride + col],
+      for (var row = rows - 1; row > 0; row--) positions[row * _stride],
+    ], true);
+
+  void paint(Canvas canvas, ui.Image image, double pixelRatio) {
+    if (!visible) return;
+    final mesh = ui.Vertices(
+      ui.VertexMode.triangles,
+      positions,
+      textureCoordinates: [for (final p in paperCoordinates) p * pixelRatio],
+      colors: colors,
+      indices: _indices,
+    );
+    final texture = ui.ImageShader(
+      image,
+      TileMode.clamp,
+      TileMode.clamp,
+      Matrix4.identity().storage,
+      filterQuality: FilterQuality.medium,
+    );
+    canvas.drawVertices(mesh, BlendMode.modulate, Paint()..shader = texture);
+    mesh.dispose();
+    texture.dispose();
+  }
+}
+
+class _BoundLeafPainter extends SnapshotPainter {
+  _BoundLeafPainter(this.leaf, {required this.target});
+
+  final _CurlingLeaf leaf;
+  final bool target;
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset,
+    Size size,
+    PaintingContextCallback painter,
+  ) => painter(context, offset);
+
+  @override
+  void paintSnapshot(
+    PaintingContext context,
+    Offset offset,
+    Size size,
+    ui.Image image,
+    Size sourceSize,
+    double pixelRatio,
+  ) {
+    final canvas = context.canvas;
+    canvas.save();
+    canvas.translate(offset.dx, offset.dy);
+    canvas.save();
+    canvas.clipRect(
+      leaf.outgoing,
+      clipOp: target ? ui.ClipOp.intersect : ui.ClipOp.difference,
+    );
+    // The destination spread is painted second. Expose its stationary paper
+    // only where the curved front of the outgoing leaf has lifted away.
+    if (target && leaf.front.visible) {
+      canvas.clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(leaf.outgoing)
+          ..addPath(leaf.front.outline, Offset.zero),
+      );
+    }
+    canvas.drawImageRect(
+      image,
+      Offset.zero & sourceSize,
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    canvas.clipRect(leaf.paper);
+    final lift = math.sin(math.pi * leaf.progress);
+    final shadow = Paint()
+      ..color = Colors.black.withValues(alpha: .13 * lift)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * lift + .25);
+    for (final face in [leaf.front, leaf.back]) {
+      if (face.visible) {
+        canvas.drawPath(
+          face.outline.shift(
+            Offset((leaf.forward ? 1 : -1) * 7 * lift, 2 * lift),
+          ),
+          shadow,
+        );
+      }
+    }
+    canvas.restore();
+
+    canvas.clipRect(Offset.zero & size);
+    (target ? leaf.back : leaf.front).paint(canvas, image, pixelRatio);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BoundLeafPainter old) =>
+      old.leaf.progress != leaf.progress ||
+      old.leaf.forward != leaf.forward ||
+      old.leaf.grip != leaf.grip ||
+      old.leaf.paper != leaf.paper ||
+      old.target != target;
+}
 
 class _CurlGeometry {
   const _CurlGeometry({

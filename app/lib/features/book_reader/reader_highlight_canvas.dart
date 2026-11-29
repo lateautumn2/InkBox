@@ -7,11 +7,18 @@ import '../../data/db/app_database.dart';
 import 'book_paginator.dart';
 
 const List<String> kReaderHighlightColors = [
-  '#EED29A', // 暖琥珀
-  '#F2A6A6', // 淡朱砂
-  '#A8D5BA', // 竹青绿
-  '#A2C8EC', // 晴空蓝
-  '#C9B6E4', // 暮山紫
+  '#FFEB00',
+  '#00D884',
+  '#2196EC',
+  '#FF407F',
+  '#FF9D00',
+  '#9C27AD',
+  '#00B8C9',
+  '#CDDB36',
+  '#FFC107',
+  '#4056B4',
+  '#EC1464',
+  '#4DB6AC',
 ];
 
 Color parseHexColor(String hex, {Color fallback = const Color(0xFFEED29A)}) {
@@ -73,6 +80,7 @@ class ReaderHighlightCanvas extends StatefulWidget {
     this.paragraphSpacing = 12.0,
     this.interactive = true,
     this.onSelectionChanged,
+    this.onSelectionPosition,
     this.onHighlightTapped,
     this.onDismissSelection,
   });
@@ -89,7 +97,8 @@ class ReaderHighlightCanvas extends StatefulWidget {
   final double paragraphSpacing;
   final bool interactive;
   final void Function(int globalStart, int globalEnd, String selectedText)?
-      onSelectionChanged;
+  onSelectionChanged;
+  final ValueChanged<Offset>? onSelectionPosition;
   final ValueChanged<Annotation>? onHighlightTapped;
   final VoidCallback? onDismissSelection;
 
@@ -351,20 +360,23 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
   }
 
   TextPainter _layoutPainter(double maxWidth) {
-    return TextPainter(
-      text: BookPaginator.buildStyledSpan(
-        widget.text,
-        widget.style,
-        paragraphSpacing: widget.paragraphSpacing,
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: maxWidth <= 0 ? 1.0 : maxWidth);
+    return BookPaginator.layoutText(
+      widget.text,
+      widget.style,
+      maxWidth: maxWidth <= 0 ? 1.0 : maxWidth,
+      paragraphSpacing: widget.paragraphSpacing,
+      locale: Localizations.maybeLocaleOf(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
   }
 
   int _offsetForLocalPos(Offset localPos) {
     if (widget.text.isEmpty) return 0;
     final tp = _layoutPainter(_lastMaxWidth);
-    return tp.getPositionForOffset(localPos).offset.clamp(0, widget.text.length);
+    return tp
+        .getPositionForOffset(localPos)
+        .offset
+        .clamp(0, widget.text.length);
   }
 
   /// Checks whether [globalPos] taps inside an existing highlighted span on this canvas.
@@ -414,7 +426,8 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
     }
     while (e > s + 1 &&
         ReaderHighlightCanvas._isWhitespaceOrBreak(
-            widget.text.codeUnitAt(e - 1))) {
+          widget.text.codeUnitAt(e - 1),
+        )) {
       e--;
     }
     // Avoid splitting UTF-16 surrogate pairs
@@ -438,6 +451,7 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
     if (widget.text.isEmpty) return;
     final idx = _offsetForLocalPos(d.localPosition);
     _longPressAnchorLocal = idx;
+    widget.onSelectionPosition?.call(d.globalPosition);
     final clause = ReaderHighlightCanvas.selectClauseAround(widget.text, idx);
     _emitLocalSelection(clause.localStart, clause.localEnd);
   }
@@ -446,6 +460,7 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
     if (widget.text.isEmpty) return;
     final cur = _offsetForLocalPos(d.localPosition);
     if ((cur - _longPressAnchorLocal).abs() >= 2) {
+      widget.onSelectionPosition?.call(d.globalPosition);
       _emitLocalSelection(_longPressAnchorLocal, cur);
     }
   }
@@ -479,6 +494,7 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
     if (_localSelection == null) return;
     final cur = _offsetForLocalPos(d.localPosition);
     if (cur != _handleDragFixedLocal) {
+      widget.onSelectionPosition?.call(d.globalPosition);
       _emitLocalSelection(_handleDragFixedLocal, cur);
     }
   }
@@ -538,8 +554,7 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
 
       final inSelection =
           sel != null && segStart >= sel.start && segEnd <= sel.end;
-      final inTts =
-          tts != null && segStart >= tts.start && segEnd <= tts.end;
+      final inTts = tts != null && segStart >= tts.start && segEnd <= tts.end;
       ResolvedHighlightSpan? activeHl;
       for (final h in highlights) {
         if (segStart >= h.localStart && segEnd <= h.localEnd) {
@@ -584,18 +599,20 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
           0.22,
         )!;
         final hasNote = activeHl.annotation.noteText.trim().isNotEmpty;
+        final washOpacity = widget.isDarkPaper ? .20 : .27;
         children.add(
           TextSpan(
             text: segText,
             style: TextStyle(
               backgroundColor: hlColor.withValues(
-                alpha: widget.isDarkPaper ? 0.28 : 0.38,
+                alpha: hasNote ? washOpacity + .08 : washOpacity,
               ),
               decoration: TextDecoration.underline,
               decorationColor: lineColor,
-              decorationThickness: 2.2,
-              decorationStyle:
-                  hasNote ? TextDecorationStyle.wavy : TextDecorationStyle.solid,
+              decorationThickness: hasNote ? 1.5 : 1.2,
+              decorationStyle: hasNote
+                  ? TextDecorationStyle.wavy
+                  : TextDecorationStyle.solid,
             ),
           ),
         );
@@ -617,6 +634,8 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
     final sel = _localSelection;
     final tts = _localTts;
     final span = _buildRichSpan(highlights, sel, tts);
+    final scaler = MediaQuery.textScalerOf(context);
+    final locale = Localizations.maybeLocaleOf(context);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -631,10 +650,17 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
                     selection: sel,
                     accentColor: widget.accentColor,
                     paragraphSpacing: widget.paragraphSpacing,
+                    scaler: scaler,
+                    locale: locale,
                   )
                 : null,
             child: Text.rich(
               span,
+              style: widget.style.copyWith(inherit: false),
+              textScaler: scaler,
+              locale: locale,
+              textDirection: TextDirection.ltr,
+              textHeightBehavior: const TextHeightBehavior(),
             ),
           ),
         );
@@ -648,7 +674,9 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
           onLongPressMoveUpdate: _onLongPressMoveUpdate,
           onPanStart: sel != null ? _onPanStart : null,
           onPanUpdate: sel != null ? _onPanUpdate : null,
-          onTapUp: sel != null ? (_) => widget.onDismissSelection?.call() : null,
+          onTapUp: sel != null
+              ? (_) => widget.onDismissSelection?.call()
+              : null,
           child: content,
         );
       },
@@ -662,6 +690,8 @@ class _SelectionHandlesPainter extends CustomPainter {
     required this.style,
     required this.selection,
     required this.accentColor,
+    required this.scaler,
+    required this.locale,
     this.paragraphSpacing = 12.0,
   });
 
@@ -669,23 +699,26 @@ class _SelectionHandlesPainter extends CustomPainter {
   final TextStyle style;
   final ({int start, int end}) selection;
   final Color accentColor;
+  final TextScaler scaler;
+  final Locale? locale;
   final double paragraphSpacing;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (text.isEmpty || size.width <= 0) return;
-    final tp = TextPainter(
-      text: BookPaginator.buildStyledSpan(
-        text,
-        style,
-        paragraphSpacing: paragraphSpacing,
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: size.width);
+    final tp = BookPaginator.layoutText(
+      text,
+      style,
+      maxWidth: size.width,
+      paragraphSpacing: paragraphSpacing,
+      textScaler: scaler,
+      locale: locale,
+    );
 
     final boxes = tp.getBoxesForSelection(
       TextSelection(baseOffset: selection.start, extentOffset: selection.end),
     );
+    tp.dispose();
     if (boxes.isEmpty) return;
 
     final first = boxes.first;
@@ -701,11 +734,7 @@ class _SelectionHandlesPainter extends CustomPainter {
 
     // Start handle (left edge of first box, knob clamped inside canvas bounds)
     final sx = first.left.clamp(1.5, size.width - 1.5);
-    canvas.drawLine(
-      Offset(sx, first.top),
-      Offset(sx, first.bottom),
-      stemPaint,
-    );
+    canvas.drawLine(Offset(sx, first.top), Offset(sx, first.bottom), stemPaint);
     canvas.drawCircle(
       Offset(sx.clamp(5.0, maxX), (first.top - 4).clamp(5.0, maxY)),
       4.8,
@@ -714,11 +743,7 @@ class _SelectionHandlesPainter extends CustomPainter {
 
     // End handle (right edge of last box, knob clamped inside canvas bounds)
     final ex = last.right.clamp(1.5, size.width - 1.5);
-    canvas.drawLine(
-      Offset(ex, last.top),
-      Offset(ex, last.bottom),
-      stemPaint,
-    );
+    canvas.drawLine(Offset(ex, last.top), Offset(ex, last.bottom), stemPaint);
     canvas.drawCircle(
       Offset(ex.clamp(5.0, maxX), (last.bottom + 4).clamp(5.0, maxY)),
       4.8,
@@ -731,6 +756,8 @@ class _SelectionHandlesPainter extends CustomPainter {
       old.selection != selection ||
       old.text != text ||
       old.style != style ||
+      old.scaler != scaler ||
+      old.locale != locale ||
       old.paragraphSpacing != paragraphSpacing ||
       old.accentColor != accentColor;
 }

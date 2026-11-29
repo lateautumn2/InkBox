@@ -106,11 +106,28 @@ class BookPaginator {
     return TextSpan(style: style, children: children);
   }
 
+  static TextPainter layoutText(
+    String text,
+    TextStyle style, {
+    required double maxWidth,
+    required double paragraphSpacing,
+    required TextScaler textScaler,
+    required Locale? locale,
+  }) => TextPainter(
+    text: buildStyledSpan(text, style, paragraphSpacing: paragraphSpacing),
+    textDirection: TextDirection.ltr,
+    locale: locale,
+    textScaler: textScaler,
+    textHeightBehavior: const TextHeightBehavior(),
+  )..layout(maxWidth: maxWidth);
+
   static List<BookPageSlice> paginate({
     required String text,
     required double maxWidth,
     required double maxHeight,
     required TextStyle style,
+    TextScaler textScaler = TextScaler.noScaling,
+    Locale? locale,
     bool indentParagraphs = true,
     double paragraphSpacing = 12.0,
   }) {
@@ -127,6 +144,15 @@ class BookPaginator {
       ];
     }
 
+    TextPainter measure(String part) => layoutText(
+      part,
+      style,
+      maxWidth: maxWidth,
+      paragraphSpacing: paragraphSpacing,
+      textScaler: textScaler,
+      locale: locale,
+    );
+
     final pages = <BookPageSlice>[];
     var offset = 0;
     final total = normalized.length;
@@ -136,9 +162,10 @@ class BookPaginator {
     // so TextPainter lays out O(1) text per page instead of O(N) remaining chapter text.
     final estCharsPerLine = (maxWidth / (fontSize * 0.48)).ceil();
     final estLinesPerPage = (maxHeight / (fontSize * lineHeight)).ceil() + 2;
-    final baseWindow = (estCharsPerLine * estLinesPerPage * 2.5)
-        .ceil()
-        .clamp(1200, 6000);
+    final baseWindow = (estCharsPerLine * estLinesPerPage * 2.5).ceil().clamp(
+      1200,
+      6000,
+    );
 
     while (offset < total) {
       var windowSize = baseWindow;
@@ -153,22 +180,17 @@ class BookPaginator {
           windowEnd--;
         }
         remaining = normalized.substring(offset, windowEnd);
-        tp = TextPainter(
-          text: buildStyledSpan(
-            remaining,
-            style,
-            paragraphSpacing: paragraphSpacing,
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: maxWidth);
+        tp = measure(remaining);
 
         if (tp.height > maxHeight || windowEnd >= total) {
           break;
         }
+        tp.dispose();
         windowSize *= 2;
       }
 
       if (tp.height <= maxHeight) {
+        tp.dispose();
         pages.add(
           BookPageSlice(
             pageIndex: pages.length,
@@ -180,42 +202,29 @@ class BookPaginator {
         break;
       }
 
-      // Compute exact character offset at bottom-right of viewport.
-      final endPos = tp.getPositionForOffset(Offset(maxWidth, maxHeight));
-      var take = endPos.offset;
-      if (take <= 0) {
-        take = 1;
-      } else {
-        // Verify line fits strictly inside maxHeight so bottom line never clips.
-        final probe = TextPainter(
-          text: buildStyledSpan(
-            remaining.substring(0, take),
-            style,
-            paragraphSpacing: paragraphSpacing,
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: maxWidth);
-        if (probe.height > maxHeight && take > 1) {
-          final lines = tp.computeLineMetrics();
-          double accH = 0;
-          int fittingLines = 0;
-          for (final l in lines) {
-            if (accH + l.height > maxHeight) break;
-            accH += l.height;
-            fittingLines++;
-          }
-          if (fittingLines > 0) {
-            final safePos = tp.getPositionForOffset(
-              Offset(maxWidth, (accH - 1).clamp(1, maxHeight)),
-            );
-            take = safePos.offset.clamp(1, remaining.length);
-          }
-        }
+      final lines = tp.computeLineMetrics();
+      final lineIndex = lines.lastIndexWhere(
+        (line) => line.baseline + line.descent <= maxHeight,
+      );
+      var take = 0;
+      // Use the logical end of a complete line (also works for bidi text).
+      // Re-layout the exact displayed prefix: removing its following text
+      // can alter the wrapping of punctuation or the last line's metrics.
+      for (var i = lineIndex < 0 ? 0 : lineIndex; i >= 0; i--) {
+        final line = lines[i];
+        final position = tp.getPositionForOffset(
+          Offset(line.left + line.width / 2, line.baseline - line.ascent / 2),
+        );
+        final end = tp.getLineBoundary(position).end;
+        if (end <= 0) continue;
+        final prefix = measure(remaining.substring(0, end).trimRight());
+        final fits = prefix.height <= maxHeight;
+        prefix.dispose();
+        take = end;
+        if (fits || i == 0) break;
       }
-      if (take < remaining.length &&
-          (remaining.codeUnitAt(take - 1) & 0xFC00) == 0xD800) {
-        take++;
-      }
+      tp.dispose();
+      if (take <= 0) take = remaining.characters.first.length;
 
       pages.add(
         BookPageSlice(
@@ -259,7 +268,7 @@ class BookPaginator {
 /// (with Legado-compatible TXT TOC rules and zero hardcoded demo prose).
 class BookContentLoader {
   BookContentLoader({this.rustCore, AppLocalizations? l10n})
-      : l10n = l10n ?? AppLocalizationsEn();
+    : l10n = l10n ?? AppLocalizationsEn();
 
   final RustCoreBridge? rustCore;
   final AppLocalizations l10n;
@@ -285,7 +294,9 @@ class BookContentLoader {
     final file = File(book.filePath);
     if (!file.existsSync()) {
       return LoadedTocResult(
-        chapters: [BookChapterRef(index: 0, title: l10n.readerLocalFileUnavailable)],
+        chapters: [
+          BookChapterRef(index: 0, title: l10n.readerLocalFileUnavailable),
+        ],
         fileMissing: true,
       );
     }
@@ -300,7 +311,8 @@ class BookContentLoader {
             final m = Map<String, dynamic>.from(e as Map);
             return BookChapterRef(
               index: (m['index'] as num).toInt(),
-              title: m['title'] as String? ??
+              title:
+                  m['title'] as String? ??
                   l10n.chapterLabelShort((m['index'] as num).toInt() + 1),
               href: m['href'] as String? ?? '',
             );
@@ -386,8 +398,10 @@ class BookContentLoader {
             }).toList(),
           );
         } else if (fmt == 'FB2' || fmt == 'MD') {
-          final meta =
-              rustCore!.parseStructuredBook(book.filePath, fmt.toLowerCase());
+          final meta = rustCore!.parseStructuredBook(
+            book.filePath,
+            fmt.toLowerCase(),
+          );
           final raw = meta['chapters'] as List<dynamic>? ?? const [];
           return LoadedTocResult(
             chapters: raw.map((e) {
@@ -438,8 +452,8 @@ class BookContentLoader {
     final density = (avg >= 250 && avg <= 25000)
         ? 100.0
         : (avg >= 60 && totalChars < 6000)
-            ? 80.0
-            : (avg < 60 ? 5.0 : 40.0);
+        ? 80.0
+        : (avg < 60 ? 5.0 : 40.0);
     final noisy = hits.where((m) {
       final t = (m.group(0) ?? '').trim();
       return t.length > 48 || (t.contains('。') && t.length > 16);
@@ -518,13 +532,16 @@ class BookContentLoader {
     }
     for (var i = 0; i < bestMatches.length; i++) {
       final start = bestMatches[i].start;
-      final end =
-          i + 1 < bestMatches.length ? bestMatches[i + 1].start : raw.length;
+      final end = i + 1 < bestMatches.length
+          ? bestMatches[i + 1].start
+          : raw.length;
       final title = (bestMatches[i].group(0) ?? '').trim();
       chapters.add(
         BookChapterRef(
           index: chapters.length,
-          title: title.isEmpty ? l10n.chapterLabelShort(chapters.length + 1) : title,
+          title: title.isEmpty
+              ? l10n.chapterLabelShort(chapters.length + 1)
+              : title,
           startByte: start,
           endByte: end,
         ),
@@ -564,7 +581,9 @@ class BookContentLoader {
           startByte: chapter.startByte,
           endByte: chapter.endByte,
           forcedEncoding: book.forcedEncoding,
-          replaceRules: settings.replaceRules.map((r) => r.toRustMap()).toList(),
+          replaceRules: settings.replaceRules
+              .map((r) => r.toRustMap())
+              .toList(),
           cnMode: settings.chineseConversion,
         );
         final blocks = (res['blocks'] as List<dynamic>? ?? const []);

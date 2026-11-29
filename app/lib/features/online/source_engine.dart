@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import '../../data/db/app_database.dart';
+
+const sourcePageReplayContext = #inkboxSourcePageReplay;
 
 enum SourceEngineKind {
   legado('Legado', '阅'),
@@ -17,6 +21,7 @@ enum SourceErrorKind {
   invalid,
   network,
   timeout,
+  verification,
   cancelled,
   locked,
 }
@@ -28,6 +33,22 @@ class SourceException implements Exception {
 
   @override
   String toString() => message;
+}
+
+class SourceVerificationRequired extends SourceException {
+  SourceVerificationRequired(
+    this.uri, {
+    this.method = 'GET',
+    Uri? requestUri,
+    this.headers = const <String, String>{},
+  }) : requestUri = requestUri ?? uri,
+       super(SourceErrorKind.verification, uri.host);
+
+  final Uri uri;
+  final Uri requestUri;
+  final String method;
+  final Map<String, String> headers;
+  final Object? pageReplay = Zone.current[sourcePageReplayContext];
 }
 
 class SearchCancellation {
@@ -169,6 +190,9 @@ class SourceDiscovery {
   final String title, url;
   final int type, width;
   final SourceMap raw;
+
+  bool get listsBooks =>
+      type == 0 && url.isNotEmpty && sourceString(raw['js']).trim().isEmpty;
 }
 
 abstract class SourceEngine {

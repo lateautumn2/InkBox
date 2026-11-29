@@ -14,6 +14,7 @@ import '../../data/db/app_database.dart';
 import '../../data/ffi/rust_core_bridge.dart';
 import '../../data/platform/library_storage.dart';
 import '../../data/providers/app_providers.dart';
+import 'file_import_actions.dart';
 import 'import_service.dart';
 
 class ImportHubPage extends ConsumerStatefulWidget {
@@ -26,8 +27,6 @@ class ImportHubPage extends ConsumerStatefulWidget {
 }
 
 class _ImportHubPageState extends ConsumerState<ImportHubPage> {
-  bool _autoClassify = true;
-  bool _overwriteExisting = false;
   bool _busy = false;
   bool _foldersExpanded = false;
   String _selectedFormat = 'all';
@@ -37,17 +36,26 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
   ImportBatchResult? _lastResult;
   String? _overwriteSource;
   final _historyAvailability = <String, Future<bool>>{};
-  late final LibraryStorage _storage = ref.read(libraryStorageProvider);
+  late final LibraryStorage _storage;
 
   static const _formats = ['all', 'EPUB', 'TXT', 'PDF', 'MOBI', 'comic'];
 
-  void _clearResult() {
-    for (final item
-        in _lastResult?.duplicateItems ?? const <ImportFileOutcome>[]) {
+  @override
+  void initState() {
+    super.initState();
+    _storage = ref.read(libraryStorageProvider);
+  }
+
+  void _releaseDuplicates(ImportBatchResult? result) {
+    for (final item in result?.duplicateItems ?? const <ImportFileOutcome>[]) {
       if (item.localPath != _overwriteSource) {
         unawaited(_storage.releaseTemp(item.localPath));
       }
     }
+  }
+
+  void _clearResult() {
+    _releaseDuplicates(_lastResult);
     _lastResult = null;
   }
 
@@ -83,16 +91,12 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
       final res = await ref
           .read(importServiceProvider)
           .pickAndImportDocuments(
-            autoClassify: _autoClassify,
-            overwriteExisting: _overwriteExisting,
+            autoClassify: ref.read(autoClassifyImportProvider),
+            overwriteExisting: ref.read(overwriteImportProvider),
             targetBookShelfId: ref.read(activeBookShelfIdProvider),
             targetMangaShelfId: ref.read(activeMangaShelfIdProvider),
           );
-      if (!mounted) return;
-      if (!res.isEmpty) {
-        _recordResult(res);
-        _showResultSnack(res);
-      }
+      _recordResult(res);
     } catch (e) {
       if (!mounted) return;
       _showError(localizeError(context.l10n, e));
@@ -152,8 +156,16 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _recordResult(ImportBatchResult result) {
+  void _recordResult(ImportBatchResult result, {bool clearSelected = false}) {
+    if (!mounted) {
+      _releaseDuplicates(result);
+      return;
+    }
+    if (result.isEmpty) return;
     setState(() {
+      if (clearSelected) {
+        _candidates = _candidates.where((c) => !c.selected).toList();
+      }
       _clearResult();
       _lastResult = result;
       if (result.booksImported > 0 && result.mangasImported == 0) {
@@ -162,6 +174,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
         _showComicHistory = true;
       }
     });
+    _showResultSnack(result);
   }
 
   Future<void> _importSelected() async {
@@ -172,15 +185,12 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
           .read(importServiceProvider)
           .importSelectedCandidates(
             _candidates,
-            autoClassify: _autoClassify,
-            overwriteExisting: _overwriteExisting,
+            autoClassify: ref.read(autoClassifyImportProvider),
+            overwriteExisting: ref.read(overwriteImportProvider),
             targetBookShelfId: ref.read(activeBookShelfIdProvider),
             targetMangaShelfId: ref.read(activeMangaShelfIdProvider),
           );
-      if (!mounted || res.isEmpty) return;
-      _candidates = _candidates.where((c) => !c.selected).toList();
-      _recordResult(res);
-      _showResultSnack(res);
+      _recordResult(res, clearSelected: true);
     } catch (error) {
       if (mounted) _showError(localizeError(context.l10n, error));
     } finally {
@@ -361,20 +371,11 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
 
   void _showResultSnack(ImportBatchResult res) {
     final l10n = context.l10n;
-    final buf = StringBuffer(
-      l10n.importResultSummary(res.booksImported, res.mangasImported),
-    );
-    if (res.skippedDuplicates > 0) {
-      buf.write(l10n.importResultSkipped(res.skippedDuplicates));
-    }
-    if (res.errors.isNotEmpty) {
-      buf.write(l10n.importResultFailed(res.errors.length));
-    }
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: Text(buf.toString()),
+          content: Text(importSummary(l10n, res)),
           duration: const Duration(seconds: 4),
           persist: false,
           action: (res.booksImported > 0 || res.mangasImported > 0)
@@ -660,12 +661,14 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
         children: [
           Expanded(
             child: FloatingCard(
+              frosted: tokens.inkMenu,
+              radius: 16,
               onTap: _pickLocalFiles,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Row(
                 children: [
                   InkIconWidget(
-                    InkIcon.file,
+                    InkIcon.importTray,
                     size: 20,
                     color: tokens.inkPrimary,
                   ),
@@ -689,14 +692,16 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
           const SizedBox(width: 10),
           Expanded(
             child: FloatingCard(
-              backgroundColor: tokens.accentSoft,
-              borderColor: Colors.transparent,
+              frosted: tokens.inkMenu,
+              radius: 16,
+              backgroundColor: tokens.inkMenu ? null : tokens.accentSoft,
+              borderColor: tokens.inkMenu ? null : Colors.transparent,
               onTap: () => _scanFolders(chooseFolder: true),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Row(
                 children: [
                   InkIconWidget(
-                    InkIcon.folder,
+                    InkIcon.bookshelf,
                     size: 20,
                     color: tokens.accentPrimary,
                   ),
@@ -751,8 +756,9 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
                   ),
                 ),
                 InkSwitch(
-                  value: _autoClassify,
-                  onChanged: (v) => setState(() => _autoClassify = v),
+                  value: ref.watch(autoClassifyImportProvider),
+                  onChanged: (v) =>
+                      ref.read(autoClassifyImportProvider.notifier).state = v,
                 ),
               ],
             ),
@@ -776,8 +782,9 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
                   ),
                 ),
                 InkSwitch(
-                  value: _overwriteExisting,
-                  onChanged: (v) => setState(() => _overwriteExisting = v),
+                  value: ref.watch(overwriteImportProvider),
+                  onChanged: (v) =>
+                      ref.read(overwriteImportProvider.notifier).state = v,
                 ),
               ],
             ),

@@ -10,6 +10,271 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get sourcePickerHint => 'Search names, groups or sites';
+
+  @override
+  String get sourceOrderImported => 'Import order';
+
+  @override
+  String get sourceOrderName => 'Source name';
+
+  @override
+  String get sourceOrderLatency => 'Fastest response';
+
+  @override
+  String get siteAddressUnsupported =>
+      'This page requires a public HTTPS address.';
+
+  @override
+  String get siteAlreadyOpen =>
+      'A source website is already open. Close it first.';
+
+  @override
+  String get siteBack => 'Back';
+
+  @override
+  String get siteForward => 'Forward';
+
+  @override
+  String get sourceBrowserUnsupported =>
+      'The built-in browser could not start. Check that Android System WebView is enabled and up to date.';
+
+  @override
+  String get shelfDetailSelect => 'Select multiple';
+
+  @override
+  String get shelfDetailCache => 'Cache book';
+
+  @override
+  String get shelfDetailLatest => 'Latest chapter';
+
+  @override
+  String get shelfDetailIntro => 'About the book';
+
+  @override
+  String get onlineCacheTitle => 'Cache management';
+
+  @override
+  String get onlineCacheSourceSettings => 'Source settings';
+
+  @override
+  String get onlineCacheTotal => 'Total cache';
+
+  @override
+  String get onlineCacheImages => 'Image cache';
+
+  @override
+  String get onlineCacheBooks => 'Book cache';
+
+  @override
+  String get onlineCacheCleanup => 'Clear cache';
+
+  @override
+  String onlineCacheCovers(int count) {
+    return '$count covers';
+  }
+
+  @override
+  String onlineCacheCatalogs(int count) {
+    return '$count catalogs';
+  }
+
+  @override
+  String get onlineCachePrefetch => 'Chapters to preload';
+
+  @override
+  String get onlineCacheSearchThreads => 'Concurrent searches';
+
+  @override
+  String get onlineCacheDownloadThreads => 'Concurrent downloads';
+
+  @override
+  String get onlineCacheDownload => 'Download available chapters';
+
+  @override
+  String get onlineCacheRemove => 'Clear downloaded chapters and catalog';
+
+  @override
+  String get onlineCacheClearPrompt => 'Clear this cache?';
+
+  @override
+  String get onlineCacheClearHint =>
+      'Downloaded content can be fetched again. Your reading position and notes are kept.';
+
+  @override
+  String onlineCacheCount(int count) {
+    return '$count cached chapters';
+  }
+
+  @override
+  String get onlineCacheBookList => 'Cached books';
+
+  @override
+  String onlineCacheRange(int min, int max) {
+    return 'Enter a whole number from $min to $max';
+  }
+
+  @override
+  String get onlineCacheFinished => 'All available chapters are cached.';
+
+  @override
+  String get onlineCacheStopped =>
+      'Download stopped. Saved chapters are available offline.';
+
+  @override
+  String get qyLoginFormTitle => 'Source login';
+
+  @override
+  String get qyLoginSubmit => 'Submit login';
+
+  @override
+  String qyLoginSendTo(String origin) {
+    return 'When you submit, this source can send the entered details to $origin.';
+  }
+
+  @override
+  String qyLoginButtonConfirm(String action, String origin) {
+    return 'Allow this source to use the entered details for “$action” at $origin?';
+  }
+
+  @override
+  String get qyLoginFailed =>
+      'The source could not complete this login action.';
+
+  @override
+  String get qyLoginUnconfirmed => 'The source did not confirm the sign-in.';
+
+  @override
+  String get qyLoginActionDone => 'Action completed';
+
+  @override
+  String get qyLoginOriginMissing =>
+      'This source has no declared HTTPS website for submitting a login form.';
+
+  @override
+  String get sourceOpenVerification => 'Verify on site';
+
+  @override
+  String get sourceWebsiteLogin => 'Source login';
+
+  @override
+  String get sourceForgetSession => 'Clear login';
+
+  @override
+  String get sourceLoginCleared => 'Website session cleared for this source';
+
+  @override
+  String get sourceLoginScriptOnly =>
+      'This source requires a custom login form or script. Website login is unavailable.';
+
+  @override
+  String get sourceReadDisplayed => 'Use this page';
+
+  @override
+  String get sourceUseAccount => 'Use this session';
+
+  @override
+  String get sourceReturnRetry => 'Return and retry';
+
+  @override
+  String get sourcePageNotReady =>
+      'Return to the source website before saving the sign-in.';
+
+  @override
+  String get sourceVerificationPageNotReady =>
+      'The requested page is still unavailable. Complete verification before saving.';
+
+  @override
+  String get sourceLoginSaved => 'Website session saved for this source';
+
+  @override
+  String get settingsLibraryManagement => 'Library management';
+
+  @override
+  String get settingsImportManagement => 'Manage imports';
+
+  @override
+  String get settingsSourceManagement => 'Manage sources';
+
+  @override
+  String get shelfResume => 'Resume';
+
+  @override
+  String get shelfResumeComic => 'Resume';
+
+  @override
+  String get readerGestureLabel => 'Gestures';
+
+  @override
+  String get readerTurnCurl => 'Curl';
+
+  @override
+  String get glassAppearanceDesc => 'Translucent overlays';
+
+  @override
+  String get sourceEnabledOnly => 'Enabled';
+
+  @override
+  String get sourceFailed => 'Failed';
+
+  @override
+  String get sourceAutoDetect => 'Auto-detect engine';
+
+  @override
+  String get sourceLink => 'Link';
+
+  @override
+  String get sourceScan => 'Scan';
+
+  @override
+  String get onlineCheckUpdates => 'Check updates';
+
+  @override
+  String get onlineNewChapters => 'With new chapters';
+
+  @override
+  String get onlineNoNewChapters => 'No new chapters';
+
+  @override
+  String get onlineLastChecked => 'Last checked';
+
+  @override
+  String get onlineSearchActive => 'Searching';
+
+  @override
+  String get searchScopeAll => 'All sources';
+
+  @override
+  String searchScopeSelected(int count) {
+    return '$count sources selected';
+  }
+
+  @override
+  String get searchScopeUnavailable =>
+      'The selected sources are disabled or do not support search';
+
+  @override
+  String get readerFormLabel => 'Reading form';
+
+  @override
+  String get readerPaperLabel => 'Paper';
+
+  @override
+  String get readerMarginLabel => 'Margins';
+
+  @override
+  String get onlineBooksStat => 'Online';
+
+  @override
+  String get onlineSortAscending => 'Ascending';
+
+  @override
+  String get onlineSortDescending => 'Descending';
+
+  @override
+  String get onlineRetest => 'Retest';
+
+  @override
   String get navOnline => 'Online';
 
   @override
@@ -47,10 +312,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sourceImportHelp =>
-      'Accepts Legado and Qingyue links and source files.';
+      'Paste an HTTPS source file URL or a Legado or Qingyue import link. You can also import raw JSON or HTML.';
+
+  @override
+  String get sourceWebPageHint =>
+      'This link opens a web page. Copy the source file’s download URL or its one-click import link.';
+
+  @override
+  String get sourceImportAddressHint =>
+      'Enter a full public HTTP(S) source URL or a one-click import link.';
+
+  @override
+  String get sourceImportNonPublicAddress =>
+      'This host resolves to a non-public address. Check your DNS or proxy settings, then retry the source link.';
 
   @override
   String get sourceEmpty => 'No sources yet';
+
+  @override
+  String get sourceNoSearch => 'No enabled sources support search';
 
   @override
   String get sourceReplace => 'Replace';
@@ -69,6 +349,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceNetwork => 'Network error';
 
   @override
+  String get sourceVerification => 'Site verification required';
+
+  @override
   String get sourceInvalid => 'Parsing error';
 
   @override
@@ -81,10 +364,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceNoDiscover => 'No enabled source supports discovery';
 
   @override
+  String get sourceNoLogin => 'This source does not offer sign-in.';
+
+  @override
   String get sourceSelect => 'Select source';
 
   @override
   String get onlineTitle => 'Online reading';
+
+  @override
+  String get onlineShelfTitle => 'Online bookshelf';
 
   @override
   String get onlineSearchHint => 'Search title or author';
@@ -100,6 +389,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineRemove => 'Remove from shelf';
+
+  @override
+  String get onlineAdded => 'Added to the online bookshelf';
 
   @override
   String get onlineRead => 'Start reading';
@@ -533,6 +825,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAnnotationsHint => 'No bookmarks or highlights yet';
+
+  @override
+  String get noSavedBookmarks => 'No bookmarks in this book yet';
+
+  @override
+  String get noSavedHighlights => 'No highlights or notes in this book yet';
 
   @override
   String get bookmarkTag => 'Bookmark';
@@ -1042,6 +1340,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerTabToc => 'Contents';
+
+  @override
+  String get readerFormEbook => 'E-book';
+
+  @override
+  String get readerFormBound => 'Bound';
+
+  @override
+  String get readerBoundPinchHint => 'Pinch inward to return to e-book view';
 
   @override
   String get readerTabDark => 'Dark';
@@ -1969,7 +2276,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyComics => 'Comics';
 
   @override
-  String get themeInkWash => 'Ink Wash';
+  String get themeInkWash => 'Xuan Paper';
 
   @override
   String get localBackupTitle => 'Local Backup';
@@ -2007,6 +2314,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workingDirectoryChoose => 'Choose where to store books and comics';
 
   @override
+  String get chooseDirectoryBeforeImport =>
+      'First choose a working folder for the books and comics you import.';
+
+  @override
+  String get chooseDirectoryAction => 'Choose folder';
+
+  @override
   String get errWorkDirectory =>
       'Choose a working folder with read and write access';
+
+  @override
+  String get readerPanelNotes => 'Notes';
+
+  @override
+  String get readerPanelLocate => 'Locate current chapter';
+
+  @override
+  String get readerPanelHighlight => 'Add note / highlight';
+
+  @override
+  String get readerPanelNoteHint => 'Leave blank for a highlight only';
+
+  @override
+  String readerPanelColor(String color) {
+    return 'Highlight color $color';
+  }
+
+  @override
+  String get readerPanelExcerpt => 'Selected text';
+
+  @override
+  String get readerPanelPalette => 'Highlight color';
+
+  @override
+  String get readerPanelNoteLabel => 'Note (optional)';
+
+  @override
+  String readerPanelChapterCount(int count) {
+    return '$count chapters';
+  }
+
+  @override
+  String get sourceLoginMenu => 'More options';
+
+  @override
+  String get sourceLoginViewHeader => 'View login headers';
+
+  @override
+  String get sourceLoginClearHeader => 'Clear login headers';
+
+  @override
+  String get sourceLoginHeaderEmpty => 'No saved login headers';
+
+  @override
+  String get sourceLoginHeaderCopied => 'Login headers copied';
+
+  @override
+  String get sourceOpenLoginWeb => 'Open login web page';
+
+  @override
+  String get sourceLoginFormFailed => 'Login script failed';
+
+  @override
+  String get readerRefreshChapter => 'Refresh chapter';
+
+  @override
+  String get readerRefreshCatalog => 'Refresh catalog';
+
+  @override
+  String get readerReloadToc => 'Reload TOC';
 }

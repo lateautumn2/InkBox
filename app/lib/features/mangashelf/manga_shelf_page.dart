@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,9 +10,12 @@ import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/ink_wash.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
+import '../importer/file_import_actions.dart';
 import '../bookshelf/shelf_sheets.dart';
+import '../bookshelf/work_presentation.dart';
 
 class MangaShelfPage extends ConsumerStatefulWidget {
   const MangaShelfPage({super.key, this.segments});
@@ -24,7 +27,6 @@ class MangaShelfPage extends ConsumerStatefulWidget {
 }
 
 class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
-  ShelfFilterGroup _selectedGroup = ShelfFilterGroup.all;
   bool _unreadOnly = false;
   bool _showSearch = false;
   String _query = '';
@@ -44,17 +46,86 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
     });
   }
 
-  bool _matchesGroup(Manga m, ShelfFilterGroup group) {
-    return switch (group) {
-      ShelfFilterGroup.all => true,
-      ShelfFilterGroup.finished => isMangaFinished(m),
-      ShelfFilterGroup.reading => !isMangaFinished(m),
-    };
+  Future<void> _markMangas(List<int> ids, {required bool finished}) async {
+    final db = ref.read(appDatabaseProvider);
+    for (final id in ids) {
+      await db.updateMangaMeta(id, shelfGroup: finished ? '已读完' : '在读');
+      await db.markAllChaptersRead(id, finished);
+    }
+    if (mounted) setState(() => _selectedIds.removeAll(ids));
   }
 
-  Future<void> _batchMoveShelf(List<Shelf> shelves, int currentShelfId) async {
+  void _mangaActions(Manga manga, List<Shelf> shelves, int shelfId) {
+    if (_selectedIds.isNotEmpty) {
+      _toggleSelect(manga.id);
+      return;
+    }
+    final l10n = context.l10n;
+    final finished = isMangaFinished(manga);
+    final ids = [manga.id];
+    showWorkActions(
+      context,
+      identity: WorkIdentity(
+        compact: true,
+        cover: LocalWorkCover(title: manga.title, path: manga.coverPath),
+        title: manga.title,
+        author: localizedAuthor(l10n, manga.author),
+        metadata: [
+          [
+            manga.format,
+            localizedShelfName(
+              l10n,
+              shelves.where((shelf) => shelf.id == shelfId).firstOrNull,
+              isComic: true,
+            ),
+          ].join(' · '),
+          l10n.chaptersVolumeList(manga.totalChapters),
+        ],
+      ),
+      actions: [
+        ShelfAction(
+          l10n.details,
+          Icons.info_outline,
+          () => context.push('/manga/${manga.id}'),
+        ),
+        ShelfAction(
+          l10n.moveShelf,
+          Icons.drive_file_move_outline,
+          () => _batchMoveShelf(shelves, shelfId, mangaIds: ids),
+        ),
+        ShelfAction(
+          manga.isPinned ? l10n.unpinFromShelf : l10n.pinToShelf,
+          Icons.push_pin_outlined,
+          () => ref
+              .read(appDatabaseProvider)
+              .updateMangaMeta(manga.id, isPinned: !manga.isPinned),
+        ),
+        ShelfAction(
+          finished ? l10n.resetUnread : l10n.markAllRead,
+          Icons.done_all,
+          () => _markMangas(ids, finished: !finished),
+        ),
+        ShelfAction(
+          l10n.shelfDetailSelect,
+          Icons.checklist_outlined,
+          () => _toggleSelect(manga.id),
+        ),
+      ],
+      remove: ShelfAction(
+        l10n.removeManga,
+        Icons.delete_outline,
+        () => _batchRemoveMangas(mangaIds: ids),
+      ),
+    );
+  }
+
+  Future<void> _batchMoveShelf(
+    List<Shelf> shelves,
+    int currentShelfId, {
+    List<int>? mangaIds,
+  }) async {
     final db = ref.read(appDatabaseProvider);
-    final ids = _selectedIds.toList(growable: false);
+    final ids = mangaIds ?? _selectedIds.toList(growable: false);
     final targetShelfId = await showMoveToShelfDialog(
       context: context,
       db: db,
@@ -68,8 +139,9 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
     if (!mounted) return;
     setState(() => _selectedIds.removeAll(ids));
     final updatedShelves = await db.getShelves('comic');
-    final targetShelf =
-        updatedShelves.where((s) => s.id == targetShelfId).firstOrNull;
+    final targetShelf = updatedShelves
+        .where((s) => s.id == targetShelfId)
+        .firstOrNull;
     if (!mounted) return;
     final l10n = context.l10n;
     final targetName = localizedShelfName(l10n, targetShelf, isComic: true);
@@ -78,9 +150,9 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
     );
   }
 
-  Future<void> _batchRemoveMangas() async {
+  Future<void> _batchRemoveMangas({List<int>? mangaIds}) async {
     final l10n = context.l10n;
-    final ids = _selectedIds.toList(growable: false);
+    final ids = mangaIds ?? _selectedIds.toList(growable: false);
     final count = ids.length;
     final choice = await showInkOptionSheet<String>(
       context: context,
@@ -116,17 +188,19 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
     final shelves =
         ref.watch(mangaShelvesStreamProvider).valueOrNull ?? const <Shelf>[];
     final rawActiveShelfId = ref.watch(activeMangaShelfIdProvider);
-    final activeShelfId =
-        AppDatabase.resolveEffectiveShelfId(rawActiveShelfId, shelves);
+    final activeShelfId = AppDatabase.resolveEffectiveShelfId(
+      rawActiveShelfId,
+      shelves,
+    );
     final activeShelf = shelves.where((s) => s.id == activeShelfId).firstOrNull;
     final headerTitle = localizedShelfName(l10n, activeShelf, isComic: true);
+    final ink = tokens.inkMenu && widget.segments != null;
     final selecting = _selectedIds.isNotEmpty;
     final navBottomInset = KeyboardInsetPadding.remainingBottomPaddingOf(
       context,
       enabled: _showSearch,
     );
     final wide = isWideLayout(context);
-
     final shelf = SafeArea(
       bottom: false,
       child: Stack(
@@ -137,30 +211,7 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                 compact: true,
                 title: selecting
                     ? l10n.selectedCountManga(_selectedIds.length)
-                    : headerTitle,
-                titleTrailing: selecting
-                    ? null
-                    : Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tokens.accentSoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: InkIconWidget(
-                          InkIcon.chevronDown,
-                          size: 13,
-                          color: tokens.accentPrimary,
-                        ),
-                      ),
-                onTitleTap: selecting
-                    ? null
-                    : () => showShelfSwitcherSheet(
-                          context: context,
-                          mediaKind: 'comic',
-                        ),
+                    : l10n.navBooks,
                 actions: selecting
                     ? [
                         TextButton(
@@ -173,6 +224,7 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                       ]
                     : [
                         InkCircleButton(
+                          bare: true,
                           icon: InkIconWidget(
                             InkIcon.search,
                             size: 18,
@@ -185,8 +237,9 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                             if (!_showSearch) _query = '';
                           }),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4),
                         InkCircleButton(
+                          bare: true,
                           icon: InkIconWidget(
                             InkIcon.filter,
                             size: 18,
@@ -199,9 +252,25 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                           onPressed: () =>
                               setState(() => _unreadOnly = !_unreadOnly),
                         ),
+                        if (ink)
+                          InkCircleButton(
+                            bare: true,
+                            icon: const InkIconWidget(InkIcon.plus, size: 19),
+                            tooltip: l10n.importLocalManga,
+                            onPressed: () => ref
+                                .read(shelfFilePickerProvider)
+                                .pick(context, ref),
+                          ),
                       ],
               ),
-              if (widget.segments != null) widget.segments!,
+              InkShelfNavigation(
+                segments: widget.segments,
+                shelf: headerTitle,
+                onShelfTap: () => showShelfSwitcherSheet(
+                  context: context,
+                  mediaKind: 'comic',
+                ),
+              ),
               if (_showSearch)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
@@ -222,108 +291,91 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                     final shelfMangas = shelves.isEmpty
                         ? list
                         : list
-                            .where((m) =>
-                                AppDatabase.resolveEffectiveShelfId(
-                                    m.shelfId, shelves) ==
-                                activeShelfId)
-                            .toList();
+                              .where(
+                                (m) =>
+                                    AppDatabase.resolveEffectiveShelfId(
+                                      m.shelfId,
+                                      shelves,
+                                    ) ==
+                                    activeShelfId,
+                              )
+                              .toList();
                     final filtered = shelfMangas.where((m) {
-                      final groupOk = _matchesGroup(m, _selectedGroup);
                       final unreadOk = !_unreadOnly || m.unreadCount > 0;
-                      final qMatch = _query.isEmpty ||
-                          m.title
-                              .toLowerCase()
-                              .contains(_query.toLowerCase()) ||
+                      final qMatch =
+                          _query.isEmpty ||
+                          m.title.toLowerCase().contains(
+                            _query.toLowerCase(),
+                          ) ||
                           m.author.toLowerCase().contains(_query.toLowerCase());
-                      return groupOk && unreadOk && qMatch;
+                      return unreadOk && qMatch;
                     }).toList();
                     final bottomPad = navBottomInset + 80;
-
-                    return Column(
-                      children: [
-                        SizedBox(
-                          height: 38,
-                          child: ListView.separated(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            scrollDirection: Axis.horizontal,
-                            itemCount: ShelfFilterGroup.values.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (context, i) {
-                              final grp = ShelfFilterGroup.values[i];
-                              final active = _selectedGroup == grp;
-                              return InkPillChip(
-                                label: grp.labelOf(l10n),
-                                selected: active,
-                                elevated: true,
-                                onTap: () =>
-                                    setState(() => _selectedGroup = grp),
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Expanded(
-                          child: filtered.isEmpty
-                              ? Center(
-                                  child: SingleChildScrollView(
-                                    padding: EdgeInsets.only(
-                                      left: 24,
-                                      right: 24,
-                                      bottom: navBottomInset + 16,
+                    return filtered.isEmpty
+                        ? Center(
+                            child: SingleChildScrollView(
+                              padding: EdgeInsets.only(
+                                left: 24,
+                                right: 24,
+                                bottom: navBottomInset + 16,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkIconWidget(
+                                    InkIcon.manga,
+                                    size: 40,
+                                    color: tokens.inkMuted,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    list.isEmpty
+                                        ? l10n.emptyLibraryManga
+                                        : (shelfMangas.isEmpty
+                                              ? l10n.emptyShelfManga(
+                                                  headerTitle,
+                                                )
+                                              : _query.isNotEmpty
+                                              ? l10n.onlineNoResults
+                                              : l10n.emptyGroupManga),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: tokens.inkMuted,
                                     ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
+                                  ),
+                                  if (shelfMangas.isEmpty) ...[
+                                    const SizedBox(height: 14),
+                                    Wrap(
+                                      spacing: 10,
+                                      runSpacing: 8,
+                                      alignment: WrapAlignment.center,
                                       children: [
-                                        InkIconWidget(
-                                          InkIcon.manga,
-                                          size: 40,
-                                          color: tokens.inkMuted,
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          list.isEmpty
-                                              ? l10n.emptyLibraryManga
-                                              : (shelfMangas.isEmpty
-                                                  ? l10n.emptyShelfManga(
-                                                      headerTitle)
-                                                  : l10n.emptyGroupManga),
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: tokens.inkMuted,
-                                          ),
-                                        ),
-                                        if (shelfMangas.isEmpty) ...[
-                                          const SizedBox(height: 14),
-                                          Wrap(
-                                            spacing: 10,
-                                            runSpacing: 8,
-                                            alignment: WrapAlignment.center,
-                                            children: [
-                                              FilledButton.icon(
-                                                style: FilledButton.styleFrom(
+                                        FilledButton.icon(
+                                          style: ink
+                                              ? null
+                                              : FilledButton.styleFrom(
                                                   backgroundColor:
                                                       tokens.accentPrimary,
                                                   shape: const StadiumBorder(),
                                                 ),
-                                                onPressed: () => context.go(
-                                                  '/settings?tab=import',
-                                                ),
-                                                icon: InkIconWidget(
-                                                  InkIcon.importTray,
-                                                  size: 16,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onPrimary,
-                                                ),
-                                                label:
-                                                    Text(l10n.importLocalManga),
-                                              ),
-                                              if (shelves.length > 1)
-                                                OutlinedButton(
-                                                  style:
-                                                      OutlinedButton.styleFrom(
+                                          onPressed: () => ref
+                                              .read(shelfFilePickerProvider)
+                                              .pick(context, ref),
+                                          icon: InkIconWidget(
+                                            InkIcon.importTray,
+                                            size: 16,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onPrimary,
+                                          ),
+                                          label: Text(l10n.importLocalManga),
+                                        ),
+                                        if (shelves.length > 1)
+                                          OutlinedButton(
+                                            style: ink
+                                                ? null
+                                                : OutlinedButton.styleFrom(
                                                     shape:
                                                         const StadiumBorder(),
                                                     side: BorderSide(
@@ -331,59 +383,59 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                                                           tokens.subtleBorder,
                                                     ),
                                                   ),
-                                                  onPressed: () =>
-                                                      showShelfSwitcherSheet(
-                                                    context: context,
-                                                    mediaKind: 'comic',
-                                                  ),
-                                                  child: Text(
-                                                    l10n.switchOtherShelf,
-                                                    style: TextStyle(
-                                                      color: tokens.inkPrimary,
-                                                    ),
-                                                  ),
+                                            onPressed: () =>
+                                                showShelfSwitcherSheet(
+                                                  context: context,
+                                                  mediaKind: 'comic',
                                                 ),
-                                            ],
+                                            child: Text(
+                                              l10n.switchOtherShelf,
+                                              style: TextStyle(
+                                                color: tokens.inkPrimary,
+                                              ),
+                                            ),
                                           ),
-                                        ],
                                       ],
                                     ),
-                                  ),
-                                )
-                              : GridView.builder(
-                                  padding: EdgeInsets.fromLTRB(
-                                      14, 0, 14, bottomPad),
-                                  gridDelegate: adaptiveShelfGridDelegate(
-                                    context,
-                                    childAspectRatio: 0.68,
-                                  ),
-                                  itemCount: filtered.length,
-                                  itemBuilder: (context, idx) {
-                                    final manga = filtered[idx];
-                                    final colors = _palettes[
-                                        manga.title.hashCode.abs() %
-                                            _palettes.length];
-                                    final isSelected =
-                                        _selectedIds.contains(manga.id);
-                                    return _MangaGridCard(
-                                      manga: manga,
-                                      colors: colors,
-                                      selected: isSelected,
-                                      onTap: () {
-                                        if (selecting) {
-                                          _toggleSelect(manga.id);
-                                        } else {
-                                          context.push('/manga/${manga.id}');
-                                        }
-                                      },
-                                      onLongPress: () =>
-                                          _toggleSelect(manga.id),
-                                    );
-                                  },
+                                  ],
+                                ],
+                              ),
+                            ),
+                          )
+                        : GridView.builder(
+                            padding: EdgeInsets.fromLTRB(14, 0, 14, bottomPad),
+                            gridDelegate: adaptiveShelfGridDelegate(
+                              context,
+                              childAspectRatio: 0.68,
+                            ),
+                            itemCount: filtered.length,
+                            itemBuilder: (context, idx) {
+                              final manga = filtered[idx];
+                              final colors =
+                                  _palettes[manga.title.hashCode.abs() %
+                                      _palettes.length];
+                              final isSelected = _selectedIds.contains(
+                                manga.id,
+                              );
+                              return _MangaGridCard(
+                                manga: manga,
+                                colors: colors,
+                                selected: isSelected,
+                                onTap: () {
+                                  if (selecting) {
+                                    _toggleSelect(manga.id);
+                                  } else {
+                                    context.push('/manga/${manga.id}');
+                                  }
+                                },
+                                onLongPress: () => _mangaActions(
+                                  manga,
+                                  shelves,
+                                  activeShelfId,
                                 ),
-                        ),
-                      ],
-                    );
+                              );
+                            },
+                          );
                   },
                 ),
               ),
@@ -396,7 +448,8 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                 final selectedMangas = curMangas
                     .where((m) => _selectedIds.contains(m.id))
                     .toList();
-                final allFinished = selectedMangas.isNotEmpty &&
+                final allFinished =
+                    selectedMangas.isNotEmpty &&
                     selectedMangas.every(isMangaFinished);
                 return Positioned(
                   left: 14,
@@ -430,22 +483,10 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                               ),
                             ),
                             TextButton(
-                              onPressed: () async {
-                                final db = ref.read(appDatabaseProvider);
-                                final ids = _selectedIds.toList(
-                                  growable: false,
-                                );
-                                for (final id in ids) {
-                                  await db.updateMangaMeta(
-                                    id,
-                                    shelfGroup: allFinished ? '在读' : '已读完',
-                                  );
-                                  await db.markAllChaptersRead(id, !allFinished);
-                                }
-                                if (mounted) {
-                                  setState(() => _selectedIds.removeAll(ids));
-                                }
-                              },
+                              onPressed: () => _markMangas(
+                                _selectedIds.toList(),
+                                finished: !allFinished,
+                              ),
                               child: Text(
                                 allFinished
                                     ? l10n.resetUnread
@@ -474,7 +515,7 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                 );
               },
             )
-          else
+          else if (!ink)
             Positioned(
               right: 18,
               bottom: navBottomInset + 18,
@@ -485,7 +526,8 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                onPressed: () => context.go('/settings?tab=import'),
+                onPressed: () =>
+                    ref.read(shelfFilePickerProvider).pick(context, ref),
                 child: InkIconWidget(
                   InkIcon.plus,
                   size: 20,
@@ -522,12 +564,20 @@ class _MangaGridCard extends StatelessWidget {
         manga.coverPath != null && File(manga.coverPath!).existsSync();
 
     final cover = ClipRRect(
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(tokens.inkMenu ? 4 : 11),
       child: Stack(
         fit: StackFit.expand,
         children: [
           if (hasCover)
-            Image.file(File(manga.coverPath!), fit: BoxFit.cover)
+            Image.file(
+              File(manga.coverPath!),
+              fit: BoxFit.cover,
+              errorBuilder: tokens.inkMenu
+                  ? (_, _, _) => InkThreadCover(title: manga.title)
+                  : null,
+            )
+          else if (tokens.inkMenu)
+            InkThreadCover(title: manga.title)
           else
             DecoratedBox(
               decoration: BoxDecoration(
@@ -541,7 +591,8 @@ class _MangaGridCard extends StatelessWidget {
           if (selected || manga.unreadCount > 0)
             Positioned(
               top: 6,
-              left: 6,
+              left: selected || !tokens.inkMenu ? 6 : null,
+              right: !selected && tokens.inkMenu ? 6 : null,
               child: selected
                   ? Container(
                       width: 20,
@@ -578,35 +629,66 @@ class _MangaGridCard extends StatelessWidget {
                       ),
                     ),
             ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(7, 20, 7, 7),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Colors.black87],
+          if (!tokens.inkMenu)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(7, 20, 7, 7),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Colors.black87],
+                  ),
                 ),
-              ),
-              child: Text(
-                manga.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                child: Text(
+                  manga.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
 
+    if (tokens.inkMenu) {
+      final l10n = context.l10n;
+      return InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(5),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: cover),
+            const SizedBox(height: 5),
+            Text(
+              manga.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontFamily: inkTitleFont, fontSize: 14),
+            ),
+            Text(
+              l10n.historyMangaSubtitle(
+                localizedAuthor(l10n, manga.author),
+                manga.totalChapters,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: tokens.inkMuted),
+            ),
+          ],
+        ),
+      );
+    }
     if (tokens.isFloatingCard) {
       return FloatingCard(
         onTap: onTap,

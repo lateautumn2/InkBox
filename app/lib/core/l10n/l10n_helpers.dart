@@ -20,18 +20,6 @@ const List<LocalizationsDelegate<dynamic>> kInkBoxLocalizationsDelegates =
   ...GlobalMaterialLocalizations.delegates,
 ];
 
-enum ShelfFilterGroup {
-  all,
-  reading,
-  finished;
-
-  String labelOf(AppLocalizations l10n) => switch (this) {
-        ShelfFilterGroup.all => l10n.shelfGroupAll,
-        ShelfFilterGroup.reading => l10n.shelfGroupReading,
-        ShelfFilterGroup.finished => l10n.shelfGroupFinished,
-      };
-}
-
 bool isBookFinished(Book b) =>
     b.progressRatio >= 0.99 ||
     b.shelfGroup == '已读完' ||
@@ -127,6 +115,7 @@ extension BookPaperThemeL10n on BookPaperTheme {
         BookPaperTheme.dark => l10n.paperDark,
         BookPaperTheme.oled => l10n.paperOled,
         BookPaperTheme.inkWash => l10n.themeInkWash,
+        BookPaperTheme.xuanInk => l10n.themeXuanInk,
       };
 }
 

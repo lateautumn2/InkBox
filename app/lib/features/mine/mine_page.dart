@@ -14,6 +14,7 @@ import '../../core/widgets/ink_controls.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 import '../book_reader/book_reader_settings.dart';
+import '../online/online_library.dart';
 import '../settings/appearance_sheet.dart';
 import '../tts/tts_models.dart';
 import '../webdav_sync/webdav_sync_service.dart';
@@ -97,6 +98,7 @@ class _MinePageState extends ConsumerState<MinePage> {
     final tokens = InkBoxTokens.of(context);
     final l10n = context.l10n;
     final books = ref.watch(booksStreamProvider).valueOrNull ?? const <Book>[];
+    final onlineBooks = ref.watch(onlineShelfProvider).valueOrNull;
     final historyBooks =
         ref.watch(bookHistoryStreamProvider).valueOrNull ?? const <Book>[];
     final tocRules =
@@ -128,50 +130,17 @@ class _MinePageState extends ConsumerState<MinePage> {
             child: ListView(
               padding: EdgeInsets.fromLTRB(14, 6, 14, bottomPad),
               children: [
+                _SectionLabel(l10n.settingsLibraryManagement),
                 FloatingCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 16,
-                  ),
-                  child: Row(
-                    children: [
-                      _StatTile(
-                        label: l10n.statBooks,
-                        value: '${books.length}',
-                      ),
-                      _StatTile(
-                        label: l10n.statReading,
-                        value: '$readingCount',
-                      ),
-                      _StatTile(
-                        label: l10n.statFinished,
-                        value: '$finishedCount',
-                      ),
-                      _StatTile(
-                        label: l10n.statMinutes,
-                        value: '$totalMinutes',
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _SectionLabel(l10n.sectionAppearanceLanguage),
-                FloatingCard(
+                  frosted: tokens.inkMenu,
+                  radius: 18,
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
                       _MineMenuTile(
-                        icon: InkIcon.floatingCard,
-                        title: l10n.appearanceSettings,
-                        subtitle: _themeSummary(appearance, context),
-                        onTap: () => showAppearanceSheet(context),
-                      ),
-                      SwitchListTile(
-                        title: Text(l10n.glassAppearance),
-                        value: appearance.glassEnabled,
-                        onChanged: ref
-                            .read(appearanceProvider.notifier)
-                            .setGlassEnabled,
+                        icon: InkIcon.importTray,
+                        title: l10n.settingsImportManagement,
+                        onTap: () => context.push('/settings/import'),
                       ),
                       Divider(
                         height: 1,
@@ -179,13 +148,30 @@ class _MinePageState extends ConsumerState<MinePage> {
                         color: tokens.subtleBorder,
                       ),
                       _MineMenuTile(
-                        icon: InkIcon.language,
-                        title: l10n.appLanguageTitle,
-                        subtitle: _languageDisplay(
-                          appearance.appLocaleCode,
-                          context,
-                        ),
-                        onTap: _pickLanguage,
+                        icon: InkIcon.online,
+                        title: l10n.settingsSourceManagement,
+                        onTap: () => context.push('/settings/sources'),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 54,
+                        color: tokens.subtleBorder,
+                      ),
+                      _MineMenuTile(
+                        icon: InkIcon.gear,
+                        title: l10n.onlineCacheSourceSettings,
+                        onTap: () =>
+                            context.push('/settings/source-preferences'),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 54,
+                        color: tokens.subtleBorder,
+                      ),
+                      _MineMenuTile(
+                        icon: InkIcon.folder,
+                        title: l10n.onlineCacheTitle,
+                        onTap: () => context.push('/settings/cache'),
                       ),
                     ],
                   ),
@@ -196,6 +182,38 @@ class _MinePageState extends ConsumerState<MinePage> {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            _StatTile(
+                              label: l10n.statBooks,
+                              value: '${books.length}',
+                            ),
+                            if (tokens.inkMenu && onlineBooks != null)
+                              _StatTile(
+                                label: l10n.onlineBooksStat,
+                                value: '${onlineBooks.length}',
+                              ),
+                            _StatTile(
+                              label: l10n.statReading,
+                              value: '$readingCount',
+                            ),
+                            _StatTile(
+                              label: l10n.statFinished,
+                              value: '$finishedCount',
+                            ),
+                            _StatTile(
+                              label: l10n.statMinutes,
+                              value: '$totalMinutes',
+                            ),
+                          ],
+                        ),
+                      ),
+                      Divider(height: 1, color: tokens.subtleBorder),
                       _MineMenuTile(
                         icon: InkIcon.tts,
                         title: l10n.ttsMenuTitle,
@@ -245,6 +263,37 @@ class _MinePageState extends ConsumerState<MinePage> {
                           onTap: () => context.push('/mine/local-backup'),
                         ),
                       ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _SectionLabel(l10n.sectionAppearanceLanguage),
+                FloatingCard(
+                  frosted: tokens.inkMenu,
+                  radius: 18,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      _MineMenuTile(
+                        icon: InkIcon.floatingCard,
+                        title: l10n.appearanceSettings,
+                        subtitle: _themeSummary(appearance, context),
+                        onTap: () => showAppearanceSheet(context),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 54,
+                        color: tokens.subtleBorder,
+                      ),
+                      _MineMenuTile(
+                        icon: InkIcon.language,
+                        title: l10n.appLanguageTitle,
+                        subtitle: _languageDisplay(
+                          appearance.appLocaleCode,
+                          context,
+                        ),
+                        onTap: _pickLanguage,
+                      ),
                     ],
                   ),
                 ),
@@ -299,10 +348,7 @@ class _StatTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, color: tokens.inkMuted),
-          ),
+          Text(label, style: TextStyle(fontSize: 11, color: tokens.inkMuted)),
         ],
       ),
     );
@@ -313,13 +359,13 @@ class _MineMenuTile extends StatelessWidget {
   const _MineMenuTile({
     required this.icon,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.onTap,
   });
 
   final InkIcon icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback onTap;
 
   @override
@@ -355,13 +401,15 @@ class _MineMenuTile extends StatelessWidget {
                       color: tokens.inkPrimary,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: tokens.inkMuted),
-                  ),
+                  if (subtitle case final detail?) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: tokens.inkMuted),
+                    ),
+                  ],
                 ],
               ),
             ),

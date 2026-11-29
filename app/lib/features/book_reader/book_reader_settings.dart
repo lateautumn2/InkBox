@@ -112,6 +112,7 @@ class BookReaderSettings {
     this.autoScrollSpeed = 48.0,
     this.pdfReflowMode = false,
     this.replaceRules = const [],
+    this.boundBook = false,
   });
 
   static const List<TapZoneAction> defaultStandardGrid = [
@@ -156,6 +157,7 @@ class BookReaderSettings {
   final double autoScrollSpeed;
   final bool pdfReflowMode;
   final List<ReplaceRuleConfig> replaceRules;
+  final bool boundBook;
 
   List<TapZoneAction> get effectiveTapGrid {
     switch (tapZonePreset) {
@@ -202,6 +204,7 @@ class BookReaderSettings {
     double? autoScrollSpeed,
     bool? pdfReflowMode,
     List<ReplaceRuleConfig>? replaceRules,
+    bool? boundBook,
   }) {
     return BookReaderSettings(
       fontSize: fontSize ?? this.fontSize,
@@ -229,35 +232,37 @@ class BookReaderSettings {
       autoScrollSpeed: autoScrollSpeed ?? this.autoScrollSpeed,
       pdfReflowMode: pdfReflowMode ?? this.pdfReflowMode,
       replaceRules: replaceRules ?? this.replaceRules,
+      boundBook: boundBook ?? this.boundBook,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'fontSize': fontSize,
-        'lineHeight': lineHeight,
-        'paragraphSpacing': paragraphSpacing,
-        'horizontalPadding': horizontalPadding,
-        'indentFirstLine': indentFirstLine,
-        'paperTheme': paperTheme.index,
-        'pageTurnMode': pageTurnMode.index,
-        'pageLayoutMode': pageLayoutMode.index,
-        'tapZonePreset': tapZonePreset.index,
-        'customTapGrid': customTapGrid.map((a) => a.index).toList(),
-        'volumeKeyPaging': volumeKeyPaging,
-        'keepScreenOn': keepScreenOn,
-        'edgeBrightnessGesture': edgeBrightnessGesture,
-        'chineseConversion': chineseConversion,
-        'ttsRate': ttsRate,
-        'ttsPitch': ttsPitch,
-        'ttsLanguage': ttsLanguage,
-        'ttsEngine': ttsEngine,
-        'ttsVoice': ttsVoice,
-        'ttsAutoTurnPage': ttsAutoTurnPage,
-        'ttsSleepTimerMinutes': ttsSleepTimerMinutes,
-        'autoScrollSpeed': autoScrollSpeed,
-        'pdfReflowMode': pdfReflowMode,
-        'replaceRules': replaceRules.map((r) => r.toJson()).toList(),
-      };
+    'fontSize': fontSize,
+    'lineHeight': lineHeight,
+    'paragraphSpacing': paragraphSpacing,
+    'horizontalPadding': horizontalPadding,
+    'indentFirstLine': indentFirstLine,
+    'paperTheme': paperTheme.index,
+    'pageTurnMode': pageTurnMode.index,
+    'pageLayoutMode': pageLayoutMode.index,
+    'tapZonePreset': tapZonePreset.index,
+    'customTapGrid': customTapGrid.map((a) => a.index).toList(),
+    'volumeKeyPaging': volumeKeyPaging,
+    'keepScreenOn': keepScreenOn,
+    'edgeBrightnessGesture': edgeBrightnessGesture,
+    'chineseConversion': chineseConversion,
+    'ttsRate': ttsRate,
+    'ttsPitch': ttsPitch,
+    'ttsLanguage': ttsLanguage,
+    'ttsEngine': ttsEngine,
+    'ttsVoice': ttsVoice,
+    'ttsAutoTurnPage': ttsAutoTurnPage,
+    'ttsSleepTimerMinutes': ttsSleepTimerMinutes,
+    'autoScrollSpeed': autoScrollSpeed,
+    'pdfReflowMode': pdfReflowMode,
+    'replaceRules': replaceRules.map((r) => r.toJson()).toList(),
+    'boundBook': boundBook,
+  };
 
   factory BookReaderSettings.fromJson(Map<String, dynamic> json) {
     final pIdx = (json['paperTheme'] as num?)?.toInt() ?? 0;
@@ -305,6 +310,7 @@ class BookReaderSettings {
       autoScrollSpeed: (json['autoScrollSpeed'] as num?)?.toDouble() ?? 48.0,
       pdfReflowMode: json['pdfReflowMode'] as bool? ?? false,
       replaceRules: rawRules ?? const [],
+      boundBook: json['boundBook'] == true,
     );
   }
 }

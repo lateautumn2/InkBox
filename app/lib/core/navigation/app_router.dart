@@ -1,14 +1,17 @@
-﻿import 'package:go_router/go_router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/book_reader/book_reader_page.dart';
 import '../../features/bookshelf/book_detail_page.dart';
 import '../../features/bookshelf/library_shelf_page.dart';
+import '../../features/importer/import_hub_page.dart';
 import '../../features/manga_reader/manga_reader_page.dart';
 import '../../features/mangashelf/manga_detail_page.dart';
 import '../../features/online/online_pages.dart';
 import '../../features/online/online_detail.dart';
+import '../../features/online/online_cache_page.dart';
 import '../../features/online/online_reader.dart';
+import '../../features/online/source_settings.dart';
 import '../../features/settings/local_backup_page.dart';
 import '../../features/settings/settings_page.dart';
 import '../../features/settings/tts_settings_page.dart';
@@ -19,6 +22,7 @@ import '../l10n/l10n_helpers.dart';
 import '../layout/responsive_layout.dart';
 import '../theme/inkbox_theme.dart';
 import '../widgets/floating_surface.dart';
+import 'book_opening_page.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -61,15 +65,49 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/settings',
-              builder: (context, state) =>
-                  SettingsPage(tab: state.uri.queryParameters['tab']),
+              redirect: (_, state) =>
+                  switch (state.uri.queryParameters['tab']) {
+                    'import' => '/settings/import',
+                    'sources' => '/settings/sources',
+                    'general' => '/settings',
+                    _ => null,
+                  },
+              builder: (_, _) => const SettingsPage(),
+              routes: [
+                GoRoute(
+                  path: 'import',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (context, _) => SettingsManagementPage(
+                    title: context.l10n.settingsImportManagement,
+                    body: const ImportHubPage(embedded: true),
+                  ),
+                ),
+                GoRoute(
+                  path: 'sources',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (context, _) => SettingsManagementPage(
+                    title: context.l10n.settingsSourceManagement,
+                    body: const SourceSettings(),
+                  ),
+                ),
+                GoRoute(
+                  path: 'source-preferences',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (_, _) => const OnlineSourcePreferencesPage(),
+                ),
+                GoRoute(
+                  path: 'cache',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (_, _) => const OnlineCachePage(),
+                ),
+              ],
             ),
           ],
         ),
       ],
     ),
     GoRoute(path: '/manga', redirect: (_, _) => '/bookshelf?kind=manga'),
-    GoRoute(path: '/import', redirect: (_, _) => '/settings?tab=import'),
+    GoRoute(path: '/import', redirect: (_, _) => '/settings/import'),
     GoRoute(path: '/mine', redirect: (_, _) => '/settings'),
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,
@@ -81,14 +119,19 @@ final GoRouter appRouter = GoRouter(
       path: '/online/book/:id',
       builder: (_, state) => OnlineDetailPage(
         workId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+        openSourcePicker: state.uri.queryParameters['switch'] == '1',
       ),
     ),
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,
       path: '/reader/online/:id',
-      builder: (_, state) => OnlineReaderPage(
-        workId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
-        chapter: int.tryParse(state.uri.queryParameters['chapter'] ?? ''),
+      pageBuilder: (_, state) => bookOpeningPage(
+        state.pageKey,
+        OnlineReaderPage(
+          workId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+          chapter: int.tryParse(state.uri.queryParameters['chapter'] ?? ''),
+          charOffset: int.tryParse(state.uri.queryParameters['offset'] ?? ''),
+        ),
       ),
     ),
     GoRoute(
@@ -131,15 +174,19 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,
       path: '/reader/book/:id',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-        final chapter =
-            int.tryParse(state.uri.queryParameters['chapter'] ?? '');
+        final chapter = int.tryParse(
+          state.uri.queryParameters['chapter'] ?? '',
+        );
         final offset = int.tryParse(state.uri.queryParameters['offset'] ?? '');
-        return BookReaderPage(
-          bookId: id,
-          initialChapterIndex: chapter,
-          initialCharOffset: offset,
+        return bookOpeningPage(
+          state.pageKey,
+          BookReaderPage(
+            bookId: id,
+            initialChapterIndex: chapter,
+            initialCharOffset: offset,
+          ),
         );
       },
     ),
@@ -174,27 +221,34 @@ class AppShellScaffold extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (ink) PositionedDirectional(
-          top: 0, end: 0, width: 350, height: 160,
-          child: IgnorePointer(
-            child: Opacity(
-              opacity: dark ? .17 : .20,
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) => const LinearGradient(
-                  begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                  colors: [Colors.white, Colors.white, Colors.transparent],
-                  stops: [0, .36, 1],
-                ).createShader(rect),
-                child: Image.asset('assets/ink_menu_mountains.png',
-                  fit: BoxFit.cover, alignment: Alignment.topRight,
-                  color: dark ? Colors.white : null,
-                  colorBlendMode: dark ? BlendMode.difference : null,
+        if (ink)
+          PositionedDirectional(
+            top: 0,
+            end: 0,
+            width: 350,
+            height: 160,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: dark ? .17 : .20,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (rect) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, Colors.white, Colors.transparent],
+                    stops: [0, .36, 1],
+                  ).createShader(rect),
+                  child: Image.asset(
+                    'assets/ink_menu_mountains.png',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topRight,
+                    color: dark ? Colors.white : null,
+                    colorBlendMode: dark ? BlendMode.difference : null,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         navigationShell,
       ],
     );
@@ -235,7 +289,11 @@ class AppShellScaffold extends StatelessWidget {
               child: MediaQuery.removePadding(
                 context: context,
                 removeLeft: true,
-                child: _branchContent(context),
+                child: Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  child: _branchContent(context),
+                ),
               ),
             ),
           ],
@@ -316,8 +374,9 @@ class AppShellScaffold extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight:
-                                active ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight: active
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                             color: active
                                 ? tokens.accentPrimary
                                 : tokens.inkMuted,
@@ -350,6 +409,39 @@ class _AdaptiveSideRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = InkBoxTokens.of(context);
+    if (tokens.inkMenu && tokens.isFloatingCard) {
+      final textSize = MediaQuery.textScalerOf(context).scale(10.5);
+      return SafeArea(
+        right: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+          child: Center(
+            child: SizedBox(
+              width: (74 * textSize / 10.5).clamp(74, 110).toDouble(),
+              child: FloatingCard(
+                radius: 19,
+                frosted: true,
+                inkGlass: true,
+                padding: const EdgeInsets.all(5),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        _DockDestination(
+                          item: items[i],
+                          active: currentIndex == i,
+                          onTap: () => onSelect(i),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final railItems = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(items.length, (i) {
@@ -458,61 +550,113 @@ class _FloatingBottomPillDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = InkBoxTokens.of(context);
     final ink = tokens.inkMenu;
-    final foreground = ink ? tokens.cardSurface : tokens.inkPrimary;
     return FloatingCard(
-      radius: 24,
+      radius: ink ? 19 : 24,
       frosted: true,
       inkGlass: ink,
       padding: EdgeInsets.zero,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 58),
+        constraints: const BoxConstraints(minHeight: 60),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
         child: Row(
-          children: List.generate(items.length, (i) {
-            final item = items[i];
-            final active = currentIndex == i;
-            return Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelect(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  decoration: BoxDecoration(
-                    color: active
-                        ? (ink ? foreground.withValues(alpha: .14) : tokens.accentSoft)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      InkIconWidget(
-                        item.icon,
-                        size: 19,
-                        color: ink ? foreground : (active ? tokens.accentPrimary : tokens.inkMuted),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: active
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: ink ? foreground : (active ? tokens.accentPrimary : tokens.inkMuted),
-                        ),
-                      ),
-                    ],
-                  ),
+          children: [
+            for (var i = 0; i < items.length; i++)
+              Expanded(
+                child: _DockDestination(
+                  item: items[i],
+                  active: currentIndex == i,
+                  onTap: () => onSelect(i),
                 ),
               ),
-            );
-          }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DockDestination extends StatelessWidget {
+  const _DockDestination({
+    required this.item,
+    required this.active,
+    required this.onTap,
+  });
+
+  final _NavItemSpec item;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = InkBoxTokens.of(context);
+    final ink = tokens.inkMenu;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final foreground = ink
+        ? tokens.cardSurface.withValues(alpha: active || highContrast ? 1 : .82)
+        : active
+        ? tokens.accentPrimary
+        : tokens.inkMuted;
+    final corners = BorderRadius.circular(ink ? 15 : 24);
+    return Semantics(
+      label: item.label,
+      selected: active,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: corners,
+        focusColor: foreground.withValues(alpha: .18),
+        hoverColor: foreground.withValues(alpha: .08),
+        child: ExcludeSemantics(
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            decoration: BoxDecoration(
+              color: active
+                  ? ink
+                        ? foreground.withValues(alpha: .14)
+                        : tokens.accentSoft
+                  : Colors.transparent,
+              borderRadius: corners,
+              border: Border.all(
+                color: ink && active
+                    ? foreground.withValues(alpha: highContrast ? .6 : .23)
+                    : Colors.transparent,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (ink) ...[
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(1.5),
+                      color: active ? tokens.accentWarm : Colors.transparent,
+                    ),
+                    child: const SizedBox.square(dimension: 5),
+                  ),
+                  const SizedBox(height: 2),
+                ],
+                InkIconWidget(item.icon, size: 19, color: foreground),
+                const SizedBox(height: 2),
+                Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 10.5,
+                    height: 1.15,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -11,15 +11,18 @@ import 'package:inkbox/core/widgets/floating_surface.dart';
 import 'package:inkbox/core/widgets/ink_controls.dart';
 import 'package:inkbox/data/db/app_database.dart';
 import 'package:inkbox/data/ffi/rust_core_bridge.dart';
+import 'package:inkbox/data/platform/library_storage.dart';
 import 'package:inkbox/data/platform/platform_bridge.dart';
 import 'package:inkbox/data/providers/app_providers.dart';
 import 'package:inkbox/features/book_reader/book_reader_page.dart';
 import 'package:inkbox/features/online/legado_engine.dart';
 import 'package:inkbox/features/online/online_detail.dart';
 import 'package:inkbox/features/online/online_library.dart';
+import 'package:inkbox/features/online/online_pages.dart';
 import 'package:inkbox/features/online/source_engine.dart';
 import 'package:inkbox/features/online/source_import.dart';
 import 'package:inkbox/features/online/source_script.dart';
+import 'package:inkbox/features/online/source_transport.dart';
 import 'package:inkbox/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -28,6 +31,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fixtures/online_sources.dart';
 
 class _WidgetTestPlatformBridge implements PlatformBridge {
+  int filePicks = 0;
   String? lastSpokenText;
   double? lastSpokenRate;
   double? lastSpokenPitch;
@@ -38,8 +42,10 @@ class _WidgetTestPlatformBridge implements PlatformBridge {
   @override
   Future<List<String>> pickDocuments() async => const [];
   @override
-  Future<PickedDocumentsResult> pickDocumentsDetailed() async =>
-      const PickedDocumentsResult();
+  Future<PickedDocumentsResult> pickDocumentsDetailed() async {
+    filePicks++;
+    return const PickedDocumentsResult();
+  }
   @override
   Future<PickedDirectory?> pickPersistentDirectory() async => null;
   @override
@@ -113,6 +119,26 @@ class _WidgetTestPlatformBridge implements PlatformBridge {
   Future<Uint8List?> renderPdfPage(String path, int pageIndex,
           {double scale = 2.0}) async =>
       null;
+}
+
+class _ShelfDirectory extends LibraryStorage {
+  PickedDirectory? directory;
+  int folderPicks = 0;
+
+  @override
+  bool get requiresWorkingDirectory => true;
+
+  @override
+  Future<PickedDirectory?> workingDirectory() async => directory;
+
+  @override
+  Future<PickedDirectory?> pickWorkingDirectory() async {
+    folderPicks++;
+    return directory = const PickedDirectory(uri: 'content://test/books', name: 'Books');
+  }
+
+  @override
+  Future<void> pruneWorkingDirectories(List<String> references, List<String> watched) async {}
 }
 
 void main() {
@@ -202,7 +228,51 @@ void main() {
   });
 
   group('UI Navigation, Multi-Shelves, TTS Settings, Theme Presets & Overlay Verification', () {
-    testWidgets('online shelf opens paginated reading and restores detail when going back', (tester) async {
+    testWidgets('empty discovery offers explicit import and previews a plain HTTPS link', (tester) async {
+      final db = AppDatabase.inMemory();
+      await tester.runAsync(() => db.select(db.onlineSources).get());
+      final transport = OnlineFixtureTransport();
+      final definition = Uri.parse('https://fixture.example/download?channel=a%2Bb');
+      final ordinaryPage = Uri.parse('https://fixture.example/about');
+      transport.overrides[definition.toString()] = SourceResponse(definition, legadoFixture);
+      transport.overrides[ordinaryPage.toString()] = SourceResponse(ordinaryPage, '<html><title>About</title></html>');
+      appRouter.go('/discover');
+      await tester.pumpWidget(ProviderScope(overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        sourceTransportProvider.overrideWithValue(transport),
+        platformBridgeProvider.overrideWithValue(_WidgetTestPlatformBridge()),
+        rustCoreProvider.overrideWithValue(null),
+      ], child: const InkBoxApp()));
+      await tester.pumpAndSettle();
+      final login = find.byTooltip('书源登录');
+      expect(tester.getCenter(login).dx, greaterThan(tester.getCenter(find.byTooltip('刷新')).dx));
+      expect(find.text('自动识别引擎'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('导入书源'));
+      await tester.pumpAndSettle();
+      expect(find.text('自动识别引擎'), findsOneWidget);
+      final field = find.byType(TextField);
+      for (final address in [ordinaryPage, definition]) {
+        await tester.enterText(field, address.toString());
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(transport.requests.last, address);
+        if (address == ordinaryPage) {
+          expect(find.textContaining('普通网页'), findsOneWidget);
+        }
+      }
+      expect(find.text('Fixture Legado'), findsOneWidget);
+      await tester.tap(find.text('导入书源 (1)'));
+      await tester.pumpAndSettle();
+      expect((await tester.runAsync(() => db.select(db.onlineSources).get()))!.single.name, 'Fixture Legado');
+      expect(tester.takeException(), isNull);
+      appRouter.go('/bookshelf');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(db.close);
+    });
+
+    testWidgets('online shelf opens straight into animated reading and retains detail actions', (tester) async {
       final db = AppDatabase.inMemory();
       final transport = OnlineFixtureTransport();
       final library = OnlineLibrary(db, SourceImporter(transport), {
@@ -225,15 +295,39 @@ void main() {
       ], child: const InkBoxApp()));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Alpha').last);
-      await tester.pumpAndSettle();
-      expect(find.byType(OnlineDetailPage), findsOneWidget);
-      await tester.tap(find.text('开始阅读'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(find.byKey(const ValueKey('reader-opening-cover')), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.byType(BookReaderPage), findsOneWidget);
+      expect(find.byType(OnlineDetailPage), findsNothing);
+      await tester.tapAt(tester.getCenter(find.byType(BookReaderPage)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('移出书架'));
+      await tester.pumpAndSettle();
+      expect(await tester.runAsync(() => library.watchShelf().first), isEmpty);
+      await tester.tap(find.byTooltip('加入书架'));
+      await tester.pumpAndSettle();
+      expect(await tester.runAsync(() => library.watchShelf().first), hasLength(1));
+      await tester.tap(find.text('排版'));
+      await tester.pumpAndSettle();
+      expect(find.text('阅读形态'), findsOneWidget);
+      await tester.tap(find.text('纸墨'));
+      await tester.pumpAndSettle();
+      expect(find.text('玄墨'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      expect(find.byType(OnlineShelfPage), findsOneWidget);
+      await tester.longPress(find.text('Alpha').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('详情'));
+      await tester.pumpAndSettle();
       expect(find.byType(OnlineDetailPage), findsOneWidget);
-      expect(find.text('已缓存'), findsWidgets);
+      await tester.tap(find.textContaining('章节目录 ('));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('已缓存'), findsWidgets);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -274,22 +368,61 @@ void main() {
       final dock = find.byWidgetPredicate(
         (widget) => widget.runtimeType.toString() == '_FloatingBottomPillDock',
       );
-      final fab = find.byType(FloatingActionButton);
-      expect(tester.getTopLeft(dock).dy - tester.getBottomLeft(fab).dy, 18);
+      final shelfTab = find.descendant(of: dock, matching: find.bySemanticsLabel(RegExp(r'^书架$')));
+      final onlineTab = find.bySemanticsLabel(RegExp(r'^在线$'));
+      expect(tester.getSemantics(shelfTab), isSemantics(isButton: true, isSelected: true));
+      expect(tester.getSize(onlineTab).height, greaterThanOrEqualTo(48));
+      await tester.tap(onlineTab);
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(onlineTab.last), isSemantics(isButton: true, isSelected: true));
+      expect(find.text('搜书名或作者'), findsNothing);
+      await tester.tap(find.byTooltip('搜索书籍'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OnlineSearchPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(shelfTab);
+      await tester.pumpAndSettle();
+      final importAction = find.byTooltip('导入本地书籍');
+      expect(importAction, findsOneWidget);
+      final importOrigin = tester.getTopLeft(importAction);
+      expect(importOrigin.dy, lessThan(tester.getTopLeft(dock).dy));
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.byTooltip('搜索书籍'));
       tester.view.padding = const FakeViewPadding();
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       await tester.pumpAndSettle();
-      expect(tester.getBottomLeft(fab).dy, 780 - 300 - 18);
+      expect(tester.getTopLeft(importAction), importOrigin);
       expect(tester.takeException(), isNull);
 
-      final container = ProviderScope.containerOf(tester.element(fab));
+      final container = ProviderScope.containerOf(tester.element(importAction));
       expect(find.byType(BackdropFilter), findsWidgets);
       await container.read(appearanceProvider.notifier).setGlassEnabled(false);
       await tester.pumpAndSettle();
       expect(find.byType(BackdropFilter), findsNothing);
+      tester.view.physicalSize = const Size(800, 260);
+      tester.view.viewInsets = const FakeViewPadding();
+      await tester.pumpAndSettle();
+      final rail = find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == '_AdaptiveSideRail',
+      );
+      final railTab = find.descendant(of: rail, matching: find.text('设置'));
+      await tester.ensureVisible(railTab);
+      await tester.tap(railTab);
+      await tester.pumpAndSettle();
+      final selectedRailTab = find.descendant(
+        of: rail,
+        matching: find.bySemanticsLabel(RegExp(r'^设置$')),
+      );
+      expect(
+        tester.getSemantics(selectedRailTab),
+        isSemantics(isSelected: true, isButton: true, hasTapAction: true),
+      );
+      final railShelf = find.descendant(of: rail, matching: find.text('书架'));
+      await tester.ensureVisible(railShelf);
+      await tester.tap(railShelf);
+      await tester.pumpAndSettle();
       await container
           .read(appearanceProvider.notifier)
           .setUiStyle(InkBoxUiStyle.classic);
@@ -299,15 +432,56 @@ void main() {
       tester.view.viewInsets = const FakeViewPadding();
       await tester.pumpAndSettle();
 
-      final rail = find.byWidgetPredicate(
-        (widget) => widget.runtimeType.toString() == '_AdaptiveSideRail',
-      );
       final item = find
           .descendant(of: rail, matching: find.byType(AnimatedContainer))
           .first;
       expect(tester.getSize(item).width, 58);
       expect(tester.getTopLeft(item).dx, greaterThanOrEqualTo(44));
+      await tester.tap(importAction);
+      await tester.pumpAndSettle();
+      expect(appRouter.routeInformationProvider.value.uri.path, '/bookshelf');
+      expect((container.read(platformBridgeProvider) as _WidgetTestPlatformBridge).filePicks, 1);
 
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(() => db.close());
+    });
+
+    testWidgets('shelf import chooses a working folder once and opens the file picker on both shelves', (tester) async {
+      final db = AppDatabase.inMemory();
+      final platform = _WidgetTestPlatformBridge();
+      final storage = _ShelfDirectory();
+      appRouter.go('/bookshelf');
+      await tester.pumpWidget(ProviderScope(overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        platformBridgeProvider.overrideWithValue(platform),
+        libraryStorageProvider.overrideWithValue(storage),
+        rustCoreProvider.overrideWithValue(null),
+      ], child: const InkBoxApp()));
+      await tester.runAsync(() => db.getShelves('book'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('导入本地书籍'));
+      await tester.pumpAndSettle();
+      expect(find.text('选择目录'), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(storage.folderPicks, 0);
+      expect(platform.filePicks, 0);
+      await tester.tap(find.text('导入本地书籍'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('选择目录'));
+      await tester.pumpAndSettle();
+      expect(storage.folderPicks, 1);
+      expect(platform.filePicks, 1);
+      expect(appRouter.routeInformationProvider.value.uri.path, '/bookshelf');
+      appRouter.go('/bookshelf?kind=manga');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('导入本地漫画'));
+      await tester.pumpAndSettle();
+      expect(storage.folderPicks, 1);
+      expect(platform.filePicks, 2);
+      expect(appRouter.routeInformationProvider.value.uri.toString(), '/bookshelf?kind=manga');
+      appRouter.go('/bookshelf');
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
       await tester.runAsync(() => db.close());
@@ -343,11 +517,13 @@ void main() {
         expect(find.text('同步'), findsNothing);
         expect(find.byType(InkIconWidget), findsWidgets);
 
-        // Bookshelf: default status groups ONLY (no 新建分类 custom category chip), tap shelf title to switch
+        // The header names the library. The shelf selector remains available below it.
+        expect(find.text('墨匣'), findsNothing);
+        expect(find.text('续读'), findsNothing);
         expect(find.text('默认书架'), findsOneWidget);
-        expect(find.text('全部'), findsOneWidget);
-        expect(find.text('在读'), findsOneWidget);
-        expect(find.text('已读完'), findsOneWidget);
+        expect(find.text('全部'), findsNothing);
+        expect(find.text('在读'), findsNothing);
+        expect(find.text('已读完'), findsNothing);
         expect(find.text('新建分类'), findsNothing);
         expect(find.text('文学'), findsNothing);
         expect(find.text('技术'), findsNothing);
@@ -385,10 +561,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(appRouter.routeInformationProvider.value.uri.toString(), '/manga/12345');
 
-        // The legacy Import URL opens the settings tab.
+        // Deep links from the previous settings tabs open the management pages.
+        appRouter.go('/settings?tab=sources');
+        await tester.pumpAndSettle();
+        expect(find.text('书源管理'), findsOneWidget);
+        expect(appRouter.routeInformationProvider.value.uri.path, '/settings/sources');
         appRouter.go('/import');
         await tester.pumpAndSettle();
-        expect(appRouter.routeInformationProvider.value.uri.toString(), '/settings?tab=import');
+        expect(appRouter.routeInformationProvider.value.uri.path, '/settings/import');
+        expect(find.text('导入管理'), findsOneWidget);
         expect(find.text('导入中心'), findsNothing);
         expect(find.text('导入历史 (0)'), findsOneWidget);
         expect(find.byTooltip('支持格式'), findsOneWidget);
@@ -397,15 +578,37 @@ void main() {
         expect(find.byTooltip('主题预设'), findsNothing);
 
         // Settings offers TTS, TOC rules, WebDAV, and appearance.
-        await tester.tap(find.text('通用'));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(appRouter.routeInformationProvider.value.uri.path, '/settings');
+        expect(find.text('通用'), findsNothing);
+        expect(find.text('书架管理'), findsOneWidget);
+        expect(tester.getTopLeft(find.text('书架管理')).dy,
+            lessThan(tester.getTopLeft(find.text('阅读与同步')).dy));
+        expect(find.text('缓存管理'), findsOneWidget);
+        expect(find.text('书源设置'), findsOneWidget);
+        await tester.tap(find.text('书源设置'));
+        await tester.pumpAndSettle();
+        expect(find.text('预缓存章数'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('书源管理'));
+        await tester.pumpAndSettle();
+        expect(find.text('检测全部'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('导入管理'));
+        await tester.pumpAndSettle();
+        expect(find.text('导入历史 (0)'), findsOneWidget);
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.text('多书架管理'), findsNothing);
         expect(find.text('TTS 语音朗读'), findsOneWidget);
         expect(find.text('WebDAV 同步'), findsOneWidget);
         expect(find.text('TXT 目录规则'), findsOneWidget);
-        expect(find.text('外观与主题'), findsOneWidget);
+        expect(find.text('琉璃'), findsNothing);
         expect(find.text('自定义书架分类'), findsNothing);
-        expect(find.byTooltip('主题预设'), findsOneWidget);
+        expect(find.byTooltip('主题预设'), findsNothing);
 
         // Enter TTS Settings page -> adjust pitch & test live preview
         await tester.tap(find.text('TTS 语音朗读'));
@@ -425,30 +628,26 @@ void main() {
         await tester.pumpAndSettle();
 
         // Open Appearance / Theme Presets sheet in FloatingCard mode
+        await tester.scrollUntilVisible(find.text('外观与主题'), 160, scrollable: find.byType(Scrollable).last);
+        await tester.pumpAndSettle();
         await tester.tap(find.text('外观与主题'));
         await tester.pumpAndSettle();
         expect(find.text('主题预设'), findsOneWidget);
         expect(find.text('悬浮卡片'), findsOneWidget);
+        expect(find.text('宣纸'), findsOneWidget);
         expect(find.text('经典贴边'), findsOneWidget);
 
         final ctx = tester.element(find.text('悬浮卡片'));
         expect(InkBoxTokens.of(ctx).isFloatingCard, isTrue);
 
-        // Verify bottom control inside sheet (Monet InkSwitch row) is NOT covered by bottom floating dock
-        final monetText = find.text('Material You 取色');
-        expect(monetText, findsOneWidget);
-        final monetSwitch = find.byType(InkSwitch);
-        expect(monetSwitch, findsOneWidget);
+        expect(find.text('Material You 取色'), findsNothing);
+        final glass = find.byType(InkSwitch).last;
+        expect(find.text('琉璃'), findsOneWidget);
         final container = ProviderScope.containerOf(ctx);
-        expect(container.read(appearanceProvider).useDynamicColor, isFalse);
-        // Actually tap the bottom-most InkSwitch inside the Theme Presets sheet!
-        await tester.tap(monetSwitch);
+        final before = container.read(appearanceProvider).glassEnabled;
+        await tester.tap(glass);
         await tester.pumpAndSettle();
-        expect(
-          container.read(appearanceProvider).useDynamicColor,
-          isTrue,
-          reason: 'Bottom InkSwitch in Theme Presets sheet must receive tap without being blocked by FloatingCard dock',
-        );
+        expect(container.read(appearanceProvider).glassEnabled, !before);
 
         // Dismiss bottom sheet by tapping barrier at top
         await tester.tapAt(const Offset(20, 40));
@@ -456,6 +655,8 @@ void main() {
         expect(find.text('悬浮卡片'), findsNothing);
 
         // Enter TOC Rules page from Mine -> test malformed JSON rejection, valid Legado JSON import, and live regex test
+        await tester.ensureVisible(find.text('TXT 目录规则'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('TXT 目录规则'));
         await tester.pumpAndSettle();
         expect(find.text('TXT 目录规则'), findsOneWidget);
@@ -515,7 +716,7 @@ void main() {
           beforeCount + 1,
         );
         expect(find.textContaining('正则表达式无效'), findsOneWidget);
-        expect(find.byType(Dialog), findsOneWidget);
+        expect(find.byType(BottomSheet), findsOneWidget);
         expect(
           tester
               .widget<TextField>(find.byType(TextField).at(1))

@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,10 +13,23 @@ import 'qingyue_engine.dart';
 import 'source_engine.dart';
 import 'source_import.dart';
 import 'source_script.dart';
+import 'source_session_store.dart';
+import 'source_site_session.dart';
 import 'source_transport.dart';
 
+part 'online_cache.dart';
+
+final sourceSessionStoreProvider = Provider<SourceSessionStore>(
+  (ref) => SourceSessionStore(
+    db: ref.watch(appDatabaseProvider),
+    secrets: PlatformSourceSecretStore(ref.watch(platformBridgeProvider)),
+  ),
+);
 final sourceTransportProvider = Provider<SourceTransport>(
-  (ref) => PublicSourceTransport(),
+  (ref) => SourceSiteTransport(
+    PublicSourceTransport(),
+    sessionStore: ref.watch(sourceSessionStoreProvider),
+  ),
 );
 final sourceRuntimeProvider = Provider<SourceScriptRuntime>(
   (ref) => AndroidSourceScriptRuntime(),
@@ -22,14 +37,23 @@ final sourceRuntimeProvider = Provider<SourceScriptRuntime>(
 final onlineLibraryProvider = Provider<OnlineLibrary>((ref) {
   final transport = ref.watch(sourceTransportProvider);
   final runtime = ref.watch(sourceRuntimeProvider);
+  final sessionStore = ref.watch(sourceSessionStoreProvider);
   final library = OnlineLibrary(
     ref.watch(appDatabaseProvider),
     SourceImporter(transport),
     {
-      SourceEngineKind.legado: LegadoEngine(transport, runtime),
+      SourceEngineKind.legado: LegadoEngine(
+        transport,
+        runtime,
+        sessionStore: sessionStore,
+      ),
       SourceEngineKind.qingyue: QingyueEngine(
         runtime,
-        QingyueBridge(transport),
+        QingyueBridge(
+          transport,
+          sessionStore: sessionStore,
+          runtime: runtime,
+        ),
       ),
     },
   );
@@ -50,6 +74,12 @@ typedef OnlineShelfEntry = ({
   OnlineEdition edition,
 });
 
+typedef OnlineCatalogUpdate = ({
+  int revision,
+  List<SourceChapter> chapters,
+  Set<String> added,
+});
+
 class SourceSearchResult {
   const SourceSearchResult(this.source, this.books, this.elapsed, this.error);
   final OnlineSource source;
@@ -66,8 +96,23 @@ class OnlineLibrary {
   final Map<SourceEngineKind, SourceEngine> engines;
   final _automatic = <int, Set<SearchCancellation>>{};
   final _fetches = <(int, int, String), Future<String>>{};
+  final _images = <(int, int, String), Future<Uint8List>>{};
+  final _imageRequests = <SearchCancellation>{};
+  final _downloads = <int, Set<SearchCancellation>>{};
+  final _cacheWorkers = _CacheWorkers();
+  final _editionEpoch = <int, int>{};
+  int _bookEpoch = 0;
+  int _imageEpoch = 0;
+
+  (int, int) _epoch(int edition) => (_bookEpoch, _editionEpoch[edition] ?? 0);
 
   void dispose() {
+    for (final cancel in [
+      ..._imageRequests,
+      ..._downloads.values.expand((e) => e),
+    ]) {
+      cancel.cancel();
+    }
     for (final sourceId in _automatic.keys.toList()) {
       _cancelAutomatic(sourceId);
     }
@@ -226,12 +271,15 @@ class OnlineLibrary {
         List<SourceBook> books = const [];
         SourceException? error;
         try {
-          books = await _withAutomatic(
-            source,
-            cancel,
-            (fresh, operation) =>
-                engine(fresh).search(fresh, key, page, operation),
-          );
+          books = await _withAutomatic(source, cancel, (fresh, operation) {
+            if (!fresh.searchable) {
+              throw const SourceException(
+                SourceErrorKind.cancelled,
+                'Search is no longer supported by this source',
+              );
+            }
+            return engine(fresh).search(fresh, key, page, operation);
+          });
         } on SourceException catch (failure) {
           error = failure;
         } catch (_) {
@@ -246,7 +294,8 @@ class OnlineLibrary {
       }
     }
 
-    await Future.wait(List.generate(4, (_) => run()));
+    final options = await sourceOptions();
+    await Future.wait(List.generate(options.searchThreads, (_) => run()));
   }
 
   Future<List<SourceDiscovery>> discoverEntries(
@@ -272,6 +321,29 @@ class OnlineLibrary {
     discovery: true,
   );
 
+  Future<bool> applyDiscoveryControl(
+    OnlineSource source,
+    SourceDiscovery control,
+    Map<String, String> values,
+    SearchCancellation cancel, {
+    void Function(String)? onToast,
+  }) => _withAutomatic(source, cancel, (fresh, operation) {
+    final implementation = engine(fresh);
+    if (implementation is! QingyueEngine) {
+      throw const SourceException(
+        SourceErrorKind.unsupported,
+        'Discovery control is unavailable',
+      );
+    }
+    return implementation.applyDiscoveryControl(
+      fresh,
+      control,
+      values,
+      operation,
+      onToast: onToast,
+    );
+  }, discovery: true);
+
   Future<void> check(OnlineSource source, SearchCancellation cancel) async {
     final watch = Stopwatch()..start();
     var status = 'ok';
@@ -280,9 +352,7 @@ class OnlineLibrary {
         await engine(source).search(source, 'InkBox', 1, cancel);
       } else if (source.discoverable) {
         final entries = await engine(source).discoverEntries(source, cancel);
-        final first = entries
-            .where((entry) => entry.type == 0 && entry.url.isNotEmpty)
-            .firstOrNull;
+        final first = entries.where((entry) => entry.listsBooks).firstOrNull;
         if (first != null) {
           await engine(source).discoverBooks(source, first, 1, cancel);
         } else {
@@ -369,6 +439,15 @@ class OnlineLibrary {
                   ),
                 );
             selected ??= next;
+          } else if (book.cover.isNotEmpty &&
+              editionBook(edition).cover.isEmpty) {
+            final fields = editionBook(edition).toJson()
+              ..['coverUrl'] = book.cover;
+            await (db.update(
+              db.onlineEditions,
+            )..where((row) => row.id.equals(edition.id))).write(
+              OnlineEditionsCompanion(metadata: Value(jsonEncode(fields))),
+            );
           }
         }
         if (existing == null) {
@@ -390,6 +469,32 @@ class OnlineLibrary {
       (db.update(db.onlineWorks)..where((row) => row.id.equals(id))).write(
         OnlineWorksCompanion(onShelf: Value(value)),
       );
+
+  Future<OnlineCatalogUpdate> checkForUpdates(
+    OnlineShelfEntry entry,
+    SearchCancellation cancel,
+  ) => _withAutomatic(entry.source, cancel, (source, operation) async {
+    final before = await cachedCatalog(entry.edition, source);
+    final latest = before?.where((chapter) => !chapter.volume).lastOrNull;
+    final refreshed = await catalog(
+      entry.edition,
+      source,
+      operation,
+      refresh: true,
+    );
+    final chapters = refreshed.where((chapter) => !chapter.volume).toList();
+    final previousEnd = latest == null
+        ? -1
+        : chapters.lastIndexWhere((chapter) => chapter.id == latest.id);
+    return (
+      revision: source.revision,
+      chapters: chapters,
+      added: {
+        if (previousEnd >= 0)
+          for (final chapter in chapters.skip(previousEnd + 1)) chapter.id,
+      },
+    );
+  });
 
   Future<List<SourceChapter>?> cachedCatalog(
     OnlineEdition edition,
@@ -416,6 +521,7 @@ class OnlineLibrary {
     SearchCancellation cancel, {
     bool refresh = false,
   }) async {
+    final epoch = _epoch(edition.id);
     if (!refresh) {
       final local = await cachedCatalog(edition, source);
       if (local != null) return local;
@@ -436,6 +542,7 @@ class OnlineLibrary {
     }
     return db.transaction(() async {
       cancel.check();
+      if (epoch != _epoch(edition.id)) throw _cacheCleared;
       if ((await sourceById(source.id)).revision != source.revision) {
         throw const SourceException(
           SourceErrorKind.cancelled,
@@ -461,6 +568,28 @@ class OnlineLibrary {
       return chapters;
     });
   }
+
+  Future<void> invalidateCatalogCache(
+    OnlineEdition edition,
+    OnlineSource source,
+  ) => (db.delete(db.onlineCatalogs)..where(
+        (row) =>
+            row.editionId.equals(edition.id) &
+            row.revision.equals(source.revision),
+      ))
+      .go();
+
+  Future<void> invalidateChapterCache(
+    OnlineEdition edition,
+    OnlineSource source,
+    String chapterId,
+  ) => (db.delete(db.onlineCachedChapters)..where(
+        (row) =>
+            row.editionId.equals(edition.id) &
+            row.revision.equals(source.revision) &
+            row.nativeId.equals(chapterId),
+      ))
+      .go();
 
   Future<Set<String>> cachedChapters(
     OnlineEdition edition,
@@ -500,6 +629,7 @@ class OnlineLibrary {
     SearchCancellation cancel, {
     bool prefetch = false,
   }) async {
+    final epoch = _epoch(edition.id);
     final target = readable[index];
     if (target.locked) {
       throw const SourceException(
@@ -541,16 +671,20 @@ class OnlineLibrary {
       final body = await engine(source)
           .content(source, editionBook(fresh), target, next, cancel);
       cancel.check();
-      await db
-          .into(db.onlineCachedChapters)
-          .insertOnConflictUpdate(
-            OnlineCachedChaptersCompanion.insert(
-              editionId: edition.id,
-              revision: source.revision,
-              nativeId: target.id,
-              content: body,
-            ),
-          );
+      await db.transaction(() async {
+        cancel.check();
+        if (_epoch(edition.id) != epoch) throw _cacheCleared;
+        await db
+            .into(db.onlineCachedChapters)
+            .insertOnConflictUpdate(
+              OnlineCachedChaptersCompanion.insert(
+                editionId: edition.id,
+                revision: source.revision,
+                nativeId: target.id,
+                content: body,
+              ),
+            );
+      });
       return body;
     }();
     _fetches[key] = fetch;

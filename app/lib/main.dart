@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart'
+    show LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import 'core/l10n/l10n_helpers.dart';
 import 'core/navigation/app_router.dart';
 import 'core/theme/inkbox_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'core/widgets/ink_wash.dart';
 import 'data/platform/platform_bridge.dart';
 import 'data/providers/app_providers.dart';
 import 'features/online/source_settings.dart';
@@ -16,6 +19,11 @@ import 'l10n/app_localizations.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'LXGW WenKai Lite',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -23,11 +31,13 @@ void main() {
       systemNavigationBarColor: Colors.transparent,
     ),
   );
-  runApp(const ProviderScope(child: InkBoxApp()));
+  runApp(const ProviderScope(child: InkBoxApp(showLaunchArt: true)));
 }
 
 class InkBoxApp extends ConsumerStatefulWidget {
-  const InkBoxApp({super.key});
+  const InkBoxApp({super.key, this.showLaunchArt = false});
+
+  final bool showLaunchArt;
 
   @override
   ConsumerState<InkBoxApp> createState() => _InkBoxAppState();
@@ -62,7 +72,7 @@ class _InkBoxAppState extends ConsumerState<InkBoxApp> {
     if (!mounted || link is! String) return;
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    appRouter.go('/settings?tab=sources');
+    appRouter.go('/settings/sources');
     await WidgetsBinding.instance.endOfFrame;
     final navigator = rootNavigatorKey.currentContext;
     if (mounted && navigator != null && navigator.mounted) {
@@ -156,7 +166,7 @@ class _InkBoxAppState extends ConsumerState<InkBoxApp> {
                 systemNavigationBarColor: Colors.transparent,
                 systemNavigationBarIconBrightness: iconBrightness,
               ),
-              child: child!,
+              child: widget.showLaunchArt ? InkLaunch(child: child!) : child!,
             );
           },
           locale: appearance.resolvedLocale,

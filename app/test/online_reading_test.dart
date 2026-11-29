@@ -36,6 +36,29 @@ class _StubScript implements SourceScriptRuntime {
   }
 }
 
+class _BookListScript extends _StubScript {
+  String result = '[]';
+
+  @override
+  Future<Object?> run({
+    required List<String> scripts,
+    required String expression,
+    required SearchCancellation cancel,
+    String body = '',
+    SourceHandler? bridge,
+  }) async {
+    await bridge!('http', [
+      'get',
+      'https://qingyue.example/search',
+      '',
+      '{}',
+      true,
+      '',
+    ]);
+    return result;
+  }
+}
+
 OnlineLibrary _library(AppDatabase db, OnlineFixtureTransport transport) =>
     OnlineLibrary(db, SourceImporter(transport), {
       SourceEngineKind.legado: LegadoEngine(transport, _StubScript()),
@@ -150,6 +173,25 @@ void main() {
     );
   });
 
+  test('plain HTTPS and encoded one-click links keep the original file query', () async {
+    final uri = Uri.parse('https://files.example/download?channel=a%2Bb&part=one%2Ftwo');
+    transport.overrides[uri.toString()] = SourceResponse(uri, qingyueIndex());
+    for (final input in [
+      '  $uri\n',
+      'qread://import/auto?src=${Uri.encodeComponent(uri.toString())}',
+      'inkbox://sources/import?src=${Uri.encodeComponent(uri.toString())}',
+    ]) {
+      final preview = await library.importer.preview(input, SearchCancellation());
+      expect(preview.issues, isEmpty);
+      expect(preview.sources.single.engine, SourceEngineKind.qingyue);
+      expect(transport.requests.last, uri);
+    }
+    await expectLater(
+      library.importer.preview('yuedu://booksource/importonline?src=', SearchCancellation()),
+      throwsA(isA<SourceAddressException>()),
+    );
+  });
+
   test('source update is transactional, idempotent and retains local toggles and editions', () async {
     final original = await _add(library, legadoFixture);
     final sibling = await _add(library, qingyueIndex(url: original.sourceUrl));
@@ -239,6 +281,27 @@ void main() {
     offline.dispose();
   });
 
+  test('online update checking baselines the catalog and reports only newly appended chapters', () async {
+    final source = await _add(library, legadoFixture);
+    final cancel = SearchCancellation();
+    final books = await library.engine(source).search(source, 'Alpha', 1, cancel);
+    await library.open(books, addToShelf: true);
+    final entry = (await library.watchShelf().first).single;
+    final baseline = await library.checkForUpdates(entry, cancel);
+    expect(baseline.added, isEmpty);
+    expect(baseline.chapters, hasLength(2));
+
+    final url = Uri.parse('https://legado.example/toc/second');
+    transport.overrides[url.toString()] = SourceResponse(url,
+        '<li class="chapter"><a href="../text/one">Chapter One</a></li>'
+        '<li class="chapter"><a href="../text/two">Chapter Two</a></li>'
+        '<li class="chapter"><a href="../text/three">Chapter Three</a></li>');
+    final updated = await library.checkForUpdates(entry, cancel);
+    expect(updated.chapters.last.title, 'Chapter Three');
+    expect(updated.added, {'https://legado.example/text/three'});
+    expect((await library.checkForUpdates(entry, cancel)).added, isEmpty);
+  });
+
   test('aggregate search keeps successful results and never posts a cancelled batch', () async {
     final original = await _add(library, legadoFixture);
     final qingyue = await _add(library, qingyueIndex());
@@ -296,6 +359,12 @@ void main() {
     final cancel = SearchCancellation();
     final one = bridge.handler(first, cancel);
     final two = bridge.handler(second, cancel);
+    expect(await one('device', []), Platform.operatingSystem);
+    // Qingyue #240 appends this handler's result directly to its search URL.
+    expect(
+      await one('utf8ToGbkUrlEncoded', ['三国 A+B&']),
+      '%C8%FD%B9%FA%20A%2BB%26',
+    );
     await one('CookieJar', [true]);
     await one('cache.set', ['shared', 'first']);
     await one('cookie.setcookie', [
@@ -333,6 +402,83 @@ void main() {
     );
   });
 
+  test('Qingyue empty search and discovery distinguish site verification from no matches', () async {
+    final source = await _add(library, qingyueIndex());
+    final script = _BookListScript();
+    final engine = QingyueEngine(script, QingyueBridge(transport));
+    final cancel = SearchCancellation();
+    final uri = Uri.https('qingyue.example', '/search');
+    transport.overrides[uri.toString()] = SourceResponse(
+      uri,
+      '<title>Just a moment...</title>',
+      status: 403,
+      headers: const {
+        'cf-mitigated': ['challenge'],
+      },
+    );
+    final verification = throwsA(
+      isA<SourceException>().having(
+        (e) => e.kind,
+        'kind',
+        SourceErrorKind.verification,
+      ),
+    );
+    await expectLater(engine.search(source, '三国', 1, cancel), verification);
+    await expectLater(
+      engine.discoverBooks(
+        source,
+        const SourceDiscovery('分类', '/books'),
+        1,
+        cancel,
+      ),
+      verification,
+    );
+    script.result = '[{"name":"Other mirror","bookUrl":"/book/1"}]';
+    expect(
+      (await engine.search(source, '三国', 1, cancel)).single.title,
+      'Other mirror',
+    );
+    script.result = '[]';
+    transport.overrides[uri.toString()] = SourceResponse(uri, '<main></main>');
+    expect(await engine.search(source, '三国', 1, cancel), isEmpty);
+  });
+
+  test(
+    'HTTPS establishes TLS before writing a source request',
+    () async {
+      final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final firstByte = Completer<int>();
+      listener.listen((socket) async {
+        try {
+          firstByte.complete((await socket.first).first);
+        } finally {
+          socket.destroy();
+        }
+      });
+      final parent = Zone.current;
+      try {
+        await IOOverrides.runZoned(
+          () => expectLater(
+            PublicSourceTransport().request(
+              SourceRequest(Uri.parse('https://1.1.1.1/source.json')),
+              SearchCancellation(),
+            ),
+            throwsA(isA<SourceException>()),
+          ),
+          // Only the TCP endpoint is replaced; the production TLS handshake runs.
+          socketStartConnect: (host, port, {sourceAddress, sourcePort = 0}) {
+            expect((host as InternetAddress).address, '1.1.1.1');
+            expect(port, 443);
+            return parent.run(() => Socket.startConnect(listener.address, listener.port));
+          },
+        );
+        expect(await firstByte.future, 0x16, reason: 'Expected a TLS handshake record before HTTP');
+      } finally {
+        await listener.close();
+      }
+    },
+  );
+
   test(
     'public transport rejects LAN and loopback addresses before sending',
     () async {
@@ -357,6 +503,105 @@ void main() {
       );
     },
   );
+
+  test(
+    'synthetic DNS for a public name retries with a checked public A record',
+    () async {
+      final host = 'books.example.com';
+      final endpoint = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final received = Completer<String?>();
+      endpoint.listen((request) async {
+        received.complete(request.headers.value(HttpHeaders.hostHeader));
+        request.response.write('ok');
+        await request.response.close();
+      });
+      final resolved = <String>[];
+      final transport = PublicSourceTransport(
+        lookup: (_) async => [InternetAddress('198.18.1.1')],
+        lookupPublic: (name, _) async {
+          resolved.add(name);
+          return [InternetAddress('8.8.8.8')];
+        },
+      );
+      final parent = Zone.current;
+      try {
+        final response = await IOOverrides.runZoned(
+          () => transport.request(
+            SourceRequest(Uri.http(host, '/books')),
+            SearchCancellation(),
+          ),
+          socketStartConnect: (address, port, {sourceAddress, sourcePort = 0}) {
+            expect((address as InternetAddress).address, '8.8.8.8');
+            expect(port, 80);
+            return parent.run(
+              () => Socket.startConnect(endpoint.address, endpoint.port),
+            );
+          },
+        );
+        expect((response.text, await received.future), ('ok', host));
+        expect(resolved, [host]);
+      } finally {
+        await endpoint.close(force: true);
+      }
+    },
+  );
+
+  test('synthetic DNS recovery excludes local names, literals, mixed and private answers', () async {
+    for (final (host, system, fallbackCalls) in [
+      ('198.18.0.1', ['198.18.0.1'], 0),
+      ('library.local', ['198.19.0.8'], 0),
+      ('server.home.arpa', ['198.18.0.1'], 0),
+      ('example.org', ['198.18.0.1', '10.0.0.1'], 0),
+      ('example.org', ['127.0.0.1'], 0),
+      ('example.org', ['198.19.0.1'], 1),
+    ]) {
+      var calls = 0;
+      final transport = PublicSourceTransport(
+        lookup: (_) async => system.map(InternetAddress.new).toList(),
+        lookupPublic: (_, _) async {
+          calls++;
+          return [InternetAddress('8.8.8.8'), InternetAddress('10.0.0.1')];
+        },
+      );
+      await expectLater(
+        transport.request(
+          SourceRequest(Uri.http(host, '/')),
+          SearchCancellation(),
+        ),
+        throwsA(isA<NonPublicSourceAddress>()),
+      );
+      expect(calls, fallbackCalls, reason: host);
+    }
+  });
+
+  test('cancelling a source request stops its pending public lookup', () async {
+    final started = Completer<void>();
+    final cancelled = Completer<void>();
+    final cancel = SearchCancellation();
+    final transport = PublicSourceTransport(
+      lookup: (_) async => [InternetAddress('198.18.0.1')],
+      lookupPublic: (_, operation) async {
+        operation.listen(cancelled.complete);
+        started.complete();
+        await cancelled.future;
+        return [InternetAddress('8.8.8.8')];
+      },
+    );
+    final finished = expectLater(
+      transport.request(SourceRequest(Uri.https('example.org', '/')), cancel),
+      throwsA(
+        isA<SourceException>().having(
+          (e) => e.kind,
+          'kind',
+          SourceErrorKind.cancelled,
+        ),
+      ),
+    );
+    await started.future;
+    cancel.cancel();
+    await finished;
+    expect(cancelled.isCompleted, isTrue);
+  });
 
   test('source switching verifies content, preserves matching bookmarks, and rolls back failures', () async {
     final original = await _add(library, legadoFixture);
@@ -439,6 +684,110 @@ void main() {
     expect(await db.getAnnotationsFor(session.book.contentHash), hasLength(1));
     expect(await db.getAllAnnotations(includeOnline: false), isEmpty);
     next.dispose();
+  });
+
+  test(
+    'Legado sends Chinese GET and POST keywords in the declared encoding',
+    () async {
+      final config = (jsonDecode(legadoFixture) as List).single;
+      for (final isPost in [false, true]) {
+        final options = {
+          'charset': 'gbk',
+          if (isPost) ...{'method': 'POST', 'body': 'q={{key}}&p={{page}}'},
+        };
+        final path = isPost ? '/search' : '/search?q={{key}}&p={{page}}';
+        config['searchUrl'] = '$path,${jsonEncode(options)}';
+        config['header'] = jsonEncode({'Referer': '{{baseUrl}}'});
+        config['ruleSearch'] = {
+          'bookList': '.module ul li||.col1',
+          'bookUrl': 'a.0@href',
+          'name': 'a.0@text',
+          'author': 'a.1@text',
+        };
+        const expected = 'q=%C4%E3%BA%C3+%26&p=1';
+        final url = Uri.parse(
+          'https://legado.example/search${isPost ? '' : '?$expected'}',
+        );
+        transport.overrides[url.toString()] = SourceResponse(
+          url,
+          '<div class="module"><ul><li><a href="/book/42">你好</a>'
+          '<a href="/author/22">作者</a></li></ul></div>',
+        );
+        final source = await _add(library, jsonEncode(config));
+        final books = await library
+            .engine(source)
+            .search(source, '你好 &', 1, SearchCancellation());
+        expect((books.single.title, books.single.author), ('你好', '作者'));
+        final request = transport.sentRequests.last;
+        expect(request.headers['referer'], source.sourceUrl);
+        expect(isPost ? request.body : request.uri.query, expected);
+        if (isPost) {
+          expect(
+            request.headers['content-type'],
+            startsWith('application/x-www-form-urlencoded'),
+          );
+        }
+      }
+    },
+  );
+
+  test(
+    'Legado searches by a URL path and uses book links on the matched row',
+    () async {
+      final config = (jsonDecode(legadoFixture) as List).single;
+      config['searchUrl'] =
+          '/search/{{key}}?q={{java.encodeURI(key)}}&p={{page}}';
+      config['ruleSearch'] = {
+        'bookList': '@css:article > a',
+        'name': 'text',
+        'bookUrl': 'href',
+      };
+      final source = await _add(library, jsonEncode(config));
+      final url = Uri.parse('https://legado.example/search/A%20B?q=A+B&p=1');
+      transport.overrides[url.toString()] = SourceResponse(
+        url,
+        '<article><a href="/book/42">三国演义</a></article>',
+      );
+      final books = await library
+          .engine(source)
+          .search(source, 'A B', 1, SearchCancellation());
+      expect(books.single.title, '三国演义');
+      expect(books.single.nativeId, 'https://legado.example/book/42');
+    },
+  );
+
+  test('Legado sends literal text in JSON search bodies and reads list-valued JSONPath', () async {
+    final config = (jsonDecode(legadoFixture) as List).single;
+    config['searchUrl'] =
+        '/api,${jsonEncode({
+          'method': 'POST',
+          'body': {'query': '{{key}}', 'page': '{{page}}'},
+        })}';
+    config['ruleSearch'] = {
+      'bookList': r'$.data.books',
+      'name': 'title',
+      'bookUrl': 'url',
+    };
+    final source = await _add(library, jsonEncode(config));
+    final url = Uri.parse('https://legado.example/api');
+    const keyword = '三国 & "演义"';
+    transport.overrides[url.toString()] = SourceResponse(
+      url,
+      jsonEncode({
+        'data': {
+          'books': [
+            {'title': keyword, 'url': '/book/42'},
+          ],
+        },
+      }),
+    );
+    final books = await library
+        .engine(source)
+        .search(source, keyword, 1, SearchCancellation());
+    expect(books.single.title, keyword);
+    final request = transport.sentRequests.last;
+    expect(jsonDecode(request.body!), {'query': keyword, 'page': '1'});
+    expect(request.headers['content-type'], startsWith('application/json'));
   });
 
   test(

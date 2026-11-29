@@ -45,6 +45,7 @@ async function get(path) {
   return response.data;
 }
 async function search(key, page) {
+  if (!(await host.callHandler('device'))) throw Error('missing platform name');
   await host.callHandler('cache.set', 'keyword', key);
   return await get('/search?q=' + encodeURIComponent(key) + '&p=' + page);
 }
@@ -59,9 +60,15 @@ async function content(chapterId, bookurl, index) {
 }
 async function getfinds() { return JSON.stringify([
   {title:'Classics',url:'classics',type:0,width:1},
-  {title:'External',url:'https://example.com',type:1,width:3}
+  {title:'External',url:'https://example.com',type:1,width:3},
+  {title:'Era',type:2,width:0,chars:['Any','Classic'],default:'Any'},
+  {title:'Keyword',type:3,width:0,default:''},
+  {title:'Apply',type:4,width:0,action:"await host.callHandler('cache.set', 'applied', (await host.callHandler('cache.get', 'Era')) + ':' + (await host.callHandler('cache.get', 'Keyword')));"}
 ]); }
-async function find(url, page) { return get('/search?q=' + url + '&p=' + page); }
+async function find(url, page) {
+  const applied = await host.callHandler('cache.get', 'applied');
+  return get('/search?q=' + url + '&p=' + page + (applied ? '&filters=' + encodeURIComponent(applied) : ''));
+}
 </script></html>
 ''';
 
@@ -95,6 +102,7 @@ const _book = {
 
 class OnlineFixtureTransport implements SourceTransport {
   final requests = <Uri>[];
+  final sentRequests = <SourceRequest>[];
   final overrides = <String, SourceResponse>{};
   final pauses = <String, Future<void> Function()>{};
   bool offline = false;
@@ -107,6 +115,7 @@ class OnlineFixtureTransport implements SourceTransport {
     cancel.check();
     final uri = request.uri;
     requests.add(uri);
+    sentRequests.add(request);
     await pauses[uri.toString()]?.call();
     cancel.check();
     if (offline) {

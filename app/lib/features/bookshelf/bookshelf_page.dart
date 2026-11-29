@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,9 +10,12 @@ import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/ink_wash.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
+import '../importer/file_import_actions.dart';
 import 'shelf_sheets.dart';
+import 'work_presentation.dart';
 
 enum _BookSortMode { lastRead, addedAt, title, progress }
 
@@ -26,7 +29,6 @@ class BookshelfPage extends ConsumerStatefulWidget {
 }
 
 class _BookshelfPageState extends ConsumerState<BookshelfPage> {
-  ShelfFilterGroup _selectedGroup = ShelfFilterGroup.all;
   bool _isGrid = true;
   bool _showSearch = false;
   String _query = '';
@@ -44,14 +46,6 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
 
   List<Color> _paletteFor(Book book) {
     return _coverPalettes[book.title.hashCode.abs() % _coverPalettes.length];
-  }
-
-  bool _matchesGroup(Book b, ShelfFilterGroup group) {
-    return switch (group) {
-      ShelfFilterGroup.all => true,
-      ShelfFilterGroup.finished => isBookFinished(b),
-      ShelfFilterGroup.reading => !isBookFinished(b),
-    };
   }
 
   List<Book> _sortBooks(List<Book> input) {
@@ -78,6 +72,98 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     });
   }
 
+  Future<void> _markBooks(List<Book> books, {required bool finished}) async {
+    final db = ref.read(appDatabaseProvider);
+    for (final book in books) {
+      final double? nextRatio;
+      if (finished) {
+        nextRatio = 1;
+      } else if (book.progressRatio >= .99) {
+        nextRatio = book.currentChapterIndex == 0 && book.currentCharOffset == 0
+            ? 0
+            : .98;
+      } else {
+        nextRatio = null;
+      }
+      await db.updateBookMeta(
+        book.id,
+        shelfGroup: finished ? '已读完' : '在读',
+        progressRatio: nextRatio,
+      );
+    }
+    if (mounted) {
+      setState(() => _selectedIds.removeAll(books.map((book) => book.id)));
+    }
+  }
+
+  void _bookActions(Book book, List<Shelf> shelves, int activeShelfId) {
+    if (_selectedIds.isNotEmpty) {
+      _toggleSelect(book.id);
+      return;
+    }
+    final l10n = context.l10n;
+    final finished = isBookFinished(book);
+    final ids = [book.id];
+    showWorkActions(
+      context,
+      identity: WorkIdentity(
+        compact: true,
+        title: book.title,
+        author: localizedAuthor(l10n, book.author),
+        metadata: [
+          [
+            book.format,
+            localizedShelfName(
+              l10n,
+              shelves.where((shelf) => shelf.id == activeShelfId).firstOrNull,
+              isComic: false,
+            ),
+          ].join(' · '),
+          l10n.readProgressShort((book.progressRatio * 100).round().toString()),
+        ],
+        cover: _BookCoverArt(
+          book: book,
+          palette: _paletteFor(book),
+          compact: true,
+        ),
+      ),
+      actions: [
+        ShelfAction(
+          l10n.details,
+          Icons.info_outline,
+          () => context.push('/book/${book.id}'),
+        ),
+        ShelfAction(
+          l10n.moveShelf,
+          Icons.drive_file_move_outline,
+          () => _batchMoveShelf(shelves, activeShelfId, bookIds: ids),
+        ),
+        ShelfAction(
+          book.isPinned ? l10n.unpinFromShelf : l10n.pinToShelf,
+          Icons.push_pin_outlined,
+          () => ref
+              .read(appDatabaseProvider)
+              .updateBookMeta(book.id, isPinned: !book.isPinned),
+        ),
+        ShelfAction(
+          finished ? l10n.markReading : l10n.markFinished,
+          Icons.done_all,
+          () => _markBooks([book], finished: !finished),
+        ),
+        ShelfAction(
+          l10n.shelfDetailSelect,
+          Icons.checklist_outlined,
+          () => _toggleSelect(book.id),
+        ),
+      ],
+      remove: ShelfAction(
+        l10n.removeBooks,
+        Icons.delete_outline,
+        () => _batchRemoveBooks(bookIds: ids),
+      ),
+    );
+  }
+
   Future<void> _showSortSheet() async {
     final l10n = context.l10n;
     final picked = await showInkOptionSheet<_BookSortMode>(
@@ -98,10 +184,11 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
 
   Future<void> _batchMoveShelf(
     List<Shelf> shelves,
-    int currentShelfId,
-  ) async {
+    int currentShelfId, {
+    List<int>? bookIds,
+  }) async {
     final db = ref.read(appDatabaseProvider);
-    final ids = _selectedIds.toList(growable: false);
+    final ids = bookIds ?? _selectedIds.toList(growable: false);
     final targetShelfId = await showMoveToShelfDialog(
       context: context,
       db: db,
@@ -115,8 +202,9 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     if (!mounted) return;
     setState(() => _selectedIds.removeAll(ids));
     final updatedShelves = await db.getShelves('book');
-    final targetShelf =
-        updatedShelves.where((s) => s.id == targetShelfId).firstOrNull;
+    final targetShelf = updatedShelves
+        .where((s) => s.id == targetShelfId)
+        .firstOrNull;
     if (!mounted) return;
     final l10n = context.l10n;
     final targetName = localizedShelfName(l10n, targetShelf, isComic: false);
@@ -125,9 +213,9 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     );
   }
 
-  Future<void> _batchRemoveBooks() async {
+  Future<void> _batchRemoveBooks({List<int>? bookIds}) async {
     final l10n = context.l10n;
-    final ids = _selectedIds.toList(growable: false);
+    final ids = bookIds ?? _selectedIds.toList(growable: false);
     final count = ids.length;
     final choice = await showInkOptionSheet<String>(
       context: context,
@@ -173,17 +261,19 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     final shelves =
         ref.watch(bookShelvesStreamProvider).valueOrNull ?? const <Shelf>[];
     final rawActiveShelfId = ref.watch(activeBookShelfIdProvider);
-    final activeShelfId =
-        AppDatabase.resolveEffectiveShelfId(rawActiveShelfId, shelves);
+    final activeShelfId = AppDatabase.resolveEffectiveShelfId(
+      rawActiveShelfId,
+      shelves,
+    );
     final activeShelf = shelves.where((s) => s.id == activeShelfId).firstOrNull;
     final headerTitle = localizedShelfName(l10n, activeShelf, isComic: false);
+    final ink = tokens.inkMenu && widget.segments != null;
     final selecting = _selectedIds.isNotEmpty;
     final navBottomInset = KeyboardInsetPadding.remainingBottomPaddingOf(
       context,
       enabled: _showSearch,
     );
     final wide = isWideLayout(context);
-
     final shelf = SafeArea(
       bottom: false,
       child: Stack(
@@ -194,30 +284,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                 compact: true,
                 title: selecting
                     ? l10n.selectedCountBooks(_selectedIds.length)
-                    : headerTitle,
-                titleTrailing: selecting
-                    ? null
-                    : Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tokens.accentSoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: InkIconWidget(
-                          InkIcon.chevronDown,
-                          size: 13,
-                          color: tokens.accentPrimary,
-                        ),
-                      ),
-                onTitleTap: selecting
-                    ? null
-                    : () => showShelfSwitcherSheet(
-                          context: context,
-                          mediaKind: 'book',
-                        ),
+                    : l10n.navBooks,
                 actions: selecting
                     ? [
                         TextButton(
@@ -230,6 +297,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                       ]
                     : [
                         InkCircleButton(
+                          bare: true,
                           icon: InkIconWidget(
                             InkIcon.search,
                             size: 18,
@@ -242,8 +310,9 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                             if (!_showSearch) _query = '';
                           }),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4),
                         InkCircleButton(
+                          bare: true,
                           icon: InkIconWidget(
                             _isGrid ? InkIcon.list : InkIcon.grid,
                             size: 18,
@@ -252,8 +321,9 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                           tooltip: _isGrid ? l10n.listView : l10n.gridView,
                           onPressed: () => setState(() => _isGrid = !_isGrid),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4),
                         InkCircleButton(
+                          bare: true,
                           icon: InkIconWidget(
                             InkIcon.sort,
                             size: 17,
@@ -262,9 +332,23 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                           tooltip: l10n.sortBy,
                           onPressed: _showSortSheet,
                         ),
+                        if (ink)
+                          InkCircleButton(
+                            bare: true,
+                            icon: const InkIconWidget(InkIcon.plus, size: 19),
+                            tooltip: l10n.importLocalBooks,
+                            onPressed: () => ref
+                                .read(shelfFilePickerProvider)
+                                .pick(context, ref),
+                          ),
                       ],
               ),
-              if (widget.segments != null) widget.segments!,
+              InkShelfNavigation(
+                segments: widget.segments,
+                shelf: headerTitle,
+                onShelfTap: () =>
+                    showShelfSwitcherSheet(context: context, mediaKind: 'book'),
+              ),
               if (_showSearch)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
@@ -285,117 +369,91 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                     final shelfBooks = shelves.isEmpty
                         ? allBooks
                         : allBooks
-                            .where((b) =>
-                                AppDatabase.resolveEffectiveShelfId(
-                                    b.shelfId, shelves) ==
-                                activeShelfId)
-                            .toList();
+                              .where(
+                                (b) =>
+                                    AppDatabase.resolveEffectiveShelfId(
+                                      b.shelfId,
+                                      shelves,
+                                    ) ==
+                                    activeShelfId,
+                              )
+                              .toList();
                     final filtered = _sortBooks(
                       shelfBooks.where((b) {
-                        final groupMatch = _matchesGroup(b, _selectedGroup);
-                        final qMatch = _query.isEmpty ||
-                            b.title
-                                .toLowerCase()
-                                .contains(_query.toLowerCase()) ||
-                            b.author
-                                .toLowerCase()
-                                .contains(_query.toLowerCase());
-                        return groupMatch && qMatch;
+                        return _query.isEmpty ||
+                            b.title.toLowerCase().contains(
+                              _query.toLowerCase(),
+                            ) ||
+                            b.author.toLowerCase().contains(
+                              _query.toLowerCase(),
+                            );
                       }).toList(),
                     );
 
-                    final latest = shelfBooks.isEmpty
-                        ? null
-                        : shelfBooks.reduce(
-                            (a, b) => a.lastReadAtMs >= b.lastReadAtMs ? a : b,
-                          );
                     final bottomPad = navBottomInset + 80;
-
-                    return Column(
-                      children: [
-                        SizedBox(
-                          height: 38,
-                          child: ListView.separated(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            scrollDirection: Axis.horizontal,
-                            itemCount: ShelfFilterGroup.values.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (context, idx) {
-                              final grp = ShelfFilterGroup.values[idx];
-                              final active = _selectedGroup == grp;
-                              return InkPillChip(
-                                label: grp.labelOf(l10n),
-                                selected: active,
-                                elevated: true,
-                                onTap: () =>
-                                    setState(() => _selectedGroup = grp),
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Expanded(
-                          child: filtered.isEmpty
-                              ? Center(
-                                  child: SingleChildScrollView(
-                                    padding: EdgeInsets.only(
-                                      left: 24,
-                                      right: 24,
-                                      bottom: navBottomInset + 16,
+                    return filtered.isEmpty
+                        ? Center(
+                            child: SingleChildScrollView(
+                              padding: EdgeInsets.only(
+                                left: 24,
+                                right: 24,
+                                bottom: navBottomInset + 16,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkIconWidget(
+                                    InkIcon.bookshelf,
+                                    size: 42,
+                                    color: tokens.inkMuted,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    allBooks.isEmpty
+                                        ? l10n.emptyLibraryBooks
+                                        : (shelfBooks.isEmpty
+                                              ? l10n.emptyShelfBooks(
+                                                  headerTitle,
+                                                )
+                                              : l10n.onlineNoResults),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: tokens.inkMuted,
                                     ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
+                                  ),
+                                  if (shelfBooks.isEmpty) ...[
+                                    const SizedBox(height: 14),
+                                    Wrap(
+                                      spacing: 10,
+                                      runSpacing: 8,
+                                      alignment: WrapAlignment.center,
                                       children: [
-                                        InkIconWidget(
-                                          InkIcon.bookshelf,
-                                          size: 42,
-                                          color: tokens.inkMuted,
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          allBooks.isEmpty
-                                              ? l10n.emptyLibraryBooks
-                                              : (shelfBooks.isEmpty
-                                                  ? l10n.emptyShelfBooks(
-                                                      headerTitle)
-                                                  : l10n.emptyGroupBooks),
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: tokens.inkMuted,
-                                          ),
-                                        ),
-                                        if (shelfBooks.isEmpty) ...[
-                                          const SizedBox(height: 14),
-                                          Wrap(
-                                            spacing: 10,
-                                            runSpacing: 8,
-                                            alignment: WrapAlignment.center,
-                                            children: [
-                                              FilledButton.icon(
-                                                style: FilledButton.styleFrom(
+                                        FilledButton.icon(
+                                          style: ink
+                                              ? null
+                                              : FilledButton.styleFrom(
                                                   backgroundColor:
                                                       tokens.accentPrimary,
                                                   shape: const StadiumBorder(),
                                                 ),
-                                                onPressed: () => context.go(
-                                                  '/settings?tab=import',
-                                                ),
-                                                icon: InkIconWidget(
-                                                  InkIcon.importTray,
-                                                  size: 16,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onPrimary,
-                                                ),
-                                                label:
-                                                    Text(l10n.importLocalBooks),
-                                              ),
-                                              if (shelves.length > 1)
-                                                OutlinedButton(
-                                                  style:
-                                                      OutlinedButton.styleFrom(
+                                          onPressed: () => ref
+                                              .read(shelfFilePickerProvider)
+                                              .pick(context, ref),
+                                          icon: InkIconWidget(
+                                            InkIcon.importTray,
+                                            size: 16,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onPrimary,
+                                          ),
+                                          label: Text(l10n.importLocalBooks),
+                                        ),
+                                        if (shelves.length > 1)
+                                          OutlinedButton(
+                                            style: ink
+                                                ? null
+                                                : OutlinedButton.styleFrom(
                                                     shape:
                                                         const StadiumBorder(),
                                                     side: BorderSide(
@@ -403,119 +461,113 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                                                           tokens.subtleBorder,
                                                     ),
                                                   ),
-                                                  onPressed: () =>
-                                                      showShelfSwitcherSheet(
-                                                    context: context,
-                                                    mediaKind: 'book',
-                                                  ),
-                                                  child: Text(
-                                                    l10n.switchOtherShelf,
-                                                    style: TextStyle(
-                                                      color: tokens.inkPrimary,
-                                                    ),
-                                                  ),
+                                            onPressed: () =>
+                                                showShelfSwitcherSheet(
+                                                  context: context,
+                                                  mediaKind: 'book',
                                                 ),
-                                            ],
+                                            child: Text(
+                                              l10n.switchOtherShelf,
+                                              style: TextStyle(
+                                                color: tokens.inkPrimary,
+                                              ),
+                                            ),
                                           ),
-                                        ],
                                       ],
                                     ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          )
+                        : CustomScrollView(
+                            slivers: [
+                              if (_isGrid)
+                                SliverPadding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    14,
+                                    0,
+                                    14,
+                                    bottomPad,
+                                  ),
+                                  sliver: SliverGrid(
+                                    gridDelegate: adaptiveShelfGridDelegate(
+                                      context,
+                                      childAspectRatio: 0.62,
+                                    ),
+                                    delegate: SliverChildBuilderDelegate((
+                                      context,
+                                      i,
+                                    ) {
+                                      final book = filtered[i];
+                                      final isSelected = _selectedIds.contains(
+                                        book.id,
+                                      );
+                                      return _BookGridItem(
+                                        book: book,
+                                        palette: _paletteFor(book),
+                                        selected: isSelected,
+                                        onTap: () {
+                                          if (selecting) {
+                                            _toggleSelect(book.id);
+                                          } else {
+                                            context.push(
+                                              '/reader/book/${book.id}',
+                                            );
+                                          }
+                                        },
+                                        onLongPress: () => _bookActions(
+                                          book,
+                                          shelves,
+                                          activeShelfId,
+                                        ),
+                                      );
+                                    }, childCount: filtered.length),
                                   ),
                                 )
-                              : CustomScrollView(
-                                  slivers: [
-                                    if (latest != null &&
-                                        !selecting &&
-                                        _selectedGroup ==
-                                            ShelfFilterGroup.all &&
-                                        _query.isEmpty)
-                                      SliverPadding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                            14, 0, 14, 12),
-                                        sliver: SliverToBoxAdapter(
-                                          child: _ContinueReadingCard(
-                                            book: latest,
-                                            palette: _paletteFor(latest),
-                                            onTap: () => context.push(
-                                                '/reader/book/${latest.id}'),
-                                            onInfo: () => context
-                                                .push('/book/${latest.id}'),
-                                          ),
-                                        ),
-                                      ),
-                                    if (_isGrid)
-                                      SliverPadding(
-                                        padding: EdgeInsets.fromLTRB(
-                                            14, 0, 14, bottomPad),
-                                        sliver: SliverGrid(
-                                          gridDelegate:
-                                              adaptiveShelfGridDelegate(
-                                                context,
-                                                childAspectRatio: 0.62,
-                                              ),
-                                          delegate: SliverChildBuilderDelegate((
-                                            context,
-                                            i,
-                                          ) {
-                                            final book = filtered[i];
-                                            final isSelected = _selectedIds
-                                                .contains(book.id);
-                                            return _BookGridItem(
-                                              book: book,
-                                              palette: _paletteFor(book),
-                                              selected: isSelected,
-                                              onTap: () {
-                                                if (selecting) {
-                                                  _toggleSelect(book.id);
-                                                } else {
-                                                  context.push(
-                                                    '/reader/book/${book.id}',
-                                                  );
-                                                }
-                                              },
-                                              onLongPress: () =>
-                                                  _toggleSelect(book.id),
+                              else
+                                SliverPadding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    14,
+                                    0,
+                                    14,
+                                    bottomPad,
+                                  ),
+                                  sliver: SliverList.separated(
+                                    itemCount: filtered.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(height: 10),
+                                    itemBuilder: (context, i) {
+                                      final book = filtered[i];
+                                      final isSelected = _selectedIds.contains(
+                                        book.id,
+                                      );
+                                      return _BookListItem(
+                                        book: book,
+                                        palette: _paletteFor(book),
+                                        selected: isSelected,
+                                        onTap: () {
+                                          if (selecting) {
+                                            _toggleSelect(book.id);
+                                          } else {
+                                            context.push(
+                                              '/reader/book/${book.id}',
                                             );
-                                          }, childCount: filtered.length),
+                                          }
+                                        },
+                                        onLongPress: () => _bookActions(
+                                          book,
+                                          shelves,
+                                          activeShelfId,
                                         ),
-                                      )
-                                    else
-                                      SliverPadding(
-                                        padding: EdgeInsets.fromLTRB(
-                                            14, 0, 14, bottomPad),
-                                        sliver: SliverList.separated(
-                                          itemCount: filtered.length,
-                                          separatorBuilder: (_, _) =>
-                                              const SizedBox(height: 10),
-                                          itemBuilder: (context, i) {
-                                            final book = filtered[i];
-                                            final isSelected =
-                                                _selectedIds.contains(book.id);
-                                            return _BookListItem(
-                                              book: book,
-                                              palette: _paletteFor(book),
-                                              selected: isSelected,
-                                              onTap: () {
-                                                if (selecting) {
-                                                  _toggleSelect(book.id);
-                                                } else {
-                                                  context.push(
-                                                      '/reader/book/${book.id}');
-                                                }
-                                              },
-                                              onLongPress: () =>
-                                                  _toggleSelect(book.id),
-                                              onInfoTap: () => context
-                                                  .push('/book/${book.id}'),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                  ],
+                                        onInfoTap: () =>
+                                            context.push('/book/${book.id}'),
+                                      );
+                                    },
+                                  ),
                                 ),
-                        ),
-                      ],
-                    );
+                            ],
+                          );
                   },
                 ),
               ),
@@ -528,7 +580,8 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                 final selectedBooks = curBooks
                     .where((b) => _selectedIds.contains(b.id))
                     .toList();
-                final allFinished = selectedBooks.isNotEmpty &&
+                final allFinished =
+                    selectedBooks.isNotEmpty &&
                     selectedBooks.every(isBookFinished);
                 return Positioned(
                   left: 14,
@@ -580,37 +633,10 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                                   label: allFinished
                                       ? l10n.markReading
                                       : l10n.markFinished,
-                                  onTap: () async {
-                                    final db = ref.read(appDatabaseProvider);
-                                    for (final b in selectedBooks) {
-                                      if (allFinished) {
-                                        final nextRatio = b.progressRatio >= 0.99
-                                            ? ((b.currentChapterIndex == 0 &&
-                                                    b.currentCharOffset == 0)
-                                                ? 0.0
-                                                : 0.98)
-                                            : null;
-                                        await db.updateBookMeta(
-                                          b.id,
-                                          shelfGroup: '在读',
-                                          progressRatio: nextRatio,
-                                        );
-                                      } else {
-                                        await db.updateBookMeta(
-                                          b.id,
-                                          shelfGroup: '已读完',
-                                          progressRatio: 1.0,
-                                        );
-                                      }
-                                    }
-                                    if (mounted) {
-                                      setState(
-                                        () => _selectedIds.removeAll(
-                                          selectedBooks.map((book) => book.id),
-                                        ),
-                                      );
-                                    }
-                                  },
+                                  onTap: () => _markBooks(
+                                    selectedBooks,
+                                    finished: !allFinished,
+                                  ),
                                 ),
                               ),
                             ),
@@ -632,7 +658,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                 );
               },
             )
-          else
+          else if (!ink)
             Positioned(
               right: 18,
               bottom: navBottomInset + 18,
@@ -643,7 +669,8 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                onPressed: () => context.go('/settings?tab=import'),
+                onPressed: () =>
+                    ref.read(shelfFilePickerProvider).pick(context, ref),
                 child: InkIconWidget(
                   InkIcon.plus,
                   size: 20,
@@ -709,6 +736,17 @@ class _BookCoverArt extends StatelessWidget {
     final l10n = context.l10n;
     final hasCover =
         book.coverPath != null && File(book.coverPath!).existsSync();
+    if (InkBoxTokens.of(context).inkMenu) {
+      if (!hasCover) return InkThreadCover(title: book.title);
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: Image.file(
+          File(book.coverPath!),
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => InkThreadCover(title: book.title),
+        ),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(compact ? 10 : 11),
       child: Stack(
@@ -762,114 +800,6 @@ class _BookCoverArt extends StatelessWidget {
   }
 }
 
-class _ContinueReadingCard extends StatelessWidget {
-  const _ContinueReadingCard({
-    required this.book,
-    required this.palette,
-    required this.onTap,
-    required this.onInfo,
-  });
-
-  final Book book;
-  final List<Color> palette;
-  final VoidCallback onTap;
-  final VoidCallback onInfo;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = InkBoxTokens.of(context);
-    final l10n = context.l10n;
-    final pct = (book.progressRatio * 100).round();
-    final chTitle = localizedChapterTitle(l10n, book.currentChapterTitle);
-    return FloatingCard(
-      onTap: onTap,
-      onLongPress: onInfo,
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 48,
-            height: 64,
-            child: _BookCoverArt(book: book, palette: palette, compact: true),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    if (book.cloudFileSynced) ...[
-                      InkIconWidget(
-                        InkIcon.syncCloud,
-                        size: 12,
-                        color: tokens.accentPrimary,
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      l10n.continueReading,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.accentPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  book.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: tokens.inkPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$chTitle · $pct%',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: tokens.inkMuted),
-                ),
-                const SizedBox(height: 7),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: book.progressRatio.clamp(0.0, 1.0),
-                    minHeight: 3.5,
-                    backgroundColor: tokens.surfaceVariant,
-                    valueColor: AlwaysStoppedAnimation(tokens.accentPrimary),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: tokens.accentSoft,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: InkIconWidget(
-                InkIcon.play,
-                size: 16,
-                color: tokens.accentPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _BookGridItem extends StatelessWidget {
   const _BookGridItem({
     required this.book,
@@ -915,6 +845,37 @@ class _BookGridItem extends StatelessWidget {
       ],
     );
 
+    if (tokens.inkMenu) {
+      final l10n = context.l10n;
+      return InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(5),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: cover),
+            const SizedBox(height: 5),
+            Text(
+              book.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: inkTitleFont,
+                fontSize: 14,
+                color: tokens.inkPrimary,
+              ),
+            ),
+            Text(
+              '${localizedAuthor(l10n, book.author)} · $pct%',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: tokens.inkMuted),
+            ),
+          ],
+        ),
+      );
+    }
     if (tokens.isFloatingCard) {
       return FloatingCard(
         onTap: onTap,
@@ -1069,8 +1030,9 @@ class _BookListItem extends StatelessWidget {
                           value: book.progressRatio.clamp(0.0, 1.0),
                           minHeight: 3.5,
                           backgroundColor: tokens.surfaceVariant,
-                          valueColor:
-                              AlwaysStoppedAnimation(tokens.accentPrimary),
+                          valueColor: AlwaysStoppedAnimation(
+                            tokens.accentPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -1091,11 +1053,7 @@ class _BookListItem extends StatelessWidget {
           IconButton(
             tooltip: l10n.details,
             onPressed: onInfoTap,
-            icon: InkIconWidget(
-              InkIcon.more,
-              size: 17,
-              color: tokens.inkMuted,
-            ),
+            icon: InkIconWidget(InkIcon.more, size: 17, color: tokens.inkMuted),
           ),
         ],
       ),

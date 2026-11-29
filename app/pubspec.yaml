@@ -1,7 +1,7 @@
 name: inkbox
 description: "墨匣 (InkBox) — 本地书籍与漫画阅读器（Android 首发，面向五端架构）"
 publish_to: 'none'
-version: 0.0.3+3
+version: 0.1.1+1001
 
 environment:
   sdk: ^3.14.0
@@ -45,3 +45,11 @@ flutter:
   assets:
     - assets/txt_toc_rules.json
     - assets/ink_menu_mountains.png
+    - assets/ink_launch_wash.png
+    - assets/ink_brush.png
+    - assets/fonts/OFL.txt
+    - assets/source_runtime/
+  fonts:
+    - family: InkWenKai
+      fonts:
+        - asset: assets/fonts/LXGWWenKaiLite-Regular.ttf

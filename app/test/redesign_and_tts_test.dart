@@ -41,6 +41,7 @@ class _RedesignMockPlatformBridge implements PlatformBridge {
   double? lastBrightness;
   double? lastPlayedSpeed;
   double? lastAudioSpeed;
+  Uint8List? pdfBitmap;
 
   @override
   Stream<PlatformEvent> get events => eventCtrl.stream;
@@ -129,7 +130,7 @@ class _RedesignMockPlatformBridge implements PlatformBridge {
     int pageIndex, {
     double scale = 2.0,
   }) async =>
-      null;
+      pdfBitmap;
 }
 
 void main() {
@@ -912,7 +913,7 @@ void main() {
       await platform.eventCtrl.close();
     });
 
-    testWidgets('Reader hides chapter scrubber on tab, edits 3x3 tap zones & speed, and supports edge brightness + swipe-up bookmark', (tester) async {
+    testWidgets('Reader hides chapter scrubber on tab, edits tap zones and supports edge brightness and bookmark swipes', (tester) async {
       final db = AppDatabase.inMemory();
       final tmp = Directory.systemTemp.createTempSync('inkbox_reader_gestures_');
       final platform = _RedesignMockPlatformBridge();
@@ -1015,31 +1016,79 @@ void main() {
       expect(find.textContaining(RegExp(r'^亮度 \d+%$')), findsOneWidget);
       await tester.pump(const Duration(seconds: 2));
 
-      // 3. Upward swipe in body -> adds bookmark; second upward swipe -> removes bookmark
-      await tester.timedDragFrom(
-        const Offset(220, 500),
-        const Offset(0, -130),
-        const Duration(milliseconds: 180),
-      );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
-      await tester.pumpAndSettle();
-      final bms1 = (await tester.runAsync(() => db.getAnnotationsFor('gesture_hash_1')))!
-          .where((a) => !a.isDeleted && a.kind == 'bookmark')
-          .toList();
-      expect(bms1.length, 1);
-      expect(bms1.single.uuid, startsWith('bm_gesture_hash_1_'));
+      Future<List<Annotation>> bookmarks() async {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        await tester.pumpAndSettle();
+        return (await tester.runAsync(() => db.getAnnotationsFor('gesture_hash_1')))!
+            .where((a) => a.kind == 'bookmark')
+            .toList();
+      }
 
-      await tester.timedDragFrom(
-        const Offset(220, 500),
-        const Offset(0, -130),
-        const Duration(milliseconds: 180),
+      const body = Offset(220, 400);
+      const down = Offset(0, 130);
+      Future<void> swipe(Offset delta, {Offset from = body}) =>
+          tester.timedDragFrom(from, delta, const Duration(milliseconds: 180));
+
+      await swipe(down, from: const Offset(22, 400));
+      await swipe(const Offset(0, 35));
+      await swipe(const Offset(70, 85));
+      final cancelled = await tester.startGesture(body);
+      await cancelled.moveBy(down);
+      await cancelled.cancel();
+      final first = await tester.startGesture(body);
+      final second = await tester.startGesture(body + const Offset(80, 0));
+      await first.moveBy(down);
+      await second.up();
+      await first.up();
+      expect(await bookmarks(), isEmpty);
+
+      await swipe(down, from: const Offset(378, 32));
+      final original = (await bookmarks()).single;
+      expect(original.uuid, startsWith('bm_gesture_hash_1_'));
+      await swipe(down);
+      expect(await bookmarks(), isEmpty);
+      await swipe(down);
+      expect((await bookmarks()).single.uuid, original.uuid);
+      await swipe(-down);
+      expect(await bookmarks(), isEmpty);
+
+      await container.read(bookReaderSettingsProvider.notifier).update(
+        (s) => s.copyWith(pageTurnMode: PageTurnMode.scroll),
       );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
       await tester.pumpAndSettle();
-      final bms2 = (await tester.runAsync(() => db.getAnnotationsFor('gesture_hash_1')))!
-          .where((a) => !a.isDeleted && a.kind == 'bookmark')
-          .toList();
-      expect(bms2, isEmpty);
+      final scroll = tester.widget<ListView>(find.byType(ListView)).controller!;
+      expect(scroll.position.extentBefore, 0);
+      await swipe(down);
+      expect((await bookmarks()).single.locator, 'ch:0;off:0');
+      await swipe(down);
+      expect(await bookmarks(), isEmpty);
+
+      // Start away from the chapter head and cross it in one continuous drag.
+      scroll.jumpTo(80);
+      await tester.pump();
+      await swipe(down);
+      expect(await bookmarks(), isEmpty);
+      expect(scroll.position.extentBefore, 0);
+      await swipe(-down);
+      await tester.pumpAndSettle();
+      expect(scroll.position.extentBefore, greaterThan(0));
+      expect(await bookmarks(), isEmpty);
+
+      final runningHead = tester.getCenter(find.textContaining('第 1/1 章'));
+      await swipe(down, from: runningHead);
+      expect(await bookmarks(), hasLength(1));
+      await swipe(down, from: runningHead);
+      expect(await bookmarks(), isEmpty);
+
+      scroll.jumpTo(0);
+      await tester.pumpAndSettle();
+      final canvas = find.byType(ReaderHighlightCanvas);
+      final hold = await tester.startGesture(tester.getTopLeft(canvas) + const Offset(60, 12));
+      await tester.pump(const Duration(milliseconds: 600));
+      await hold.moveBy(down);
+      await hold.up();
+      expect(await bookmarks(), isEmpty);
+      expect(tester.widget<ReaderHighlightCanvas>(canvas).activeSelectionGlobal, isNotNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
@@ -1048,6 +1097,68 @@ void main() {
       await tester.runAsync(() async {
         await db.close();
         if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+      });
+    });
+
+    testWidgets('Native PDF bookmarks on a pull at fit size and preserves zoomed panning', (tester) async {
+      final db = AppDatabase.inMemory();
+      final platform = _RedesignMockPlatformBridge()
+        ..pdfBitmap = base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+        );
+      final tmp = Directory.systemTemp.createTempSync('inkbox_pdf_gesture_');
+      final file = File(p.join(tmp.path, 'page.pdf'))..writeAsStringSync('%PDF-1.7');
+      final bookId = await tester.runAsync(() => db.upsertBook(
+        BooksCompanion.insert(
+          contentHash: 'pdf-pull',
+          title: 'PDF',
+          format: 'PDF',
+          filePath: file.path,
+          addedAtMs: 1,
+          lastReadAtMs: 1,
+        ),
+      ));
+      final container = ProviderContainer(overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        platformBridgeProvider.overrideWithValue(platform),
+        rustCoreProvider.overrideWithValue(null),
+      ]);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: kInkBoxLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+          home: BookReaderPage(bookId: bookId!),
+        ),
+      ));
+      for (var i = 0; i < 12 && find.byType(InteractiveViewer).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+      final viewer = tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+      const start = Offset(330, 240);
+      Future<List<Annotation>> pull() async {
+        await tester.timedDragFrom(start, const Offset(5, 120), const Duration(milliseconds: 200));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        await tester.pumpAndSettle();
+        return (await tester.runAsync(() => db.getAnnotationsFor('pdf-pull')))!;
+      }
+      expect(await pull(), hasLength(1));
+      final transform = viewer.transformationController!;
+      transform.value = Matrix4.diagonal3Values(2, 2, 1);
+      await tester.pump();
+      expect(await pull(), hasLength(1));
+      transform.value = Matrix4.identity();
+      await tester.pump();
+      expect(await pull(), isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      container.dispose();
+      await platform.eventCtrl.close();
+      await tester.runAsync(() async {
+        await db.close();
+        tmp.deleteSync(recursive: true);
       });
     });
 

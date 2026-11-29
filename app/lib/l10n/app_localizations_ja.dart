@@ -10,6 +10,262 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get sourcePickerHint => '書籍ソース名・グループ・サイトを検索';
+
+  @override
+  String get sourceOrderImported => 'インポート順';
+
+  @override
+  String get sourceOrderName => 'ソース名順';
+
+  @override
+  String get sourceOrderLatency => '応答速度順';
+
+  @override
+  String get siteAddressUnsupported => '公開 HTTPS アドレスが必要です。';
+
+  @override
+  String get siteAlreadyOpen => '開いているソースのウェブページを先に閉じてください。';
+
+  @override
+  String get siteBack => '戻る';
+
+  @override
+  String get siteForward => '進む';
+
+  @override
+  String get sourceBrowserUnsupported =>
+      '内蔵ブラウザを開けません。Android System WebView を有効化し、最新版に更新してください。';
+
+  @override
+  String get shelfDetailSelect => '複数選択';
+
+  @override
+  String get shelfDetailCache => '本をキャッシュ';
+
+  @override
+  String get shelfDetailLatest => '最新の章';
+
+  @override
+  String get shelfDetailIntro => 'あらすじ';
+
+  @override
+  String get onlineCacheTitle => 'キャッシュ管理';
+
+  @override
+  String get onlineCacheSourceSettings => '書籍ソース設定';
+
+  @override
+  String get onlineCacheTotal => 'キャッシュ合計';
+
+  @override
+  String get onlineCacheImages => '画像キャッシュ';
+
+  @override
+  String get onlineCacheBooks => '書籍キャッシュ';
+
+  @override
+  String get onlineCacheCleanup => 'キャッシュの消去';
+
+  @override
+  String onlineCacheCovers(int count) {
+    return '表紙 $count 枚';
+  }
+
+  @override
+  String onlineCacheCatalogs(int count) {
+    return '目次 $count 件';
+  }
+
+  @override
+  String get onlineCachePrefetch => '先読みする章数';
+
+  @override
+  String get onlineCacheSearchThreads => '検索の同時実行数';
+
+  @override
+  String get onlineCacheDownloadThreads => 'ダウンロードの同時実行数';
+
+  @override
+  String get onlineCacheDownload => '読める章をすべて保存';
+
+  @override
+  String get onlineCacheRemove => '保存した章と目次を消去';
+
+  @override
+  String get onlineCacheClearPrompt => 'このキャッシュを消去しますか？';
+
+  @override
+  String get onlineCacheClearHint => '必要に応じて再取得できます。読書位置と注釈は保持されます。';
+
+  @override
+  String onlineCacheCount(int count) {
+    return '$count 章を保存済み';
+  }
+
+  @override
+  String get onlineCacheBookList => '保存済みの書籍';
+
+  @override
+  String onlineCacheRange(int min, int max) {
+    return '$min～$max の整数を入力してください';
+  }
+
+  @override
+  String get onlineCacheFinished => '読める章の保存が完了しました。';
+
+  @override
+  String get onlineCacheStopped => 'ダウンロードを停止しました。保存した章はオフラインで読めます。';
+
+  @override
+  String get qyLoginFormTitle => '書籍ソースのログイン';
+
+  @override
+  String get qyLoginSubmit => 'ログイン情報を送信';
+
+  @override
+  String qyLoginSendTo(String origin) {
+    return '送信すると、このソースは入力内容を $origin に送れます。';
+  }
+
+  @override
+  String qyLoginButtonConfirm(String action, String origin) {
+    return 'このソースが入力内容を使って $origin で「$action」を実行することを許可しますか？';
+  }
+
+  @override
+  String get qyLoginFailed => 'ソースはこのログイン操作を完了できませんでした。';
+
+  @override
+  String get qyLoginUnconfirmed => 'ソースがログイン結果を返しませんでした。';
+
+  @override
+  String get qyLoginActionDone => '操作が完了しました';
+
+  @override
+  String get qyLoginOriginMissing => 'ログインフォームの送信先となる HTTPS サイトがソースに指定されていません。';
+
+  @override
+  String get sourceOpenVerification => 'サイトで確認';
+
+  @override
+  String get sourceWebsiteLogin => '書籍ソースにログイン';
+
+  @override
+  String get sourceForgetSession => 'ログインを解除';
+
+  @override
+  String get sourceLoginCleared => 'この書籍ソースのログイン状態を消去しました';
+
+  @override
+  String get sourceLoginScriptOnly => 'このソースには専用のログインフォームまたはスクリプトが必要です。';
+
+  @override
+  String get sourceReadDisplayed => 'このページを使用';
+
+  @override
+  String get sourceUseAccount => 'このセッションを使用';
+
+  @override
+  String get sourceReturnRetry => '戻って再試行';
+
+  @override
+  String get sourcePageNotReady => 'ログインを保存する前に、ソースのサイトに戻ってください。';
+
+  @override
+  String get sourceVerificationPageNotReady =>
+      '元のページを読み込めませんでした。認証を完了してから保存してください。';
+
+  @override
+  String get sourceLoginSaved => 'このソースのログイン状態を保存しました';
+
+  @override
+  String get settingsLibraryManagement => '本棚管理';
+
+  @override
+  String get settingsImportManagement => 'インポート管理';
+
+  @override
+  String get settingsSourceManagement => '書籍ソース管理';
+
+  @override
+  String get shelfResume => '続きを読む';
+
+  @override
+  String get shelfResumeComic => '続きを読む';
+
+  @override
+  String get readerGestureLabel => 'ジェスチャー';
+
+  @override
+  String get readerTurnCurl => 'カール';
+
+  @override
+  String get glassAppearanceDesc => 'オーバーレイを半透明にする';
+
+  @override
+  String get sourceEnabledOnly => '有効';
+
+  @override
+  String get sourceFailed => '失敗';
+
+  @override
+  String get sourceAutoDetect => 'エンジンを自動検出';
+
+  @override
+  String get sourceLink => 'リンク';
+
+  @override
+  String get sourceScan => 'スキャン';
+
+  @override
+  String get onlineCheckUpdates => '更新を確認';
+
+  @override
+  String get onlineNewChapters => '新章あり';
+
+  @override
+  String get onlineNoNewChapters => '新章なし';
+
+  @override
+  String get onlineLastChecked => '最終確認';
+
+  @override
+  String get onlineSearchActive => '検索中';
+
+  @override
+  String get searchScopeAll => 'すべての書籍ソース';
+
+  @override
+  String searchScopeSelected(int count) {
+    return '$count 件の書籍ソースを選択中';
+  }
+
+  @override
+  String get searchScopeUnavailable => '選択した書籍ソースは無効か、検索に対応していません';
+
+  @override
+  String get readerFormLabel => '閲覧形式';
+
+  @override
+  String get readerPaperLabel => '紙色';
+
+  @override
+  String get readerMarginLabel => '余白';
+
+  @override
+  String get onlineBooksStat => 'オンライン';
+
+  @override
+  String get onlineSortAscending => '昇順';
+
+  @override
+  String get onlineSortDescending => '降順';
+
+  @override
+  String get onlineRetest => '再計測';
+
+  @override
   String get navOnline => 'オンライン';
 
   @override
@@ -46,10 +302,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceInput => 'ソースのURL、JSON、HTML';
 
   @override
-  String get sourceImportHelp => 'Legado と Qingyue のリンクとソースファイルに対応。';
+  String get sourceImportHelp =>
+      'HTTPS の書源ファイル URL、または Legado・軽悦時光のインポートリンクを貼り付けてください。JSON や HTML も読み込めます。';
+
+  @override
+  String get sourceWebPageHint =>
+      'このリンクは通常のウェブページを開きます。書源ファイルのダウンロード URL かワンタップインポートリンクをコピーしてください。';
+
+  @override
+  String get sourceImportAddressHint =>
+      '公開されている書源の完全な HTTP(S) URL かワンタップインポートリンクを入力してください。';
+
+  @override
+  String get sourceImportNonPublicAddress =>
+      'このホストは公開 IP アドレスに解決されません。DNS またはプロキシの設定を確認し、書源リンクを再試行してください。';
 
   @override
   String get sourceEmpty => 'ソースがありません';
+
+  @override
+  String get sourceNoSearch => '検索に対応したソースが有効になっていません';
 
   @override
   String get sourceReplace => '上書き';
@@ -67,6 +339,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceNetwork => '通信エラー';
 
   @override
+  String get sourceVerification => 'サイトで人間による認証が必要です';
+
+  @override
   String get sourceInvalid => '解析エラー';
 
   @override
@@ -79,10 +354,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceNoDiscover => '発見に対応する有効なソースがありません';
 
   @override
+  String get sourceNoLogin => 'このソースではログインできません。';
+
+  @override
   String get sourceSelect => 'ソースを選択';
 
   @override
   String get onlineTitle => 'オンライン読書';
+
+  @override
+  String get onlineShelfTitle => 'オンライン本棚';
 
   @override
   String get onlineSearchHint => '題名または著者を検索';
@@ -98,6 +379,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get onlineRemove => '本棚から削除';
+
+  @override
+  String get onlineAdded => 'オンライン本棚に追加しました';
 
   @override
   String get onlineRead => '読む';
@@ -528,6 +812,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get noAnnotationsHint => 'しおりやメモはまだありません';
+
+  @override
+  String get noSavedBookmarks => 'この本にはまだしおりがありません';
+
+  @override
+  String get noSavedHighlights => 'この本にはまだハイライトやメモがありません';
 
   @override
   String get bookmarkTag => 'しおり';
@@ -1037,6 +1327,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get readerTabToc => '目次';
+
+  @override
+  String get readerFormEbook => '電子書籍';
+
+  @override
+  String get readerFormBound => '装丁';
+
+  @override
+  String get readerBoundPinchHint => 'ピンチインで電子書籍表示に戻る';
 
   @override
   String get readerTabDark => 'ダーク';
@@ -1958,7 +2257,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get historyComics => '漫画';
 
   @override
-  String get themeInkWash => '水墨';
+  String get themeInkWash => '宣紙';
 
   @override
   String get localBackupTitle => 'ローカルバックアップ';
@@ -1996,5 +2295,72 @@ class AppLocalizationsJa extends AppLocalizations {
   String get workingDirectoryChoose => '書籍と漫画の保存先を選択';
 
   @override
+  String get chooseDirectoryBeforeImport => '先に、インポートする書籍や漫画の保存先フォルダーを選んでください。';
+
+  @override
+  String get chooseDirectoryAction => 'フォルダーを選択';
+
+  @override
   String get errWorkDirectory => '読み書きが可能な作業フォルダを選択してください';
+
+  @override
+  String get readerPanelNotes => 'ノート';
+
+  @override
+  String get readerPanelLocate => '現在の章に移動';
+
+  @override
+  String get readerPanelHighlight => 'メモ・ハイライト';
+
+  @override
+  String get readerPanelNoteHint => '空欄の場合はハイライトのみ保存します';
+
+  @override
+  String readerPanelColor(String color) {
+    return 'マーカーの色 $color';
+  }
+
+  @override
+  String get readerPanelExcerpt => '引用テキスト';
+
+  @override
+  String get readerPanelPalette => 'ハイライトの色';
+
+  @override
+  String get readerPanelNoteLabel => 'メモ（任意）';
+
+  @override
+  String readerPanelChapterCount(int count) {
+    return '全 $count 章';
+  }
+
+  @override
+  String get sourceLoginMenu => 'その他のオプション';
+
+  @override
+  String get sourceLoginViewHeader => 'ログインヘッダーを表示';
+
+  @override
+  String get sourceLoginClearHeader => 'ログインヘッダーを消去';
+
+  @override
+  String get sourceLoginHeaderEmpty => '保存されたログインヘッダーはありません';
+
+  @override
+  String get sourceLoginHeaderCopied => 'ログインヘッダーをコピーしました';
+
+  @override
+  String get sourceOpenLoginWeb => 'Webログインを開く';
+
+  @override
+  String get sourceLoginFormFailed => 'ログインスクリプトの実行に失敗しました';
+
+  @override
+  String get readerRefreshChapter => 'この章を更新';
+
+  @override
+  String get readerRefreshCatalog => '目次を更新';
+
+  @override
+  String get readerReloadToc => '目次を再読み込み';
 }

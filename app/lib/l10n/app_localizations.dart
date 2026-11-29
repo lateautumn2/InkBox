@@ -100,6 +100,486 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @sourcePickerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索书源、分组或网址'**
+  String get sourcePickerHint;
+
+  /// No description provided for @sourceOrderImported.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入顺序'**
+  String get sourceOrderImported;
+
+  /// No description provided for @sourceOrderName.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源名称'**
+  String get sourceOrderName;
+
+  /// No description provided for @sourceOrderLatency.
+  ///
+  /// In zh, this message translates to:
+  /// **'响应最快'**
+  String get sourceOrderLatency;
+
+  /// No description provided for @siteAddressUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'此网页需要有效的公开 HTTPS 地址。'**
+  String get siteAddressUnsupported;
+
+  /// No description provided for @siteAlreadyOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有书源网页打开，请先返回。'**
+  String get siteAlreadyOpen;
+
+  /// No description provided for @siteBack.
+  ///
+  /// In zh, this message translates to:
+  /// **'后退'**
+  String get siteBack;
+
+  /// No description provided for @siteForward.
+  ///
+  /// In zh, this message translates to:
+  /// **'前进'**
+  String get siteForward;
+
+  /// No description provided for @sourceBrowserUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法启动内置网页。请检查 Android 系统 WebView 是否已启用并更新。'**
+  String get sourceBrowserUnsupported;
+
+  /// No description provided for @shelfDetailSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'多选'**
+  String get shelfDetailSelect;
+
+  /// No description provided for @shelfDetailCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存书籍'**
+  String get shelfDetailCache;
+
+  /// No description provided for @shelfDetailLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新章节'**
+  String get shelfDetailLatest;
+
+  /// No description provided for @shelfDetailIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'简介'**
+  String get shelfDetailIntro;
+
+  /// No description provided for @onlineCacheTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存管理'**
+  String get onlineCacheTitle;
+
+  /// No description provided for @onlineCacheSourceSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源设置'**
+  String get onlineCacheSourceSettings;
+
+  /// No description provided for @onlineCacheTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存总量'**
+  String get onlineCacheTotal;
+
+  /// No description provided for @onlineCacheImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片缓存'**
+  String get onlineCacheImages;
+
+  /// No description provided for @onlineCacheBooks.
+  ///
+  /// In zh, this message translates to:
+  /// **'书本缓存'**
+  String get onlineCacheBooks;
+
+  /// No description provided for @onlineCacheCleanup.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存清理'**
+  String get onlineCacheCleanup;
+
+  /// No description provided for @onlineCacheCovers.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 张封面'**
+  String onlineCacheCovers(int count);
+
+  /// No description provided for @onlineCacheCatalogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个目录'**
+  String onlineCacheCatalogs(int count);
+
+  /// No description provided for @onlineCachePrefetch.
+  ///
+  /// In zh, this message translates to:
+  /// **'预缓存章数'**
+  String get onlineCachePrefetch;
+
+  /// No description provided for @onlineCacheSearchThreads.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索线程'**
+  String get onlineCacheSearchThreads;
+
+  /// No description provided for @onlineCacheDownloadThreads.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存线程'**
+  String get onlineCacheDownloadThreads;
+
+  /// No description provided for @onlineCacheDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存全部可读章节'**
+  String get onlineCacheDownload;
+
+  /// No description provided for @onlineCacheRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除已缓存的章节与目录'**
+  String get onlineCacheRemove;
+
+  /// No description provided for @onlineCacheClearPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除这部分缓存？'**
+  String get onlineCacheClearPrompt;
+
+  /// No description provided for @onlineCacheClearHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已下载的内容可重新获取。阅读进度和批注会保留。'**
+  String get onlineCacheClearHint;
+
+  /// No description provided for @onlineCacheCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存 {count} 章'**
+  String onlineCacheCount(int count);
+
+  /// No description provided for @onlineCacheBookList.
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存书籍'**
+  String get onlineCacheBookList;
+
+  /// No description provided for @onlineCacheRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 {min} 到 {max} 的整数'**
+  String onlineCacheRange(int min, int max);
+
+  /// No description provided for @onlineCacheFinished.
+  ///
+  /// In zh, this message translates to:
+  /// **'可读章节已缓存完成'**
+  String get onlineCacheFinished;
+
+  /// No description provided for @onlineCacheStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存已停止，已下载章节可离线阅读。'**
+  String get onlineCacheStopped;
+
+  /// No description provided for @qyLoginFormTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源登录'**
+  String get qyLoginFormTitle;
+
+  /// No description provided for @qyLoginSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交登录'**
+  String get qyLoginSubmit;
+
+  /// No description provided for @qyLoginSendTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交后，此书源可将填写的信息发送到 {origin}。'**
+  String qyLoginSendTo(String origin);
+
+  /// No description provided for @qyLoginButtonConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许此书源使用已填写的信息，在 {origin} 执行「{action}」？'**
+  String qyLoginButtonConfirm(String action, String origin);
+
+  /// No description provided for @qyLoginFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源未能完成此次登录操作。'**
+  String get qyLoginFailed;
+
+  /// No description provided for @qyLoginUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源未返回登录结果。'**
+  String get qyLoginUnconfirmed;
+
+  /// No description provided for @qyLoginActionDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作已完成'**
+  String get qyLoginActionDone;
+
+  /// No description provided for @qyLoginOriginMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'此书源未声明可接收登录表单的 HTTPS 网站。'**
+  String get qyLoginOriginMissing;
+
+  /// No description provided for @sourceOpenVerification.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往验证'**
+  String get sourceOpenVerification;
+
+  /// No description provided for @sourceWebsiteLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源登录'**
+  String get sourceWebsiteLogin;
+
+  /// No description provided for @sourceForgetSession.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除登录'**
+  String get sourceForgetSession;
+
+  /// No description provided for @sourceLoginCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清除此书源的网页登录状态'**
+  String get sourceLoginCleared;
+
+  /// No description provided for @sourceLoginScriptOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'此书源要求专用登录脚本或表单，当前无法使用网页登录。'**
+  String get sourceLoginScriptOnly;
+
+  /// No description provided for @sourceReadDisplayed.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用当前页重试'**
+  String get sourceReadDisplayed;
+
+  /// No description provided for @sourceUseAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用此登录会话'**
+  String get sourceUseAccount;
+
+  /// No description provided for @sourceReturnRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回重试'**
+  String get sourceReturnRetry;
+
+  /// No description provided for @sourcePageNotReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'请返回书源网站后再保存登录。'**
+  String get sourcePageNotReady;
+
+  /// No description provided for @sourceVerificationPageNotReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'原页面尚未加载成功。完成验证后再保存。'**
+  String get sourceVerificationPageNotReady;
+
+  /// No description provided for @sourceLoginSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存此书源的网页登录会话'**
+  String get sourceLoginSaved;
+
+  /// No description provided for @settingsLibraryManagement.
+  ///
+  /// In zh, this message translates to:
+  /// **'书架管理'**
+  String get settingsLibraryManagement;
+
+  /// No description provided for @settingsImportManagement.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入管理'**
+  String get settingsImportManagement;
+
+  /// No description provided for @settingsSourceManagement.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源管理'**
+  String get settingsSourceManagement;
+
+  /// No description provided for @shelfResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'续读'**
+  String get shelfResume;
+
+  /// No description provided for @shelfResumeComic.
+  ///
+  /// In zh, this message translates to:
+  /// **'续看'**
+  String get shelfResumeComic;
+
+  /// No description provided for @readerGestureLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'手势'**
+  String get readerGestureLabel;
+
+  /// No description provided for @readerTurnCurl.
+  ///
+  /// In zh, this message translates to:
+  /// **'卷曲'**
+  String get readerTurnCurl;
+
+  /// No description provided for @glassAppearanceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'浮层玻璃效果'**
+  String get glassAppearanceDesc;
+
+  /// No description provided for @sourceEnabledOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用'**
+  String get sourceEnabledOnly;
+
+  /// No description provided for @sourceFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'失效'**
+  String get sourceFailed;
+
+  /// No description provided for @sourceAutoDetect.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动识别引擎'**
+  String get sourceAutoDetect;
+
+  /// No description provided for @sourceLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络链接'**
+  String get sourceLink;
+
+  /// No description provided for @sourceScan.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫码'**
+  String get sourceScan;
+
+  /// No description provided for @onlineCheckUpdates.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新'**
+  String get onlineCheckUpdates;
+
+  /// No description provided for @onlineNewChapters.
+  ///
+  /// In zh, this message translates to:
+  /// **'有新章'**
+  String get onlineNewChapters;
+
+  /// No description provided for @onlineNoNewChapters.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无新章'**
+  String get onlineNoNewChapters;
+
+  /// No description provided for @onlineLastChecked.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次检查'**
+  String get onlineLastChecked;
+
+  /// No description provided for @onlineSearchActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索中'**
+  String get onlineSearchActive;
+
+  /// No description provided for @searchScopeAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部书源'**
+  String get searchScopeAll;
+
+  /// No description provided for @searchScopeSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 个书源'**
+  String searchScopeSelected(int count);
+
+  /// No description provided for @searchScopeUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选书源已停用或不支持搜索'**
+  String get searchScopeUnavailable;
+
+  /// No description provided for @readerFormLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读形态'**
+  String get readerFormLabel;
+
+  /// No description provided for @readerPaperLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'纸墨'**
+  String get readerPaperLabel;
+
+  /// No description provided for @readerMarginLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'页边距'**
+  String get readerMarginLabel;
+
+  /// No description provided for @onlineBooksStat.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线书'**
+  String get onlineBooksStat;
+
+  /// No description provided for @onlineSortAscending.
+  ///
+  /// In zh, this message translates to:
+  /// **'正序'**
+  String get onlineSortAscending;
+
+  /// No description provided for @onlineSortDescending.
+  ///
+  /// In zh, this message translates to:
+  /// **'倒序'**
+  String get onlineSortDescending;
+
+  /// No description provided for @onlineRetest.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新测速'**
+  String get onlineRetest;
+
   /// No description provided for @navOnline.
   ///
   /// In zh, this message translates to:
@@ -175,14 +655,38 @@ abstract class AppLocalizations {
   /// No description provided for @sourceImportHelp.
   ///
   /// In zh, this message translates to:
-  /// **'支持 Legado 和轻悦时光链接及原始书源文件。'**
+  /// **'可直接粘贴 HTTPS 书源文件地址、阅读或轻悦时光的一键导入链接，也可导入原始 JSON / HTML。'**
   String get sourceImportHelp;
+
+  /// No description provided for @sourceWebPageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接打开的是普通网页。请复制书源文件的下载地址或一键导入链接。'**
+  String get sourceWebPageHint;
+
+  /// No description provided for @sourceImportAddressHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入完整的公开 HTTP(S) 书源地址或一键导入链接。'**
+  String get sourceImportAddressHint;
+
+  /// No description provided for @sourceImportNonPublicAddress.
+  ///
+  /// In zh, this message translates to:
+  /// **'此域名解析到非公网地址。请检查 DNS 或代理设置，再重试书源链接。'**
+  String get sourceImportNonPublicAddress;
 
   /// No description provided for @sourceEmpty.
   ///
   /// In zh, this message translates to:
   /// **'尚未导入书源'**
   String get sourceEmpty;
+
+  /// No description provided for @sourceNoSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有已启用且支持搜索的书源'**
+  String get sourceNoSearch;
 
   /// No description provided for @sourceReplace.
   ///
@@ -214,6 +718,12 @@ abstract class AppLocalizations {
   /// **'网络失败'**
   String get sourceNetwork;
 
+  /// No description provided for @sourceVerification.
+  ///
+  /// In zh, this message translates to:
+  /// **'网站需要人工验证'**
+  String get sourceVerification;
+
   /// No description provided for @sourceInvalid.
   ///
   /// In zh, this message translates to:
@@ -238,6 +748,12 @@ abstract class AppLocalizations {
   /// **'没有已启用且支持发现的书源'**
   String get sourceNoDiscover;
 
+  /// No description provided for @sourceNoLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前书源未提供登录入口。'**
+  String get sourceNoLogin;
+
   /// No description provided for @sourceSelect.
   ///
   /// In zh, this message translates to:
@@ -249,6 +765,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'在线阅读'**
   String get onlineTitle;
+
+  /// No description provided for @onlineShelfTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线书架'**
+  String get onlineShelfTitle;
 
   /// No description provided for @onlineSearchHint.
   ///
@@ -279,6 +801,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'移出书架'**
   String get onlineRemove;
+
+  /// No description provided for @onlineAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入在线书架'**
+  String get onlineAdded;
 
   /// No description provided for @onlineRead.
   ///
@@ -1047,6 +1575,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂无书签或划线笔记'**
   String get noAnnotationsHint;
+
+  /// No description provided for @noSavedBookmarks.
+  ///
+  /// In zh, this message translates to:
+  /// **'这本书还没有书签'**
+  String get noSavedBookmarks;
+
+  /// No description provided for @noSavedHighlights.
+  ///
+  /// In zh, this message translates to:
+  /// **'这本书还没有划线或笔记'**
+  String get noSavedHighlights;
 
   /// No description provided for @bookmarkTag.
   ///
@@ -1929,6 +2469,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'目录'**
   String get readerTabToc;
+
+  /// No description provided for @readerFormEbook.
+  ///
+  /// In zh, this message translates to:
+  /// **'电子书'**
+  String get readerFormEbook;
+
+  /// No description provided for @readerFormBound.
+  ///
+  /// In zh, this message translates to:
+  /// **'仿真'**
+  String get readerFormBound;
+
+  /// No description provided for @readerBoundPinchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'双指捏合 · 回到电子书'**
+  String get readerBoundPinchHint;
 
   /// No description provided for @readerTabDark.
   ///
@@ -3661,7 +4219,7 @@ abstract class AppLocalizations {
   /// No description provided for @themeInkWash.
   ///
   /// In zh, this message translates to:
-  /// **'水墨'**
+  /// **'宣纸'**
   String get themeInkWash;
 
   /// No description provided for @localBackupTitle.
@@ -3724,11 +4282,137 @@ abstract class AppLocalizations {
   /// **'选择存放书籍和漫画的目录'**
   String get workingDirectoryChoose;
 
+  /// No description provided for @chooseDirectoryBeforeImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先选择工作目录，用来存放导入的书籍和漫画。'**
+  String get chooseDirectoryBeforeImport;
+
+  /// No description provided for @chooseDirectoryAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择目录'**
+  String get chooseDirectoryAction;
+
   /// No description provided for @errWorkDirectory.
   ///
   /// In zh, this message translates to:
   /// **'请重新选择一个可读写的工作目录'**
   String get errWorkDirectory;
+
+  /// No description provided for @readerPanelNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'笔记'**
+  String get readerPanelNotes;
+
+  /// No description provided for @readerPanelLocate.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位当前章'**
+  String get readerPanelLocate;
+
+  /// No description provided for @readerPanelHighlight.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加笔记 / 高亮'**
+  String get readerPanelHighlight;
+
+  /// No description provided for @readerPanelNoteHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'不填则仅保存高亮'**
+  String get readerPanelNoteHint;
+
+  /// No description provided for @readerPanelColor.
+  ///
+  /// In zh, this message translates to:
+  /// **'标记颜色 {color}'**
+  String readerPanelColor(String color);
+
+  /// No description provided for @readerPanelExcerpt.
+  ///
+  /// In zh, this message translates to:
+  /// **'引用文本'**
+  String get readerPanelExcerpt;
+
+  /// No description provided for @readerPanelPalette.
+  ///
+  /// In zh, this message translates to:
+  /// **'高亮颜色'**
+  String get readerPanelPalette;
+
+  /// No description provided for @readerPanelNoteLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'笔记内容（可选）'**
+  String get readerPanelNoteLabel;
+
+  /// No description provided for @readerPanelChapterCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 章'**
+  String readerPanelChapterCount(int count);
+
+  /// No description provided for @sourceLoginMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多选项'**
+  String get sourceLoginMenu;
+
+  /// No description provided for @sourceLoginViewHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看登录请求头'**
+  String get sourceLoginViewHeader;
+
+  /// No description provided for @sourceLoginClearHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除登录请求头'**
+  String get sourceLoginClearHeader;
+
+  /// No description provided for @sourceLoginHeaderEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前未保存登录请求头'**
+  String get sourceLoginHeaderEmpty;
+
+  /// No description provided for @sourceLoginHeaderCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制登录请求头'**
+  String get sourceLoginHeaderCopied;
+
+  /// No description provided for @sourceOpenLoginWeb.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开网页登录'**
+  String get sourceOpenLoginWeb;
+
+  /// No description provided for @sourceLoginFormFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录脚本执行失败'**
+  String get sourceLoginFormFailed;
+
+  /// No description provided for @readerRefreshChapter.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新本章'**
+  String get readerRefreshChapter;
+
+  /// No description provided for @readerRefreshCatalog.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新目录'**
+  String get readerRefreshCatalog;
+
+  /// No description provided for @readerReloadToc.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载目录'**
+  String get readerReloadToc;
 }
 
 class _AppLocalizationsDelegate

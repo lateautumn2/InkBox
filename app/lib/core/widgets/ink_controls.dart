@@ -185,46 +185,57 @@ class InkSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = InkBoxTokens.of(context);
     final enabled = onChanged != null;
+    final ink = tokens.inkMenu;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
     final trackOn = activeColor ?? tokens.accentPrimary;
-    final trackOff = inactiveColor ?? tokens.surfaceVariant;
+    final trackOff =
+        inactiveColor ?? (ink ? Colors.transparent : tokens.surfaceVariant);
     final knobColor =
         thumbColor ??
         (value ? Theme.of(context).colorScheme.onPrimary : tokens.inkMuted);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: enabled ? () => onChanged!(!value) : null,
-      child: Opacity(
-        opacity: enabled ? 1.0 : 0.45,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          width: 46,
-          height: 26,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: value ? trackOn : trackOff,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: value ? Colors.transparent : tokens.subtleBorder,
+    return Semantics(
+      toggled: value,
+      enabled: enabled,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? () => onChanged!(!value) : null,
+        child: Opacity(
+          opacity: enabled ? 1.0 : 0.45,
+          child: AnimatedContainer(
+            duration: duration,
+            curve: const Cubic(.22, .61, .36, 1),
+            width: ink ? 40 : 46,
+            height: ink ? 22 : 26,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: value ? trackOn : trackOff,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: value
+                    ? Colors.transparent
+                    : tokens.inkMuted.withValues(alpha: .40),
+              ),
             ),
-          ),
-          child: AnimatedAlign(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: knobColor,
-                shape: BoxShape.circle,
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x22000000),
-                    blurRadius: 3,
-                    offset: Offset(0, 1),
-                  ),
-                ],
+            child: AnimatedAlign(
+              duration: duration,
+              curve: const Cubic(.22, .61, .36, 1),
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: ink ? 14 : 20,
+                height: ink ? 14 : 20,
+                decoration: BoxDecoration(
+                  color: knobColor,
+                  shape: BoxShape.circle,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x22000000),
+                      blurRadius: 3,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -263,8 +274,8 @@ class InkPillChip extends StatelessWidget {
     final bg = selected
         ? (danger ? tokens.accentWarm : tokens.accentPrimary)
         : (elevated && tokens.isFloatingCard
-            ? tokens.cardSurface
-            : tokens.surfaceVariant);
+              ? tokens.cardSurface
+              : tokens.surfaceVariant);
     final fg = selected
         ? Theme.of(context).colorScheme.onPrimary
         : (danger ? tokens.accentWarm : tokens.inkPrimary);
@@ -400,9 +411,9 @@ Future<T?> showInkOptionSheet<T>({
                         child: Text(
                           title,
                           style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: tokens.inkPrimary,
-                              ),
+                            fontWeight: FontWeight.w700,
+                            color: tokens.inkPrimary,
+                          ),
                         ),
                       ),
                       if (subtitle != null && subtitle.isNotEmpty) ...[
@@ -411,8 +422,10 @@ Future<T?> showInkOptionSheet<T>({
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: Text(
                             subtitle,
-                            style:
-                                TextStyle(fontSize: 12, color: tokens.inkMuted),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: tokens.inkMuted,
+                            ),
                           ),
                         ),
                       ],
@@ -424,17 +437,20 @@ Future<T?> showInkOptionSheet<T>({
                           separatorBuilder: (_, _) => const SizedBox(height: 6),
                           itemBuilder: (_, idx) {
                             final opt = options[idx];
-                            final active = selectedValue != null &&
+                            final active =
+                                selectedValue != null &&
                                 opt.value == selectedValue;
                             final fg = opt.danger
                                 ? tokens.accentWarm
                                 : (active
-                                    ? tokens.accentPrimary
-                                    : tokens.inkPrimary);
+                                      ? tokens.accentPrimary
+                                      : tokens.inkPrimary);
                             return Material(
                               color: active
                                   ? tokens.accentSoft
-                                  : tokens.surfaceVariant.withValues(alpha: 0.55),
+                                  : tokens.surfaceVariant.withValues(
+                                      alpha: 0.55,
+                                    ),
                               borderRadius: BorderRadius.circular(14),
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
@@ -509,9 +525,50 @@ Future<T?> showInkOptionSheet<T>({
   );
 }
 
-/// FloatingCard modal dialog rendered on the root Navigator
-/// (replaces legacy Material AlertDialog). Any controllers passed in [disposables]
-/// are automatically disposed only after the dialog route exit animation unmounts.
+Future<T?> showInkBottomSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  double maxWidth = 560,
+}) => showModalBottomSheet<T>(
+  context: context,
+  useRootNavigator: true,
+  useSafeArea: true,
+  isScrollControlled: true,
+  backgroundColor: Colors.transparent,
+  constraints: BoxConstraints(maxWidth: maxWidth),
+  builder: (sheet) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+    child: FloatingCard(
+      frosted: true,
+      thickGlass: true,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: InkBoxTokens.of(sheet).subtleBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Flexible(child: Builder(builder: builder)),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
+/// Any controllers passed in [disposables] are disposed when the sheet unmounts.
 Future<T?> showInkModal<T>({
   required BuildContext context,
   required String title,
@@ -520,59 +577,47 @@ Future<T?> showInkModal<T>({
   List<Widget> Function(BuildContext ctx)? actionsBuilder,
   List<ChangeNotifier> disposables = const [],
 }) {
-  return showDialog<T>(
+  return showInkBottomSheet<T>(
     context: context,
-    useRootNavigator: true,
+    maxWidth: 460,
     builder: (ctx) {
       final tokens = InkBoxTokens.of(ctx);
       final actions = actionsBuilder?.call(ctx) ?? const <Widget>[];
       return _InkModalLifecycle(
         disposables: disposables,
-        child: Dialog(
-          backgroundColor: Colors.transparent,
-          insetAnimationDuration: Duration.zero,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: FloatingCard(
-              radius: 22,
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w700,
-                        color: tokens.inkPrimary,
-                      ),
-                    ),
-                    if (subtitle != null && subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: TextStyle(fontSize: 12, color: tokens.inkMuted),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    builder(ctx),
-                    if (actions.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      OverflowBar(
-                        alignment: MainAxisAlignment.end,
-                        spacing: 8,
-                        overflowSpacing: 4,
-                        overflowAlignment: OverflowBarAlignment.end,
-                        children: actions,
-                      ),
-                    ],
-                  ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.inkPrimary,
                 ),
               ),
-            ),
+              if (subtitle != null && subtitle.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(fontSize: 12, color: tokens.inkMuted),
+                ),
+              ],
+              const SizedBox(height: 14),
+              builder(ctx),
+              if (actions.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: 8,
+                  overflowSpacing: 4,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  children: actions,
+                ),
+              ],
+            ],
           ),
         ),
       );
@@ -581,10 +626,7 @@ Future<T?> showInkModal<T>({
 }
 
 class _InkModalLifecycle extends StatefulWidget {
-  const _InkModalLifecycle({
-    required this.disposables,
-    required this.child,
-  });
+  const _InkModalLifecycle({required this.disposables, required this.child});
 
   final List<ChangeNotifier> disposables;
   final Widget child;

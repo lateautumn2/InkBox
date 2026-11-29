@@ -202,7 +202,7 @@ class _AppearanceSheet extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                l10n.dynamicColorTitle,
+                                l10n.glassAppearance,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -210,7 +210,7 @@ class _AppearanceSheet extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                l10n.dynamicColorSubtitle,
+                                l10n.glassAppearanceDesc,
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: tokens.inkMuted,
@@ -221,13 +221,8 @@ class _AppearanceSheet extends ConsumerWidget {
                         ),
                         const SizedBox(width: 12),
                         InkSwitch(
-                          value: appearance.useDynamicColor &&
-                              appearance.themePreference !=
-                                  InkBoxThemePreference.inkWash,
-                          onChanged: appearance.themePreference ==
-                                  InkBoxThemePreference.inkWash
-                              ? null
-                              : ctrl.setUseDynamicColor,
+                          value: appearance.glassEnabled,
+                          onChanged: ctrl.setGlassEnabled,
                         ),
                       ],
                     ),

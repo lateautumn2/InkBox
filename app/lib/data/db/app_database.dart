@@ -168,6 +168,9 @@ class TocRules extends Table {
     OnlineEditions,
     OnlineCatalogs,
     OnlineCachedChapters,
+    OnlineCachedImages,
+    OnlineSourceSettings,
+    OnlineSourceStates,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -176,7 +179,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -325,6 +328,26 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(onlineEditions);
           await m.createTable(onlineCatalogs);
           await m.createTable(onlineCachedChapters);
+        }
+        if (from < 7) {
+          await _createTableIfMissing(m, onlineCachedImages);
+          await _createTableIfMissing(m, onlineSourceSettings);
+        }
+        if (from < 8) {
+          await _createTableIfMissing(m, onlineSourceStates);
+        }
+        if (from == 5) {
+          // Legado can reuse its search list parser for discovery.
+          await customStatement(r'''
+            UPDATE online_sources SET discoverable = 1
+            WHERE engine = 'legado' AND discoverable = 0
+              AND json_valid(original)
+              AND COALESCE(json_extract(original, '$.bookSourceType'), 0) IN (0, '0')
+              AND json_type(original, '$.exploreUrl') = 'text'
+              AND json_type(original, '$.ruleSearch.bookList') = 'text'
+              AND TRIM(json_extract(original, '$.exploreUrl'), char(9,10,13,32)) <> ''
+              AND TRIM(json_extract(original, '$.ruleSearch.bookList'), char(9,10,13,32)) <> ''
+          ''');
         }
       });
     },

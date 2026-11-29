@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' as drift;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkbox/core/icons/ink_icons.dart';
@@ -16,6 +17,7 @@ import 'package:inkbox/data/providers/app_providers.dart';
 import 'package:inkbox/features/book_reader/book_paginator.dart';
 import 'package:inkbox/features/book_reader/book_reader_page.dart';
 import 'package:inkbox/features/book_reader/book_reader_settings.dart';
+import 'package:inkbox/features/book_reader/bound_book_paper.dart';
 import 'package:inkbox/features/book_reader/page_turn_painter.dart';
 import 'package:inkbox/features/book_reader/reader_highlight_canvas.dart';
 import 'package:inkbox/features/bookshelf/bookshelf_page.dart';
@@ -107,6 +109,13 @@ class _TestPlatformBridge implements PlatformBridge {
   Future<Uint8List?> renderPdfPage(String path, int pageIndex,
           {double scale = 2.0}) async =>
       null;
+}
+
+Future<void> _showReaderMore(WidgetTester tester) async {
+  if (find.byTooltip('划线笔记').evaluate().isEmpty) {
+    await tester.tap(find.byTooltip('更多'));
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> _flushRealAsync(WidgetTester tester) async {
@@ -237,6 +246,391 @@ void main() {
   });
 
   group('BookReaderPage Full Integration (Real Temp Novel)', () {
+    for (final (size, scale, fontSize, paragraphSpacing) in [
+      (const Size(960, 600), 1.0, 18.0, 12.0),
+      (const Size(740, 460), 1.3, 21.0, 17.0),
+      (const Size(390, 780), 2.0, 18.0, 15.0),
+    ]) {
+      testWidgets(
+        'Every reading leaf fits its text at ${size.width}dp and ${scale}x',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final tmp = Directory.systemTemp.createTempSync('inkbox_leaf_fit_');
+          final source = List.generate(
+            22,
+            (i) =>
+                '「${i + 1}」松风穿过长廊，灯笼摇曳。河舟载着信札出发，向桥畔驶去……'
+                '书上写着“measure twice, cut once”——抄书人以笔记下；紧接着是坐标 31.23°N，'
+                '两块石碑间刻着🌙与船帆⛵的记号。',
+          ).join('\n\n');
+          final formatted = BookPaginator.formatParagraphs(
+            source,
+            indent: true,
+          );
+          final file = File(p.join(tmp.path, 'full_lines.txt'))
+            ..writeAsStringSync(source);
+          final db = AppDatabase.inMemory();
+          final bookId = (await tester.runAsync(
+            () => db.upsertBook(
+              BooksCompanion.insert(
+                contentHash: 'leaf-fit',
+                title: '江南行记',
+                format: 'TXT',
+                filePath: file.path,
+                addedAtMs: 1,
+                lastReadAtMs: 1,
+              ),
+            ),
+          ))!;
+          final container = ProviderContainer(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              platformBridgeProvider.overrideWithValue(_TestPlatformBridge()),
+              rustCoreProvider.overrideWithValue(null),
+            ],
+          );
+          try {
+            await container
+                .read(bookReaderSettingsProvider.notifier)
+                .update(
+                  (s) => s.copyWith(
+                    boundBook: true,
+                    fontSize: fontSize,
+                    paragraphSpacing: paragraphSpacing,
+                  ),
+                );
+            await tester.pumpWidget(
+              UncontrolledProviderScope(
+                container: container,
+                child: MaterialApp(
+                  locale: const Locale('zh'),
+                  localizationsDelegates: kInkBoxLocalizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: TextScaler.linear(scale)),
+                    child: child!,
+                  ),
+                  home: BookReaderPage(bookId: bookId),
+                ),
+              ),
+            );
+            await _waitUntilLoaded(tester);
+            final stage = find.byType(PageTurnStage);
+            final canvases = find.byWidgetPredicate(
+              (w) => w is ReaderHighlightCanvas && w.interactive,
+            );
+            void checkBodyFits(Finder visible, String reason) {
+              final richText = find.descendant(
+                of: visible,
+                matching: find.byType(RichText),
+              );
+              final paragraph = tester.renderObject<RenderParagraph>(richText);
+              expect(
+                paragraph.textScaler.scale(fontSize),
+                closeTo(fontSize * scale, .01),
+              );
+              final available =
+                  tester.getRect(visible).bottom - tester.getRect(richText).top;
+              expect(
+                paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+                lessThanOrEqualTo(available + .01),
+                reason: reason,
+              );
+            }
+            var offset = 0;
+            var leafNumber = 0;
+            while (true) {
+              expect(canvases, findsWidgets);
+              for (final leaf in tester.widgetList<ReaderHighlightCanvas>(
+                canvases,
+              )) {
+                leafNumber++;
+                checkBodyFits(
+                  find.byKey(leaf.key!),
+                  'Leaf $leafNumber must show its last line in full',
+                );
+                expect(leaf.baseOffset, greaterThanOrEqualTo(offset));
+                expect(
+                  formatted.substring(offset, leaf.baseOffset).trim(),
+                  isEmpty,
+                );
+                offset = leaf.baseOffset + leaf.text.length;
+                expect(leaf.text, formatted.substring(leaf.baseOffset, offset));
+              }
+              if (!tester.widget<PageTurnStage>(stage).effectiveCanTurnNext) {
+                break;
+              }
+              final rect = tester.getRect(stage);
+              await tester.tapAt(Offset(rect.right - 20, rect.center.dy));
+              if (size.width == 390 && leafNumber == 1) {
+                await tester.pump();
+                await tester.pump(const Duration(milliseconds: 120));
+                final turningPages = find.descendant(
+                  of: stage,
+                  matching: find.byType(ReaderHighlightCanvas),
+                );
+                expect(turningPages, findsNWidgets(2));
+                for (final face in tester.widgetList<ReaderHighlightCanvas>(
+                  turningPages,
+                )) {
+                  checkBodyFits(
+                    find.byWidget(face),
+                    'Both pages must keep the last line above the footer during a turn',
+                  );
+                }
+              }
+              await tester.pumpAndSettle();
+            }
+            expect(leafNumber, greaterThanOrEqualTo(6));
+            expect(formatted.substring(offset).trim(), isEmpty);
+          } finally {
+            await tester.pumpWidget(const SizedBox.shrink());
+            await _flushRealAsync(tester);
+            container.dispose();
+            await tester.runAsync(() => db.close());
+            if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+          }
+        },
+      );
+    }
+
+    testWidgets(
+      'Bound tablet spreads turn by two, preserve anchors across rotation and stop at the final leaf',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(900, 560);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final db = AppDatabase.inMemory();
+        final tmp = Directory.systemTemp.createTempSync(
+          'inkbox_reader_spread_',
+        );
+        final bookId = (await tester.runAsync(
+          () => _insertRealTempNovel(db, tmp),
+        ))!;
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            platformBridgeProvider.overrideWithValue(_TestPlatformBridge()),
+            rustCoreProvider.overrideWithValue(null),
+          ],
+        );
+        await container
+            .read(bookReaderSettingsProvider.notifier)
+            .update((settings) => settings.copyWith(boundBook: true));
+        final stage = find.byType(PageTurnStage);
+        final canvases = find.byWidgetPredicate(
+          (w) => w is ReaderHighlightCanvas && w.interactive,
+        );
+        List<ReaderHighlightCanvas> leaves() =>
+            tester.widgetList<ReaderHighlightCanvas>(canvases).toList();
+
+        Future<void> open({int? offset}) async {
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                locale: const Locale('zh'),
+                localizationsDelegates: kInkBoxLocalizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+                home: BookReaderPage(
+                  key: ValueKey(offset),
+                  bookId: bookId,
+                  initialChapterIndex: 0,
+                  initialCharOffset: offset,
+                ),
+              ),
+            ),
+          );
+          await _waitUntilLoaded(tester);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> tapPage(double fraction) async {
+          final rect = tester.getRect(stage);
+          await tester.tapAt(
+            Offset(rect.left + rect.width * fraction, rect.center.dy),
+          );
+          await tester.pumpAndSettle();
+          await _waitUntilLoaded(tester);
+        }
+
+        try {
+          await open();
+          expect(leaves(), hasLength(2));
+          expect(
+            tester.getRect(canvases.first).right,
+            lessThan(tester.getRect(canvases.last).left),
+          );
+          final first = leaves();
+          expect(first.first.baseOffset, 0);
+          expect(first.last.baseOffset, greaterThan(0));
+          expect(find.text('测试实书'), findsOneWidget);
+          expect(find.text('第一章 启程之夜'), findsOneWidget);
+          final openingProgress = tester
+              .widget<BoundBookSpread>(find.byType(BoundBookSpread))
+              .progress;
+          expect(tester.getCenter(find.text('— 一 —')).dx, lessThan(225));
+          expect(tester.getCenter(find.text('— 二 —')).dx, greaterThan(675));
+          expect(tester.getCenter(find.text('测试实书')).dx, lessThan(450));
+          expect(tester.getCenter(find.text('第一章 启程之夜')).dx, greaterThan(450));
+
+          // Start on the right leaf as when returning to an annotation.
+          final anchor = first.last.baseOffset + 8;
+          await open(offset: anchor);
+          expect(leaves().last.baseOffset, first.last.baseOffset);
+          final right = tester.getRect(canvases.last);
+          await tester.longPressAt(right.topLeft + const Offset(45, 15));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('划线'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('保存'));
+          await _flushRealAsync(tester);
+          await tester.pumpAndSettle();
+          final highlights = (await tester.runAsync(
+            () => db.getAllAnnotations(),
+          ))!;
+          final mark = highlights.singleWhere((a) => a.kind == 'highlight');
+          final markOffset = ParsedAnnotationLocator.parse(mark.locator)
+              .startOffset;
+          expect(markOffset, greaterThanOrEqualTo(first.last.baseOffset));
+          expect(
+            markOffset,
+            lessThan(first.last.baseOffset + first.last.text.length),
+          );
+
+          // Neither reflow nor rotating back should discard the right-leaf anchor.
+          tester.view.physicalSize = const Size(560, 900);
+          await tester.pumpAndSettle();
+          final portrait = leaves().single;
+          expect(portrait.baseOffset, lessThanOrEqualTo(anchor));
+          expect(
+            portrait.baseOffset + portrait.text.length,
+            greaterThan(anchor),
+          );
+          tester.view.physicalSize = const Size(679, 470);
+          await tester.pumpAndSettle();
+          expect(leaves(), hasLength(1));
+          tester.view.physicalSize = const Size(680, 470);
+          await tester.pumpAndSettle();
+          expect(leaves(), hasLength(2));
+          tester.view.physicalSize = const Size(900, 560);
+          await tester.pumpAndSettle();
+          expect(leaves().last.baseOffset, first.last.baseOffset);
+
+          await tapPage(.9);
+          expect(find.text('— 三 —'), findsOneWidget);
+          expect(
+            tester
+                .widget<BoundBookSpread>(find.byType(BoundBookSpread))
+                .progress,
+            greaterThan(openingProgress),
+          );
+          final second = leaves().first;
+          expect(
+            second.baseOffset,
+            greaterThanOrEqualTo(
+              first.last.baseOffset + first.last.text.length,
+            ),
+          );
+          await tapPage(.5);
+          await _showReaderMore(tester);
+          await tester.tap(find.byTooltip('添加书签'));
+          await _flushRealAsync(tester);
+          await tester.pumpAndSettle();
+          final annotated = (await tester.runAsync(
+            () => db.getAllAnnotations(),
+          ))!;
+          final bookmark = annotated.singleWhere((a) => a.kind == 'bookmark');
+          expect(
+            ParsedAnnotationLocator.parse(bookmark.locator).startOffset,
+            second.baseOffset,
+          );
+          await tester.tap(find.byTooltip('更多'));
+          await tester.pumpAndSettle();
+          await tapPage(.5);
+          await tapPage(.1);
+          expect(find.byType(InkBookmarkRibbon), findsNothing);
+          expect(
+            leaves().map((p) => p.baseOffset),
+            first.map((p) => p.baseOffset),
+          );
+          await tapPage(.9);
+          expect(leaves().first.baseOffset, second.baseOffset);
+          expect(
+            tester.getCenter(find.byType(InkBookmarkRibbon)).dx,
+            greaterThan(450),
+          );
+          await tapPage(.5);
+          await _showReaderMore(tester);
+          await tester.tap(find.byTooltip('取消书签'));
+          await _flushRealAsync(tester);
+          await tester.pumpAndSettle();
+          expect(find.byType(InkBookmarkRibbon), findsNothing);
+          await tester.tap(find.byTooltip('更多'));
+          await tester.pumpAndSettle();
+          await tapPage(.5);
+
+          for (
+            var i = 0;
+            i < 20 && tester.widget<PageTurnStage>(stage).effectiveCanTurnNext;
+            i++
+          ) {
+            await tapPage(.9);
+          }
+          expect(
+            tester.widget<PageTurnStage>(stage).effectiveCanTurnNext,
+            isFalse,
+          );
+          expect(leaves().single.text, contains('这是第三章终章正文'));
+          expect(leaves().single.baseOffset, 0);
+          await tapPage(.1);
+          final previous = (await tester.runAsync(
+            () => db.findBookById(bookId),
+          ))!;
+          expect(previous.currentChapterIndex, 1);
+          expect(previous.currentCharOffset, leaves().first.baseOffset);
+          await tapPage(.9);
+          expect(leaves().single.text, contains('这是第三章终章正文'));
+          final saved = (await tester.runAsync(() => db.findBookById(bookId)))!;
+          expect(saved.currentChapterIndex, 2);
+          expect(saved.progressRatio, 1);
+
+          final settings = container.read(bookReaderSettingsProvider.notifier);
+          await settings.update(
+            (s) => s.copyWith(pageLayoutMode: BookPageLayoutMode.single),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(BoundBookSpread), findsNothing);
+          expect(leaves().single.text, contains('这是第三章终章正文'));
+          tester.view.physicalSize = const Size(600, 750);
+          await settings.update(
+            (s) => s.copyWith(pageLayoutMode: BookPageLayoutMode.dual),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(BoundBookSpread), findsOneWidget);
+          await settings.update(
+            (s) => s.copyWith(pageTurnMode: PageTurnMode.scroll),
+          );
+          await tester.pumpAndSettle();
+          expect(stage, findsNothing);
+          expect(leaves().single.text, contains('这是第三章终章正文'));
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _flushRealAsync(tester);
+          container.dispose();
+          await tester.runAsync(() => db.close());
+          if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+        }
+      },
+    );
+
     testWidgets('Scroll mode turns pages by tap and advances chapter at bottom',
         (tester) async {
       final db = AppDatabase.inMemory();
@@ -437,9 +831,18 @@ void main() {
       expect(find.text('目录规则'), findsOneWidget);
       expect(find.text('文本编码'), findsOneWidget);
       expect(find.text('移架'), findsOneWidget);
+      final catalogCenter = tester.getCenter(find.text('章节目录 (3)'));
+      final removeCenter = tester.getCenter(find.text('移除'));
+      expect(catalogCenter.dy, closeTo(removeCenter.dy, 2));
+      expect(catalogCenter.dx, greaterThan(removeCenter.dx));
+      expect(tester.getCenter(find.text('继续阅读')).dy, lessThan(catalogCenter.dy));
+      expect(find.text('书签与划线'), findsNothing);
+      expect(find.text('本地文件'), findsNothing);
+      await tester.tap(find.text('章节目录 (3)'));
+      await tester.pumpAndSettle();
       expect(find.text('第二章 猜疑链与技术爆炸'), findsOneWidget);
 
-      // Tap Chapter 2 directly in BookDetailPage TOC -> opens BookReaderPage at Chapter 2!
+      // A chapter chosen in the detail catalog opens its reader position.
       await tester.tap(find.text('第二章 猜疑链与技术爆炸'));
       await tester.pump(const Duration(milliseconds: 350));
       await _waitUntilLoaded(tester);
@@ -452,11 +855,24 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('目录'));
       await tester.pumpAndSettle();
-      expect(find.text('目录 (3)'), findsOneWidget);
+      expect(find.text('共 3 章'), findsOneWidget);
+      expect(find.text('测试作者'), findsOneWidget);
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '不存在的章节');
+      await tester.pumpAndSettle();
+      expect(find.text('未找到匹配章节'), findsOneWidget);
+      await tester.tap(find.byTooltip('定位当前章'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      await tester.tap(find.byTooltip('正序'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('倒序'), findsOneWidget);
       expect(find.text('目录规则'), findsNothing);
       expect(find.text('切换规则'), findsNothing);
       expect(find.text('规则库'), findsNothing);
 
+      await _showReaderMore(tester);
       // Requirement 5: Bookmark toggle on same page -> tap once adds & lights up, tap again cancels!
       expect(find.byTooltip('添加书签'), findsOneWidget);
       await tester.tap(find.byTooltip('添加书签'));
@@ -490,6 +906,8 @@ void main() {
       expect(activeAnns, isEmpty);
       expect(find.byTooltip('添加书签'), findsOneWidget);
 
+      await tester.tap(find.byTooltip('更多'));
+      await tester.pumpAndSettle();
       // Dismiss menu by tapping center canvas
       await tester.tapAt(const Offset(195, 220));
       await tester.pumpAndSettle();
@@ -511,6 +929,8 @@ void main() {
       expect(find.text('划线'), findsOneWidget);
       expect(find.text('写想法'), findsOneWidget);
       await tester.tap(find.text('划线'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存'));
       await _flushRealAsync(tester);
       await tester.pumpAndSettle();
 
@@ -544,14 +964,27 @@ void main() {
       // Tap the underlined text on page -> opens Highlight Inspector -> tap 删除划线 -> removes underline!
       await tester.tapAt(targetPt);
       await tester.pumpAndSettle();
-      expect(find.text('删除划线'), findsOneWidget);
-      await tester.tap(find.text('删除划线'));
+      expect(find.byTooltip('删除划线'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '取消草稿');
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(targetPt);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      await tester.enterText(find.byType(TextField), '保留笔记');
+      await tester.tap(find.text('保存'));
+      await _flushRealAsync(tester);
+      await tester.pumpAndSettle();
+      await tester.tapAt(targetPt);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '保留笔记');
+      await tester.tap(find.byTooltip('删除划线'));
       await _flushRealAsync(tester);
       await tester.pumpAndSettle();
 
       final remainingHl = await tester.runAsync(
         () async => (await db.getAllAnnotations())
-            .where((a) => !a.isDeleted && a.kind == 'highlight')
+            .where((a) => !a.isDeleted && (a.kind == 'highlight' || a.kind == 'note'))
             .toList(),
       );
       expect(remainingHl, isEmpty);
@@ -653,12 +1086,109 @@ void main() {
       // Add bookmark on Page 1
       await tester.tapAt(const Offset(195, 390));
       await tester.pumpAndSettle();
+      await _showReaderMore(tester);
       await tester.tap(find.byTooltip('添加书签'));
       await _flushRealAsync(tester);
       await tester.pumpAndSettle();
       expect(find.byTooltip('取消书签'), findsOneWidget);
 
       // Dismiss menu, turn to Page 2 -> Page 2 must NOT show 取消书签
+      final turnMode = container
+          .read(bookReaderSettingsProvider)
+          .pageTurnMode;
+      expect(find.text('电子书'), findsNothing);
+      await tester.tap(find.byTooltip('更多'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('取消书签'), findsNothing);
+      expect(find.byTooltip('划线笔记'), findsNothing);
+      expect(find.byTooltip('书籍详情'), findsNothing);
+      final more = find.byTooltip('更多');
+      final listen = find.byKey(const ValueKey('reader-edge-listen'));
+      expect(tester.getRect(listen).right, greaterThanOrEqualTo(388));
+      expect(tester.getCenter(more).dy, greaterThan(tester.getCenter(listen).dy));
+      final dock = find.byKey(const ValueKey('reader-action-dock'));
+      expect(
+        find.descendant(of: dock, matching: more),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('更多操作'), findsOneWidget);
+      await tester.tap(find.byTooltip('更多操作'));
+      await tester.pumpAndSettle();
+      expect(find.text('重新加载目录'), findsOneWidget);
+      expect(find.text('导出笔记'), findsOneWidget);
+      expect(find.text('书籍详情'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      Finder tab(String label) => find.descendant(of: dock, matching: find.text(label));
+      final prefs = container.read(bookReaderSettingsProvider.notifier);
+      final originalPaper = container.read(bookReaderSettingsProvider).paperTheme;
+      await prefs.update((s) => s.copyWith(paperTheme: BookPaperTheme.xuanInk));
+      await tester.pumpAndSettle();
+      final listenIcon = find.descendant(of: find.byTooltip('听书'), matching: find.byType(InkIconWidget));
+      final iconColor = tester.widget<InkIconWidget>(listenIcon).color!;
+      expect(iconColor, InkBoxTokens.of(tester.element(listenIcon)).inkPrimary);
+      expect(iconColor.computeLuminance(), greaterThan(.5));
+      await prefs.update((s) => s.copyWith(paperTheme: originalPaper));
+      await tester.pumpAndSettle();
+      await tester.tap(tab('排版'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('仿真'));
+      await tester.pumpAndSettle();
+      expect(container.read(bookReaderSettingsProvider).boundBook, isTrue);
+      expect(
+        container.read(bookReaderSettingsProvider).pageTurnMode,
+        turnMode,
+      );
+      expect(find.byTooltip('取消书签'), findsNothing);
+      await tester.tap(find.text('电子书'));
+      await tester.pumpAndSettle();
+      expect(container.read(bookReaderSettingsProvider).boundBook, isFalse);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('书签与划线'));
+      await _flushRealAsync(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBar), findsNothing);
+      expect(more.hitTestable(), findsOneWidget);
+      expect(find.byTooltip('删除'), findsOneWidget);
+      await tester.tap(find.text('笔记'));
+      await tester.pumpAndSettle();
+      expect(find.text('这本书还没有划线或笔记'), findsOneWidget);
+      await tester.tap(find.text('书签'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('删除'));
+      await _flushRealAsync(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('这本书还没有书签'), findsOneWidget);
+      await _showReaderMore(tester);
+      await tester.tap(find.byTooltip('添加书签'));
+      await _flushRealAsync(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('书签与划线'));
+      await _flushRealAsync(tester);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('删除'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tab('目录').hitTestable(), findsOneWidget);
+      await tester.tap(tab('目录'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('正序'), findsOneWidget);
+      await tester.binding.setSurfaceSize(const Size(740, 300));
+      await tester.pumpAndSettle();
+      expect(tab('排版').hitTestable(), findsOneWidget);
+      await tester.tap(tab('排版'));
+      await tester.pumpAndSettle();
+      expect(find.text('电子书'), findsOneWidget);
+      await tester.binding.setSurfaceSize(const Size(280, 530));
+      await tester.pumpAndSettle();
+      expect(more.hitTestable(), findsOneWidget);
+      await tester.binding.setSurfaceSize(const Size(390, 780));
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
       await tester.tapAt(const Offset(195, 220));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(PageTurnStage), const Offset(-260, 0));
@@ -666,6 +1196,7 @@ void main() {
 
       await tester.tapAt(const Offset(195, 390));
       await tester.pumpAndSettle();
+      await _showReaderMore(tester);
       expect(find.byTooltip('添加书签'), findsOneWidget);
       // Add bookmark on Page 2 as well -> now 2 distinct page bookmarks exist
       await tester.tap(find.byTooltip('添加书签'));
@@ -678,6 +1209,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('滚动'));
       await tester.pumpAndSettle();
+      await _showReaderMore(tester);
       await tester.tap(find.byTooltip('划线笔记'));
       await tester.pumpAndSettle();
       expect(find.text('写想法'), findsOneWidget);
@@ -834,8 +1366,7 @@ void main() {
       );
       await _waitUntilLoaded(tester);
 
-      // Test marking finished ("标为读完") and reverting back to reading ("标为在读" & BookDetail edit)
-      // Note: .last targets the _BookGridItem (whereas .first in '所有' is _ContinueReadingCard)
+      // Reading status still persists while all books share the same shelf view.
       await tester.longPress(find.text('长段测试书').last);
       await tester.pumpAndSettle();
       expect(find.text('标为读完'), findsOneWidget);
@@ -843,22 +1374,17 @@ void main() {
       await _flushRealAsync(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('已读完'));
-      await tester.pumpAndSettle();
-      expect(find.text('长段测试书'), findsWidgets);
+      expect(await tester.runAsync(() async => isBookFinished((await db.findBookById(bookId))!)), isTrue);
+      expect(find.text('长段测试书'), findsOneWidget);
 
-      // Long-press in 已读完 -> batch bar now offers 标为在读 -> reverts cleanly to 在读!
       await tester.longPress(find.text('长段测试书').last);
       await tester.pumpAndSettle();
       expect(find.text('标为在读'), findsOneWidget);
       await tester.tap(find.text('标为在读'));
       await _flushRealAsync(tester);
       await tester.pumpAndSettle();
-      expect(find.text('长段测试书'), findsNothing);
-
-      await tester.tap(find.text('在读'));
-      await tester.pumpAndSettle();
-      expect(find.text('长段测试书'), findsWidgets);
+      expect(await tester.runAsync(() async => isBookFinished((await db.findBookById(bookId))!)), isFalse);
+      expect(find.text('长段测试书'), findsOneWidget);
 
       // Open BookReaderPage and turn to Page 2 (mid-paragraph wrapped page!)
       await tester.tap(find.text('长段测试书').first);
@@ -871,9 +1397,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('2/'), findsWidgets);
 
-      // Toggle bookmark ON on Page 2 -> MUST light up on Page 2, and toggling again MUST cancel!
+      // Toggle bookmark on Page 2 using More.
       await tester.tapAt(const Offset(195, 390));
       await tester.pumpAndSettle();
+      await _showReaderMore(tester);
       expect(find.byTooltip('添加书签'), findsOneWidget);
       await tester.tap(find.byTooltip('添加书签'));
       await _flushRealAsync(tester);
@@ -886,7 +1413,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('添加书签'), findsOneWidget);
 
-      // Add bookmark on Page 3 so we can test exact-page jump from BookDetailPage!
+      await tester.tap(find.byTooltip('更多'));
+      await tester.pumpAndSettle();
+      // Add bookmark on Page 3 for an exact jump from the index.
       await tester.tapAt(const Offset(195, 220));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(PageTurnStage), const Offset(-260, 0));
@@ -895,12 +1424,15 @@ void main() {
 
       await tester.tapAt(const Offset(195, 390));
       await tester.pumpAndSettle();
+      await _showReaderMore(tester);
       await tester.tap(find.byTooltip('添加书签'));
       await _flushRealAsync(tester);
       await tester.pumpAndSettle();
       expect(find.byTooltip('取消书签'), findsOneWidget);
 
-      // Open BookDetailPage from reader when currently on Page 1 -> tap Page 3 bookmark -> lands on Page 3!
+      await tester.tap(find.byTooltip('更多'));
+      await tester.pumpAndSettle();
+      // Open the inline bookmark list on page 1 and jump to the saved offset.
       await tester.tapAt(const Offset(195, 220));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(PageTurnStage), const Offset(260, 0));
@@ -911,19 +1443,37 @@ void main() {
 
       await tester.tapAt(const Offset(195, 390));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('目录'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('书签'));
+      await _flushRealAsync(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ListTile).first);
+      await _waitUntilLoaded(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('3/'), findsWidgets);
+      expect(find.byKey(const ValueKey('reader-action-dock')), findsNothing);
+
+      // Returning from book details keeps the exact current reader page.
+      await tester.drag(find.byType(PageTurnStage), const Offset(260, 0));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2/'), findsWidgets);
+      await tester.tapAt(const Offset(195, 390));
+      await tester.pumpAndSettle();
+      await _showReaderMore(tester);
       await tester.tap(find.byTooltip('书籍详情'));
       await tester.pump(const Duration(milliseconds: 350));
       await _waitUntilLoaded(tester);
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.textContaining('书签 · 第 1 章'),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.textContaining('书签 · 第 1 章'));
+      expect(find.text('书签与划线'), findsNothing);
+      expect(find.text('本地文件'), findsNothing);
+      await tester.tap(find.text('继续阅读'));
       await tester.pump(const Duration(milliseconds: 350));
       await _waitUntilLoaded(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2/'), findsWidgets);
+      await tester.drag(find.byType(PageTurnStage), const Offset(-260, 0));
       await tester.pumpAndSettle();
       expect(find.textContaining('3/'), findsWidgets);
 
@@ -995,7 +1545,7 @@ void main() {
       await _flushRealAsync(tester);
       await tester.pumpAndSettle();
 
-      // Test narrow viewport (<320dp) + max font size (30) + color swatch immediate highlight!
+      // Confirm a narrow viewport keeps explicit color selection and Save usable.
       await tester.binding.setSurfaceSize(const Size(280, 680));
       await container
           .read(bookReaderSettingsProvider.notifier)
@@ -1016,19 +1566,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('划线'), findsOneWidget);
 
-      // Tap the 3rd color swatch (#A8D5BA green) directly WITHOUT tapping "划线" -> immediately saves & transitions to inspector!
-      final greenSwatchColor = parseHexColor(kReaderHighlightColors[2]);
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) =>
-              w is Container &&
-              w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).color == greenSwatchColor,
-        ),
-      );
+      await tester.tap(find.text('划线'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('annotation-color-${kReaderHighlightColors[2]}')));
+      await tester.pumpAndSettle();
+      final unsaved = await tester.runAsync(() => db.getAnnotationsFor('continuous_hash_1'));
+      expect(unsaved!.where((a) => a.kind == 'highlight'), isEmpty);
+      await tester.tap(find.text('保存'));
       await _flushRealAsync(tester);
       await tester.pumpAndSettle();
-      expect(find.text('删除划线'), findsOneWidget);
 
       final savedHls = await tester.runAsync(
         () async => (await db.getAnnotationsFor('continuous_hash_1'))

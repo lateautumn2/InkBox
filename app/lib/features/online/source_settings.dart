@@ -5,19 +5,25 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/floating_surface.dart';
+import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/ink_wash.dart';
 import '../../data/db/app_database.dart';
 import 'online_library.dart';
 import 'source_engine.dart';
 import 'source_import.dart';
+import 'source_site_actions.dart';
 import 'source_transport.dart';
 
 class SourceBadge extends StatelessWidget {
-  const SourceBadge(this.kind, {super.key});
+  const SourceBadge(this.kind, {super.key, this.size = 18, this.muted = false});
   final SourceEngineKind kind;
+  final double size;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
@@ -25,21 +31,25 @@ class SourceBadge extends StatelessWidget {
     final filled = kind == SourceEngineKind.legado;
     return Tooltip(
       message: kind.label,
-      child: Container(
-        width: 24,
-        height: 24,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: filled ? tokens.inkPrimary : tokens.cardSurface,
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: tokens.inkPrimary),
-        ),
-        child: Text(
-          kind.badge,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: filled ? tokens.cardSurface : tokens.inkPrimary,
+      child: Opacity(
+        opacity: muted ? .55 : 1,
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: filled ? tokens.inkPrimary : tokens.cardSurface,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: tokens.inkPrimary),
+          ),
+          child: Text(
+            kind.badge,
+            style: TextStyle(
+              fontFamily: inkTitleFont,
+              fontSize: size * .57,
+              fontWeight: FontWeight.bold,
+              color: filled ? tokens.cardSurface : tokens.inkPrimary,
+            ),
           ),
         ),
       ),
@@ -51,9 +61,15 @@ String sourceStatus(BuildContext context, String? status) => switch (status) {
   'ok' => context.l10n.sourceHealthy,
   'timeout' => context.l10n.sourceTimeout,
   'network' => context.l10n.sourceNetwork,
+  'verification' => context.l10n.sourceVerification,
   'invalid' => context.l10n.sourceInvalid,
   'unsupported' => context.l10n.sourceUnavailable,
   _ => context.l10n.sourceUnchecked,
+};
+
+String sourceErrorText(BuildContext context, Object error) => switch (error) {
+  NonPublicSourceAddress() => context.l10n.sourceImportNonPublicAddress,
+  _ => error.toString(),
 };
 
 Future<void> showSourceImport(BuildContext context, {String? link}) =>
@@ -74,9 +90,25 @@ class SourceSettings extends ConsumerStatefulWidget {
   ConsumerState<SourceSettings> createState() => _SourceSettingsState();
 }
 
+enum _SourceFilter { all, legado, qingyue, enabled, failed }
+
 class _SourceSettingsState extends ConsumerState<SourceSettings> {
   final _checks = <int, SearchCancellation>{};
-  SourceEngineKind? _filter;
+  _SourceFilter _filter = _SourceFilter.all;
+  String _query = '';
+
+  bool _hasFailed(OnlineSource source) =>
+      source.health != null && source.health != 'ok';
+
+  bool _includes(OnlineSource source) => switch (_filter) {
+    _SourceFilter.all => true,
+    _SourceFilter.legado =>
+      SourceEngineKind.of(source) == SourceEngineKind.legado,
+    _SourceFilter.qingyue =>
+      SourceEngineKind.of(source) == SourceEngineKind.qingyue,
+    _SourceFilter.enabled => source.enabled,
+    _SourceFilter.failed => _hasFailed(source),
+  };
 
   @override
   void dispose() {
@@ -114,137 +146,290 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final library = ref.watch(onlineLibraryProvider);
-    final sources = ref.watch(onlineSourcesProvider);
+    final tokens = InkBoxTokens.of(context);
     return ResponsiveConstrainedBody(
-      child: sources.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text(l10n.sourceInvalid)),
-        data: (all) {
-          final groups = <String, List<OnlineSource>>{};
-          for (final source in all) {
-            if (_filter == null || source.engine == _filter!.name) {
-              groups.putIfAbsent(source.sourceGroup, () => []).add(source);
-            }
-          }
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              14,
-              8,
-              14,
-              MediaQuery.paddingOf(context).bottom + 24,
-            ),
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
+      child: ref
+          .watch(onlineSourcesProvider)
+          .when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, _) => Center(child: Text(l10n.sourceInvalid)),
+            data: (all) {
+              final groups = <String, List<OnlineSource>>{};
+              for (final source
+                  in all
+                      .where(_includes)
+                      .where(
+                        (source) => [
+                          source.name,
+                          source.sourceGroup,
+                          source.sourceUrl,
+                        ].any((value) => value.toLowerCase().contains(_query)),
+                      )) {
+                groups.putIfAbsent(source.sourceGroup, () => []).add(source);
+              }
+              final filters = [
+                (_SourceFilter.all, l10n.shelfGroupAll, null),
+                (
+                  _SourceFilter.legado,
+                  SourceEngineKind.legado.label,
+                  SourceEngineKind.legado,
+                ),
+                (
+                  _SourceFilter.qingyue,
+                  SourceEngineKind.qingyue.label,
+                  SourceEngineKind.qingyue,
+                ),
+                (_SourceFilter.enabled, l10n.sourceEnabledOnly, null),
+                (_SourceFilter.failed, l10n.sourceFailed, null),
+              ];
+              return ListView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  MediaQuery.paddingOf(context).bottom + 24,
+                ),
                 children: [
-                  FilledButton.icon(
-                    onPressed: () => showSourceImport(context),
-                    icon: const Icon(Icons.add),
-                    label: Text(l10n.sourceImport),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => showSourceImport(context),
+                          icon: const InkIconWidget(InkIcon.plus, size: 16),
+                          label: Text(l10n.sourceImport),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed:
+                              _checks.isEmpty &&
+                                  all.any((source) => source.enabled)
+                              ? () => _checkAll(all)
+                              : null,
+                          icon: const InkIconWidget(InkIcon.refresh, size: 15),
+                          label: Text(l10n.sourceCheckAll),
+                        ),
+                      ),
+                    ],
                   ),
-                  OutlinedButton.icon(
-                    onPressed: _checks.isEmpty && all.any((s) => s.enabled)
-                        ? () => _checkAll(all)
-                        : null,
-                    icon: const Icon(Icons.bolt),
-                    label: Text(l10n.sourceCheckAll),
-                  ),
+                  if (all.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Text(l10n.sourceEmpty),
+                    )
+                  else ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      decoration: InputDecoration(
+                        hintText: l10n.sourcePickerHint,
+                        prefixIcon: const InkIconWidget(
+                          InkIcon.search,
+                          size: 18,
+                        ),
+                        isDense: true,
+                      ),
+                      onChanged: (value) =>
+                          setState(() => _query = value.trim().toLowerCase()),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 5,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          for (final kind in SourceEngineKind.values) ...[
+                            SourceBadge(kind, size: 15),
+                            Text(
+                              '${all.where((source) => SourceEngineKind.of(source) == kind).length}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                          InkTag(
+                            '${l10n.sourceEnabledOnly} ${all.where((source) => source.enabled).length}/${all.length}',
+                          ),
+                          if (all.any(_hasFailed))
+                            InkTag(
+                              '${l10n.sourceFailed} ${all.where(_hasFailed).length}',
+                              warning: true,
+                            ),
+                        ],
+                      ),
+                    ),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        spacing: 7,
+                        children: [
+                          for (final (filter, label, kind) in filters)
+                            InkFilterChip(
+                              label: label,
+                              leading: kind == null
+                                  ? null
+                                  : SourceBadge(kind, size: 14),
+                              selected: _filter == filter,
+                              onTap: () => setState(() => _filter = filter),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (all.isNotEmpty && groups.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Center(child: Text(l10n.onlineNoResults)),
+                    ),
+                  for (final group in groups.entries) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              group.key.isEmpty
+                                  ? l10n.settingsSources
+                                  : group.key,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                          ),
+                          Text(
+                            '${group.value.length}',
+                            style: TextStyle(color: tokens.inkMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    for (final source in group.value)
+                      _sourceRow(context, library, source),
+                  ],
                 ],
-              ),
-              if (all.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 36),
-                  child: Text(l10n.sourceEmpty),
-                )
-              else
-                Wrap(
-                  spacing: 8,
+              );
+            },
+          ),
+    );
+  }
+
+  Widget _sourceRow(
+    BuildContext context,
+    OnlineLibrary library,
+    OnlineSource source,
+  ) {
+    final l10n = context.l10n;
+    final tokens = InkBoxTokens.of(context);
+    final checked = source.checkedAt;
+    final domain = Uri.tryParse(source.sourceUrl)?.host;
+    final endpoint = domain == null || domain.isEmpty
+        ? source.sourceUrl
+        : domain;
+    final checking = _checks.containsKey(source.id);
+    return FloatingCard(
+      key: ValueKey(source.id),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 10,
+            children: [
+              SourceBadge(SourceEngineKind.of(source), muted: !source.enabled),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final kind in <SourceEngineKind?>[
-                      null,
-                      ...SourceEngineKind.values,
-                    ])
-                      ChoiceChip(
-                        label: Text(kind?.label ?? l10n.shelfGroupAll),
-                        selected: _filter == kind,
-                        onSelected: (_) => setState(() => _filter = kind),
+                    Text(
+                      source.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: source.enabled
+                            ? tokens.inkPrimary
+                            : tokens.inkMuted,
+                      ),
+                    ),
+                    if (endpoint.isNotEmpty)
+                      Tooltip(
+                        message: source.sourceUrl,
+                        child: Text(
+                          endpoint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ),
                   ],
                 ),
-              for (final group in groups.entries) ...[
-                if (group.key.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12, bottom: 6),
-                    child: Text(group.key),
-                  ),
-                for (final source in group.value)
-                  FloatingCard(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          secondary: SourceBadge(SourceEngineKind.of(source)),
-                          title: Text(source.name),
-                          subtitle: Text(
-                            [
-                              if (source.sourceUrl.isNotEmpty) source.sourceUrl,
-                              sourceStatus(context, source.health),
-                              if (source.latency != null)
-                                '${source.latency} ms',
-                              if (source.checkedAt != null)
-                                MaterialLocalizations.of(context)
-                                    .formatShortDate(
-                                      DateTime.fromMillisecondsSinceEpoch(
-                                        source.checkedAt!,
-                                      ),
-                                    ),
-                            ].join(' · '),
-                          ),
-                          value: source.enabled,
-                          onChanged: (value) {
-                            if (!value) _checks[source.id]?.cancel();
-                            library.setEnabled(source.id, value);
-                          },
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (source.discoverable)
-                              FilterChip(
-                                label: Text(l10n.sourceEnableDiscover),
-                                selected: source.discoverEnabled,
-                                onSelected: source.enabled
-                                    ? (value) =>
-                                          library.setDiscovery(source.id, value)
-                                    : null,
-                              ),
-                            if (_checks.containsKey(source.id))
-                              const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            else
-                              TextButton(
-                                onPressed: () => _check(source),
-                                child: Text(l10n.sourceCheck),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+              ),
+              Semantics(
+                label: source.name,
+                child: InkSwitch(
+                  value: source.enabled,
+                  onChanged: (value) {
+                    if (!value) _checks[source.id]?.cancel();
+                    library.setEnabled(source.id, value);
+                  },
+                ),
+              ),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              InkTag(
+                sourceStatus(context, source.health),
+                warning: _hasFailed(source),
+              ),
+              if (source.latency case final latency?)
+                Text(
+                  '$latency ms',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              if (checked != null)
+                Text(
+                  MaterialLocalizations.of(context).formatShortDate(
+                    DateTime.fromMillisecondsSinceEpoch(checked),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+          ),
+          Divider(height: 12, color: tokens.subtleBorder),
+          Wrap(
+            spacing: 10,
+            runSpacing: 3,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (source.discoverable)
+                InkFilterChip(
+                  label: l10n.sourceEnableDiscover,
+                  selected: source.discoverEnabled,
+                  onTap: source.enabled
+                      ? () => library.setDiscovery(
+                          source.id,
+                          !source.discoverEnabled,
+                        )
+                      : null,
+                ),
+              TextButton.icon(
+                onPressed: checking ? null : () => _check(source),
+                icon: checking
+                    ? const SizedBox.square(
+                        dimension: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const InkIconWidget(InkIcon.refresh, size: 14),
+                label: Text(l10n.sourceCheck),
+              ),
+              SourceLoginActions(source: source),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -260,6 +445,8 @@ class _SourceImportSheet extends ConsumerStatefulWidget {
 
 class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
   final _text = TextEditingController();
+  final _linkFocus = FocusNode();
+  int _input = 0;
   final _checked = <SourceDraft>{};
   final _cancel = SearchCancellation();
   SourcePreview? _preview;
@@ -281,6 +468,7 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
   @override
   void dispose() {
     _cancel.cancel();
+    _linkFocus.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -295,6 +483,14 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
     try {
       final text = await input();
       if (text == null) return;
+      if (!mounted) return;
+      if (text.trim().isEmpty) {
+        setState(() {
+          _preview = null;
+          _checked.clear();
+        });
+        return;
+      }
       final preview = await library.importer.preview(text, _cancel);
       if (!mounted) return;
       setState(() {
@@ -308,7 +504,17 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
         setState(() {
           _preview = null;
           _checked.clear();
-          _error = error.toString();
+          final l10n = context.l10n;
+          _error = switch (error) {
+            SourceWebPageException() => l10n.sourceWebPageHint,
+            NonPublicSourceAddress() => sourceErrorText(context, error),
+            SourceAddressException() => l10n.sourceImportAddressHint,
+            SourceException(kind: final kind, message: final message) =>
+              '${sourceStatus(context, kind.name)} · $message',
+            FormatException(:final message) =>
+              '${l10n.sourceInvalid} · $message',
+            _ => error.toString(),
+          };
         });
       }
     } finally {
@@ -356,8 +562,50 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final tokens = InkBoxTokens.of(context);
     final existing =
         ref.watch(onlineSourcesProvider).valueOrNull ?? const <OnlineSource>[];
+    final preview = _preview;
+    bool replaces(SourceDraft draft) => existing.any(
+      (source) =>
+          source.engine == draft.engine.name &&
+          source.identity == draft.identity,
+    );
+    final sources = preview?.sources ?? const <SourceDraft>[];
+    final duplicateCount = sources.where(replaces).length;
+    final inputs = [
+      (
+        InkIcon.online,
+        l10n.sourceLink,
+        () {
+          setState(() => _input = 0);
+          _linkFocus.requestFocus();
+        },
+      ),
+      (
+        InkIcon.note,
+        l10n.sourceClipboard,
+        () {
+          _linkFocus.unfocus();
+          setState(() => _input = 1);
+          _load(() async {
+            final value = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+            if (!mounted) return null;
+            _text.text = value ?? '';
+            return _text.text;
+          });
+        },
+      ),
+      (
+        InkIcon.importTray,
+        l10n.sourceFile,
+        () {
+          _linkFocus.unfocus();
+          setState(() => _input = 2);
+          _load(_pickFile);
+        },
+      ),
+    ];
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Align(
@@ -365,117 +613,303 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
         heightFactor: 1,
         child: FloatingCard(
           frosted: true,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          thickGlass: true,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           padding: EdgeInsets.zero,
           child: SafeArea(
             top: false,
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: InkBoxTokens.of(context).inkMuted
-                          .withValues(alpha: .45),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Text(
-                  l10n.sourceImport,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _text,
-                  enabled: !_busy,
-                  maxLines: 2,
-                  decoration: InputDecoration(hintText: l10n.sourceInput),
-                  onChanged: (_) => setState(() {
-                    _preview = null;
-                    _checked.clear();
-                    _error = null;
-                  }),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.sourceImportHelp,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _load(() async => _text.text),
-                      child: Text(l10n.sourcePreview),
-                    ),
-                    OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _load(
-                              () async => (await Clipboard.getData(
-                                Clipboard.kTextPlain,
-                              ))?.text,
-                            ),
-                      child: Text(l10n.sourceClipboard),
-                    ),
-                    OutlinedButton(
-                      onPressed: _busy ? null : () => _load(_pickFile),
-                      child: Text(l10n.sourceFile),
-                    ),
-                  ],
-                ),
-                if (_busy) const LinearProgressIndicator(),
-                if (_error != null) Text(_error!),
-                if (_preview case final preview?) ...[
-                  for (final issue in preview.issues)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(issue),
-                    ),
-                  for (final draft in preview.sources)
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      secondary: SourceBadge(draft.engine),
-                      value: _checked.contains(draft),
-                      title: Text(draft.name),
-                      subtitle: Text(
-                        [
-                          if (draft.url.isNotEmpty) draft.url,
-                          if (existing.any(
-                            (s) =>
-                                s.engine == draft.engine.name &&
-                                s.identity == draft.identity,
-                          ))
-                            l10n.sourceReplace,
-                          if (!draft.searchable && !draft.discoverable)
-                            l10n.sourceUnavailable,
-                        ].join(' · '),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          margin: const EdgeInsets.only(top: 9, bottom: 11),
+                          decoration: BoxDecoration(
+                            color: tokens.inkMuted.withValues(alpha: .42),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
                       ),
-                      onChanged: _busy
-                          ? null
-                          : (value) => setState(() {
-                              if (value == true) {
-                                _checked.add(draft);
-                              } else {
-                                _checked.remove(draft);
-                              }
-                            }),
-                    ),
-                  FilledButton(
-                    onPressed: _busy || _checked.isEmpty ? null : _import,
-                    child: Text('${l10n.sourceImport} (${_checked.length})'),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            l10n.sourceImport,
+                            style: const TextStyle(
+                              fontFamily: inkTitleFont,
+                              fontSize: 19,
+                              letterSpacing: 2,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          InkTag(l10n.sourceAutoDetect),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        spacing: 7,
+                        children: [
+                          for (final (index, (icon, label, action))
+                              in inputs.indexed)
+                            Expanded(
+                              child: _ImportMethod(
+                                icon: InkIconWidget(icon, size: 16),
+                                label: label,
+                                selected: _input == index,
+                                onTap: _busy ? null : action,
+                              ),
+                            ),
+                          Expanded(
+                            child: Tooltip(
+                              message: l10n.sourceUnavailable,
+                              child: _ImportMethod(
+                                icon: const Icon(
+                                  Icons.qr_code_scanner,
+                                  size: 16,
+                                ),
+                                label: l10n.sourceScan,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 9),
+                      TextField(
+                        controller: _text,
+                        focusNode: _linkFocus,
+                        enabled: !_busy,
+                        keyboardType: TextInputType.url,
+                        textInputAction: TextInputAction.done,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        onSubmitted: (_) => _load(() async => _text.text),
+                        decoration: InputDecoration(
+                          hintText: l10n.sourceInput,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 12,
+                          ),
+                        ),
+                        onChanged: (_) => setState(() {
+                          _preview = null;
+                          _checked.clear();
+                          _error = null;
+                        }),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        l10n.sourceImportHelp,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          onPressed: _busy || _text.text.trim().isEmpty
+                              ? null
+                              : () => _load(() async => _text.text),
+                          child: Text(l10n.sourcePreview),
+                        ),
+                      ),
+                      if (_busy) const LinearProgressIndicator(),
+                      if (_error case final error?)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text(
+                            error,
+                            style: TextStyle(color: tokens.accentWarm),
+                          ),
+                        ),
+                      if (preview != null) ...[
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            InkTag('${l10n.settingsSources} ${sources.length}'),
+                            for (final kind in SourceEngineKind.values) ...[
+                              SourceBadge(kind, size: 14),
+                              Text(
+                                '${sources.where((source) => source.engine == kind).length}',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ],
+                            if (duplicateCount > 0)
+                              InkTag(
+                                '${l10n.sourceReplace} $duplicateCount',
+                                warning: true,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        for (final issue in preview.issues)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Text(issue),
+                          ),
+                        for (final draft in sources) ...[
+                          const Divider(height: 1),
+                          InkWell(
+                            onTap: _busy
+                                ? null
+                                : () => setState(() {
+                                    if (!_checked.remove(draft)) {
+                                      _checked.add(draft);
+                                    }
+                                  }),
+                            child: Row(
+                              children: [
+                                Checkbox(
+                                  value: _checked.contains(draft),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  onChanged: _busy
+                                      ? null
+                                      : (checked) => setState(() {
+                                          if (checked == true) {
+                                            _checked.add(draft);
+                                          } else {
+                                            _checked.remove(draft);
+                                          }
+                                        }),
+                                ),
+                                SourceBadge(draft.engine, size: 16),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 9,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Wrap(
+                                          spacing: 6,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            Text(
+                                              draft.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            if (replaces(draft))
+                                              InkTag(
+                                                l10n.sourceReplace,
+                                                warning: true,
+                                              ),
+                                          ],
+                                        ),
+                                        Text(
+                                          [
+                                            if (draft.url.isNotEmpty) draft.url,
+                                            if (!draft.searchable &&
+                                                !draft.discoverable)
+                                              l10n.sourceUnavailable,
+                                          ].join(' · '),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ],
                   ),
-                ],
+                ),
+                if (preview != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 6, 18, 14),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _busy || _checked.isEmpty ? null : _import,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                        ),
+                        child: Text(
+                          '${l10n.sourceImport} (${_checked.length})',
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ImportMethod extends StatelessWidget {
+  const _ImportMethod({
+    required this.icon,
+    required this.label,
+    this.selected = false,
+    this.onTap,
+  });
+
+  final Widget icon;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = InkBoxTokens.of(context);
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
+          minimumSize: const Size(0, 57),
+          side: BorderSide(
+            color: selected ? tokens.inkPrimary : tokens.subtleBorder,
+            width: selected ? 1.5 : 1,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            icon,
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11),
+            ),
+          ],
         ),
       ),
     );

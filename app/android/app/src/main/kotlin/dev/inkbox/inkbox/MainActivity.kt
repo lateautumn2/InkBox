@@ -112,8 +112,16 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     }
 
     private var sourceScriptHost: SourceScriptHost? = null
+    private var sourceSiteHost: SourceSiteHost? = null
+
+    override fun onPause() {
+        sourceSiteHost?.pause()
+        super.onPause()
+    }
 
     override fun onDestroy() {
+        sourceSiteHost?.close()
+        sourceSiteHost = null
         sourceScriptHost?.close()
         sourceScriptHost = null
         if (!isFinishing && pendingPicker != null) {
@@ -210,6 +218,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         sourceScriptHost = SourceScriptHost(this, flutterEngine.dartExecutor.binaryMessenger)
+        sourceSiteHost = SourceSiteHost(this, flutterEngine.dartExecutor.binaryMessenger)
 
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, eventChannelName)
             .setStreamHandler(platformEvents)
@@ -816,6 +825,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (sourceSiteHost?.onResult(requestCode, data) == true) return
         val picker = pendingPicker?.takeIf { it.code == requestCode } ?: return
         if (resultCode != Activity.RESULT_OK || data == null) {
             cancelPendingPicker()

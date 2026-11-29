@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,45 +10,182 @@ import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/floating_surface.dart';
+import '../../core/widgets/ink_controls.dart'
+    show InkOptionItem, showInkBottomSheet, showInkOptionSheet;
+import '../../core/widgets/ink_wash.dart';
+import '../../core/widgets/menu_segments.dart';
 import '../../data/db/app_database.dart';
+import 'discovery_source_picker.dart';
+import '../bookshelf/work_presentation.dart';
+import 'online_cached_cover.dart';
+import 'online_cache_page.dart';
 import 'online_library.dart';
 import 'source_engine.dart';
 import 'source_settings.dart';
+import 'source_site_actions.dart';
 import 'source_transport.dart';
 
-class OnlineShelfPage extends ConsumerWidget {
+class OnlineShelfPage extends ConsumerStatefulWidget {
   const OnlineShelfPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OnlineShelfPage> createState() => _OnlineShelfPageState();
+}
+
+class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
+  final _updates = <int, OnlineCatalogUpdate>{};
+  SearchCancellation? _checking;
+  DateTime? _checkedAt;
+  int _failed = 0;
+
+  @override
+  void dispose() {
+    _checking?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _checkUpdates(List<OnlineShelfEntry> entries) async {
+    final library = ref.read(onlineLibraryProvider);
+    final cancel = SearchCancellation();
+    final items = entries.where((entry) => entry.source.enabled).iterator;
+    var failed = 0;
+    setState(() => _checking = cancel);
+    Future<void> check() async {
+      while (!cancel.cancelled && items.moveNext()) {
+        final entry = items.current;
+        try {
+          final result = await library.checkForUpdates(entry, cancel);
+          if (!mounted || cancel.cancelled) return;
+          final previous = _updates[entry.edition.id];
+          setState(() {
+            _updates[entry.edition.id] = (
+              revision: result.revision,
+              chapters: result.chapters,
+              added: {
+                if (previous != null && previous.revision == result.revision)
+                  ...previous.added,
+                ...result.added,
+              },
+            );
+          });
+        } on SourceException catch (error) {
+          if (error.kind != SourceErrorKind.cancelled) failed++;
+        } catch (_) {
+          failed++;
+        }
+      }
+    }
+
+    await Future.wait(List.generate(3, (_) => check()));
+    if (!mounted || cancel.cancelled) return;
+    setState(() {
+      _checking = null;
+      _checkedAt = DateTime.now();
+      _failed = failed;
+    });
+  }
+
+  int _unreadUpdates(OnlineShelfEntry entry) {
+    final update = _updates[entry.edition.id];
+    if (update == null || update.revision != entry.source.revision) return 0;
+    final readId = entry.work.chapterId;
+    final current = update.chapters.indexWhere(
+      (chapter) => chapter.id == readId,
+    );
+    final firstUnread = current < 0
+        ? 0
+        : current + (entry.work.progress >= .999 ? 1 : 0);
+    return update.chapters
+        .skip(firstUnread)
+        .where((chapter) => update.added.contains(chapter.id))
+        .length;
+  }
+
+  void _openActions(OnlineShelfEntry entry, SourceBook book) {
     final l10n = context.l10n;
+    final detail = '/online/book/${entry.work.id}';
+    showWorkActions(
+      context,
+      identity: WorkIdentity(
+        compact: true,
+        title: entry.work.title,
+        author: entry.work.author,
+        cover: OnlineCover(
+          title: entry.work.title,
+          source: entry.source,
+          url: book.cover,
+          workId: entry.work.id,
+        ),
+        metadata: [
+          entry.source.name,
+          l10n.readProgressShort(
+            (entry.work.progress * 100).round().toString(),
+          ),
+        ],
+      ),
+      actions: [
+        ShelfAction(
+          l10n.continueReading,
+          Icons.menu_book_outlined,
+          () => context.push('/reader/online/${entry.work.id}'),
+        ),
+        ShelfAction(
+          l10n.details,
+          Icons.info_outline,
+          () => context.push(detail),
+        ),
+        ShelfAction(
+          l10n.onlineSwitch,
+          Icons.swap_horiz,
+          () => context.push('$detail?switch=1'),
+        ),
+        ShelfAction(
+          l10n.shelfDetailCache,
+          Icons.download_outlined,
+          () => showOnlineBookCache(context, editionId: entry.edition.id),
+        ),
+      ],
+      remove: ShelfAction(
+        l10n.onlineRemove,
+        Icons.delete_outline,
+        () => ref.read(onlineLibraryProvider).setOnShelf(entry.work.id, false),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final tokens = InkBoxTokens.of(context);
     final shelf = ref.watch(onlineShelfProvider);
+    final sources = ref.watch(onlineSourcesProvider).valueOrNull;
+    final entries = shelf.valueOrNull ?? const <OnlineShelfEntry>[];
     return _OnlineMenu(
-      title: l10n.onlineTitle,
+      title: l10n.onlineShelfTitle,
       action: InkCircleButton(
-        icon: const InkIconWidget(InkIcon.plus),
-        tooltip: l10n.sourceImport,
-        onPressed: () => showSourceImport(context),
+        bare: true,
+        icon: const InkIconWidget(InkIcon.search),
+        tooltip: l10n.searchBooks,
+        onPressed: () => context.push('/online/search'),
       ),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-          child: FloatingCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            onTap: () => context.push('/online/search'),
+        if (sources != null && sources.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: Row(
               children: [
-                const InkIconWidget(InkIcon.search, size: 17),
-                const SizedBox(width: 8),
-                Expanded(child: Text(l10n.onlineSearchHint)),
-                TextButton(
-                  onPressed: () => context.push('/online/search'),
-                  child: Text(l10n.search),
-                ),
+                for (final kind in SourceEngineKind.values) ...[
+                  SourceBadge(kind),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${sources.where((source) => source.enabled && SourceEngineKind.of(source) == kind).length}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(width: 10),
+                ],
               ],
             ),
           ),
-        ),
         Expanded(
           child: shelf.when(
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -56,10 +193,10 @@ class OnlineShelfPage extends ConsumerWidget {
             data: (entries) => entries.isEmpty
                 ? Center(child: Text(l10n.onlineEmpty))
                 : GridView.builder(
-                    padding: _menuPadding(context),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 165,
+                          maxCrossAxisExtent: 136,
                           mainAxisSpacing: 14,
                           crossAxisSpacing: 12,
                           childAspectRatio: .62,
@@ -67,16 +204,26 @@ class OnlineShelfPage extends ConsumerWidget {
                     itemCount: entries.length,
                     itemBuilder: (context, index) {
                       final item = entries[index];
+                      final book = ref
+                          .read(onlineLibraryProvider)
+                          .editionBook(item.edition);
                       return InkWell(
                         onTap: () =>
-                            context.push('/online/book/${item.work.id}'),
+                            context.push('/reader/online/${item.work.id}'),
+                        onLongPress: () => _openActions(item, book),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              child: OnlineCover(
-                                title: item.work.title,
-                                kind: SourceEngineKind.of(item.source),
+                              child: Semantics(
+                                label: item.source.name,
+                                child: OnlineCover(
+                                  title: item.work.title,
+                                  source: item.source,
+                                  url: book.cover,
+                                  workId: item.work.id,
+                                  updates: _unreadUpdates(item),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 5),
@@ -84,7 +231,11 @@ class OnlineShelfPage extends ConsumerWidget {
                               item.work.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
+                                fontFamily: tokens.inkMenu
+                                    ? inkTitleFont
+                                    : null,
+                                fontSize: tokens.inkMenu ? 15 : null,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -92,7 +243,9 @@ class OnlineShelfPage extends ConsumerWidget {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    item.source.name,
+                                    item.work.author.isEmpty
+                                        ? item.source.name
+                                        : item.work.author,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: Theme.of(context)
@@ -114,57 +267,127 @@ class OnlineShelfPage extends ConsumerWidget {
                   ),
           ),
         ),
+        if (entries.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              3,
+              16,
+              MediaQuery.paddingOf(context).bottom + 10,
+            ),
+            child: FloatingCard(
+              frosted: true,
+              radius: 18,
+              padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              child: Row(
+                children: [
+                  const InkIconWidget(InkIcon.refresh, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _checkedAt == null
+                          ? l10n.sourceUnchecked
+                          : [
+                              if (entries.any(
+                                (entry) => _unreadUpdates(entry) > 0,
+                              ))
+                                '${entries.where((entry) => _unreadUpdates(entry) > 0).length} ${l10n.onlineNewChapters}'
+                              else if (_failed == 0)
+                                l10n.onlineNoNewChapters,
+                              if (_failed > 0) '${l10n.sourceFailed} $_failed',
+                              '${l10n.onlineLastChecked} ${TimeOfDay.fromDateTime(_checkedAt!).format(context)}',
+                            ].join(' · '),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  if (_checking != null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  else
+                    InkFilterChip(
+                      label: l10n.onlineCheckUpdates,
+                      onTap: entries.any((entry) => entry.source.enabled)
+                          ? () => _checkUpdates(entries)
+                          : null,
+                    ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
 }
 
-class OnlineCover extends StatelessWidget {
-  const OnlineCover({super.key, required this.title, required this.kind});
+final _otherEditionCover = StreamProvider.autoDispose.family<SourceBook?, int>((
+  ref,
+  workId,
+) {
+  final library = ref.watch(onlineLibraryProvider);
+  final editions = library.db.onlineEditions;
+  return (library.db.select(
+    editions,
+  )..where((row) => row.workId.equals(workId))).watch().map(
+    (rows) => rows
+        .map(library.editionBook)
+        .where((book) => book.cover.trim().isNotEmpty)
+        .firstOrNull,
+  );
+});
+
+class OnlineCover extends ConsumerWidget {
+  const OnlineCover({
+    super.key,
+    required this.title,
+    required this.source,
+    required this.url,
+    this.workId,
+    this.updates = 0,
+  });
   final String title;
-  final SourceEngineKind kind;
+  final OnlineSource source;
+  final String url;
+  final int? workId;
+  final int updates;
 
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final tokens = InkBoxTokens.of(context);
-    return SizedBox.expand(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: dark ? const Color(0xFF363532) : const Color(0xFF272624),
-          borderRadius: BorderRadius.circular(5),
-          boxShadow: tokens.cardShadows,
-          border: Border(left: BorderSide(color: tokens.inkMuted, width: 3)),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fallback = InkThreadCover(title: title);
+    final id = workId;
+    final alternate = url.trim().isEmpty && id != null
+        ? ref.watch(_otherEditionCover(id)).asData?.value
+        : null;
+    final image = alternate == null
+        ? OnlineCachedCover(source: source, url: url, placeholder: fallback)
+        : OnlineCachedCover.byId(
+            sourceId: alternate.sourceId,
+            url: alternate.cover,
+            placeholder: fallback,
+          );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRRect(borderRadius: BorderRadius.circular(4), child: image),
+        PositionedDirectional(
+          start: 4,
+          bottom: 4,
+          child: SourceBadge(SourceEngineKind.of(source), size: 16),
         ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned(
-              top: 8,
-              bottom: 27,
-              right: 9,
-              child: Container(
-                width: 20,
-                alignment: Alignment.topCenter,
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                color: const Color(0xFFF4F0E7),
-                child: Text(
-                  title,
-                  maxLines: 5,
-                  overflow: TextOverflow.fade,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    height: 1.15,
-                    color: Color(0xFF24211D),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(left: 5, bottom: 5, child: SourceBadge(kind)),
-          ],
-        ),
-      ),
+        if (updates > 0)
+          PositionedDirectional(
+            top: 4,
+            end: 4,
+            child: InkTag('$updates', solid: true),
+          ),
+      ],
     );
   }
 }
@@ -177,9 +400,11 @@ class _OnlineMenu extends StatelessWidget {
     required this.title,
     required this.action,
     required this.children,
+    this.tools = const [],
   });
   final String title;
   final Widget action;
+  final List<Widget> tools;
   final List<Widget> children;
 
   @override
@@ -188,7 +413,11 @@ class _OnlineMenu extends StatelessWidget {
     child: ResponsiveConstrainedBody(
       child: Column(
         children: [
-          FloatingHeaderBar(title: title, compact: true, actions: [action]),
+          FloatingHeaderBar(
+            title: title,
+            compact: true,
+            actions: [...tools, action],
+          ),
           ...children,
         ],
       ),
@@ -209,8 +438,10 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
   final _statuses = <int, SourceSearchResult>{};
   final _nextPage = <int, int>{};
   var _query = '';
+  bool? _hasImportedSources;
   SearchCancellation? _cancel;
-  SourceEngineKind? _filter;
+  // null follows every enabled searchable source, including future imports.
+  Set<int>? _sourceIds;
   int _total = 0, _done = 0;
 
   @override
@@ -220,12 +451,38 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
     super.dispose();
   }
 
-  Future<void> _search({bool reset = true, OnlineSource? retry}) async {
-    final query = _input.text.trim();
+  Future<void> _chooseScope(List<OnlineSource> sources) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final allIds = sources.map((source) => source.id).toSet();
+    final picked = await showModalBottomSheet<Set<int>>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: kMaxModalWidth),
+      backgroundColor: Colors.transparent,
+      builder: (_) => _SearchScopeSheet(
+        sources: sources,
+        initial: _sourceIds?.intersection(allIds) ?? allIds,
+      ),
+    );
+    if (!mounted || picked == null) return;
+    final selected = setEquals(picked, allIds) ? null : picked;
+    if (setEquals(selected, _sourceIds)) return;
+    setState(() => _sourceIds = selected);
+    if (_query.isNotEmpty) await _search(submittedQuery: _query);
+  }
+
+  Future<void> _search({
+    bool reset = true,
+    OnlineSource? retry,
+    String? submittedQuery,
+  }) async {
+    final query = reset ? submittedQuery ?? _input.text.trim() : _query;
     if (query.isEmpty) return;
     if (reset) {
       _cancel?.cancel();
       _query = query;
+      _hasImportedSources = null;
       _statuses.clear();
       _results.clear();
       _nextPage.clear();
@@ -246,12 +503,16 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
             (s) =>
                 s.enabled &&
                 s.searchable &&
+                (_sourceIds?.contains(s.id) ?? true) &&
                 (retry != null
                     ? s.id == retry.id
-                    : reset || _nextPage.containsKey(s.id)),
+                    : reset ||
+                          (_nextPage.containsKey(s.id) &&
+                              _statuses[s.id]?.error == null)),
           )
           .toList();
       setState(() {
+        _hasImportedSources = all.isNotEmpty;
         _total = sources.length;
         _done = 0;
       });
@@ -262,7 +523,7 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
             .add(source);
       }
       for (final entry in pages.entries) {
-        await library.search(entry.value, _query, entry.key, cancel, (result) {
+        await library.search(entry.value, query, entry.key, cancel, (result) {
           if (!mounted || !identical(_cancel, cancel)) return;
           setState(() {
             _done++;
@@ -302,108 +563,239 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final engines = _statuses.values
-        .map((status) => SourceEngineKind.of(status.source))
-        .toSet();
+    final sources = ref.watch(onlineSourcesProvider).valueOrNull;
+    final available = sources
+        ?.where((source) => source.enabled && source.searchable)
+        .toList();
+    final scoped = available
+        ?.where((source) => _sourceIds?.contains(source.id) ?? true)
+        .toList();
+    final allowed = scoped?.map((source) => source.id).toSet();
+    final statuses = _statuses.values.where(
+      (result) => allowed?.contains(result.source.id) ?? true,
+    );
+    final failed = statuses.where(
+      (result) =>
+          result.error != null &&
+          result.error!.kind != SourceErrorKind.cancelled,
+    );
     final shown = groupSearchBooks(
       _results.entries
-          .where(
-            (entry) =>
-                _filter == null ||
-                _statuses[entry.key]?.source.engine == _filter!.name,
-          )
+          .where((entry) => allowed?.contains(entry.key) ?? true)
           .expand((entry) => entry.value),
     );
+    final scopeLabel = _sourceIds == null
+        ? l10n.searchScopeAll
+        : scoped?.length == 1
+        ? scoped!.single.name
+        : l10n.searchScopeSelected(scoped?.length ?? _sourceIds!.length);
+    final noTargets = scoped?.isEmpty ?? (_total == 0);
+    final hasSources = sources?.isNotEmpty ?? (_hasImportedSources == true);
+    var emptyMessage = l10n.onlineNoResults;
+    Widget? emptyAction;
+    if (noTargets) {
+      if (available?.isNotEmpty == true) {
+        emptyMessage = l10n.searchScopeUnavailable;
+        emptyAction = TextButton(
+          onPressed: () => _chooseScope(available!),
+          child: Text(l10n.sourceSelect),
+        );
+      } else {
+        emptyMessage = hasSources ? l10n.sourceNoSearch : l10n.sourceEmpty;
+        emptyAction = TextButton(
+          onPressed: hasSources
+              ? () => context.push('/settings/sources')
+              : () => showSourceImport(context),
+          child: Text(hasSources ? l10n.settingsSources : l10n.sourceImport),
+        );
+      }
+    }
     return Scaffold(
       appBar: AppBar(
-        title: TextField(
-          controller: _input,
-          autofocus: _query.isEmpty,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(hintText: l10n.onlineSearchHint),
-          onSubmitted: (_) => _search(),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 14),
+          child: FloatingCard(
+            frosted: true,
+            radius: 24,
+            padding: const EdgeInsets.fromLTRB(12, 2, 5, 2),
+            child: Row(
+              children: [
+                const InkIconWidget(InkIcon.search, size: 15),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    autofocus: _query.isEmpty,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: l10n.onlineSearchHint,
+                      isDense: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
+                    onSubmitted: (_) => _search(),
+                  ),
+                ),
+                FilledButton(
+                  onPressed: _search,
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size(0, 30),
+                  ),
+                  child: Text(l10n.search),
+                ),
+              ],
+            ),
+          ),
         ),
-        actions: [TextButton(onPressed: _search, child: Text(l10n.search))],
       ),
       body: ResponsiveConstrainedBody(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 22),
           children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: InkFilterChip(
+                label: scopeLabel,
+                leading: const InkIconWidget(InkIcon.filter, size: 15),
+                onTap: available == null || available.isEmpty
+                    ? null
+                    : () => _chooseScope(available),
+              ),
+            ),
             if (_query.isNotEmpty) ...[
-              if (engines.isNotEmpty)
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    for (final kind in <SourceEngineKind?>[null, ...engines])
-                      ChoiceChip(
-                        label: Text(kind?.label ?? l10n.shelfGroupAll),
-                        selected: _filter == kind,
-                        onSelected: (_) => setState(() => _filter = kind),
-                      ),
-                  ],
-                ),
-              if (_total > 0 || _cancel != null)
-                Row(
-                  children: [
-                    Text('$_done / $_total · ${shown.length}'),
-                    const SizedBox(width: 10),
-                    if (_cancel != null)
-                      Expanded(
-                        child: LinearProgressIndicator(
-                          value: _total == 0 ? null : _done / _total,
+              if ((_total > 0 && !noTargets) || _cancel != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: FloatingCard(
+                    frosted: true,
+                    radius: 18,
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            if (_cancel != null) ...[
+                              Text(
+                                l10n.onlineSearchActive,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Expanded(
+                              child: Text(
+                                '$_done / $_total · ${shown.length}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                            if (_cancel != null)
+                              TextButton(
+                                onPressed: _stop,
+                                child: Text(l10n.onlineStop),
+                              ),
+                          ],
                         ),
-                      ),
-                    if (_cancel != null)
-                      TextButton(
-                        onPressed: _stop,
-                        child: Text(l10n.onlineStop),
-                      ),
-                  ],
-                ),
-              if (shown.isEmpty && _cancel == null)
-                ListTile(
-                  title: Text(
-                    _total == 0 ? l10n.sourceEmpty : l10n.onlineNoResults,
+                        if (_cancel != null)
+                          LinearProgressIndicator(
+                            value: _total == 0 ? null : _done / _total,
+                            minHeight: 2,
+                          ),
+                        if (statuses.any((result) => result.error == null))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                spacing: 12,
+                                children: [
+                                  for (final result in statuses.where(
+                                    (result) => result.error == null,
+                                  ))
+                                    Text(
+                                      '${result.source.name} ${result.elapsed.inMilliseconds}ms',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontFamily: 'monospace',
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                  trailing: _total == 0
-                      ? TextButton(
-                          onPressed: () => showSourceImport(context),
-                          child: Text(l10n.sourceImport),
-                        )
-                      : null,
                 ),
+              if (shown.isEmpty &&
+                  _cancel == null &&
+                  _hasImportedSources != null &&
+                  (noTargets ||
+                      _total == 0 ||
+                      statuses.any((result) => result.error == null)))
+                ListTile(title: Text(emptyMessage), trailing: emptyAction),
             ],
             for (final group in shown)
               OnlineResultTile(
+                key: ValueKey((group.first.sourceId, group.first.nativeId)),
                 group: group,
                 kind: SourceEngineKind.of(
                   _statuses[group.first.sourceId]!.source,
                 ),
               ),
-            for (final result in _statuses.values)
-              if (result.error?.kind != SourceErrorKind.cancelled)
-                ListTile(
-                  dense: true,
-                  title: Text(
-                    '${result.source.name} · ${result.elapsed.inMilliseconds} ms',
+            for (final result in failed)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FloatingCard(
+                  radius: 18,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
                   ),
-                  subtitle: result.error == null
-                      ? null
-                      : Text(
-                          '${sourceStatus(context, result.error!.kind.name)} · ${result.error}',
-                        ),
-                  trailing: result.error == null
-                      ? null
-                      : TextButton(
-                          onPressed: _cancel == null
-                              ? () =>
-                                    _search(reset: false, retry: result.source)
-                              : null,
-                          child: Text(l10n.retry),
-                        ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${result.source.name} · ${sourceErrorText(context, result.error!)}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          InkTag(
+                            sourceStatus(context, result.error!.kind.name),
+                            warning: true,
+                          ),
+                          SourceFailureActions(
+                            source: result.source,
+                            error: result.error!,
+                            retry: _cancel == null
+                                ? () => _search(
+                                    reset: false,
+                                    retry: result.source,
+                                  )
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
+              ),
             if (_cancel == null &&
-                _nextPage.keys.any((id) => _statuses[id]?.error == null))
+                _nextPage.keys.any(
+                  (id) =>
+                      (allowed?.contains(id) ?? true) &&
+                      _statuses[id]?.error == null,
+                ))
               TextButton(
                 onPressed: () => _search(reset: false),
                 child: Text(l10n.onlineMore),
@@ -415,50 +807,241 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
   }
 }
 
-class OnlineResultTile extends ConsumerWidget {
-  const OnlineResultTile({super.key, required this.group, required this.kind});
-  final List<SourceBook> group;
-  final SourceEngineKind kind;
+class _SearchScopeSheet extends StatefulWidget {
+  const _SearchScopeSheet({required this.sources, required this.initial});
+
+  final List<OnlineSource> sources;
+  final Set<int> initial;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final book = group.first;
+  State<_SearchScopeSheet> createState() => _SearchScopeSheetState();
+}
+
+class _SearchScopeSheetState extends State<_SearchScopeSheet> {
+  late final _ids = Set.of(widget.initial);
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    Future<void> open(bool shelf) async {
+    final all = _ids.length == widget.sources.length;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: FloatingCard(
+          frosted: true,
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .65,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.sourceSelect,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _ids.isEmpty
+                          ? null
+                          : () => Navigator.pop(context, _ids),
+                      child: Text(l10n.confirm),
+                    ),
+                  ],
+                ),
+                CheckboxListTile(
+                  title: Text(l10n.searchScopeAll),
+                  tristate: true,
+                  value: all
+                      ? true
+                      : _ids.isEmpty
+                      ? false
+                      : null,
+                  onChanged: (_) => setState(() {
+                    if (all) {
+                      _ids.clear();
+                    } else {
+                      _ids.addAll(widget.sources.map((source) => source.id));
+                    }
+                  }),
+                ),
+                const Divider(height: 1),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: widget.sources.length,
+                    itemBuilder: (_, index) {
+                      final source = widget.sources[index];
+                      final host = Uri.tryParse(source.sourceUrl)?.host ?? '';
+                      return CheckboxListTile(
+                        title: Text(source.name),
+                        subtitle: host.isEmpty ? null : Text(host),
+                        value: _ids.contains(source.id),
+                        onChanged: (checked) => setState(() {
+                          if (checked == true) {
+                            _ids.add(source.id);
+                          } else {
+                            _ids.remove(source.id);
+                          }
+                        }),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class OnlineResultTile extends ConsumerStatefulWidget {
+  const OnlineResultTile({
+    super.key,
+    required this.group,
+    required this.kind,
+    this.showSources = true,
+  });
+  final List<SourceBook> group;
+  final SourceEngineKind kind;
+  final bool showSources;
+
+  @override
+  ConsumerState<OnlineResultTile> createState() => _OnlineResultTileState();
+}
+
+class _OnlineResultTileState extends ConsumerState<OnlineResultTile> {
+  bool _opening = false;
+
+  Future<void> _open({bool shelf = false}) async {
+    if (_opening) return;
+    _opening = true;
+    try {
       final id = await ref
           .read(onlineLibraryProvider)
-          .open(group, addToShelf: shelf);
-      if (!context.mounted) return;
+          .open(widget.group, addToShelf: shelf);
+      if (!mounted) return;
       if (shelf) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.onlineAdd)));
+            .showSnackBar(SnackBar(content: Text(context.l10n.onlineAdded)));
       } else {
-        context.push('/online/book/$id');
+        await context.push('/online/book/$id');
       }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizeError(context.l10n, error))),
+        );
+      }
+    } finally {
+      _opening = false;
     }
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final group = widget.group;
+    final book = group.first;
+    final coverBook = group
+        .where((candidate) => candidate.cover.trim().isNotEmpty)
+        .firstOrNull;
+    final l10n = context.l10n;
+    final tokens = InkBoxTokens.of(context);
+    final sources =
+        ref.watch(onlineSourcesProvider).valueOrNull ?? const <OnlineSource>[];
+    final kinds = {
+      for (final source in sources) source.id: SourceEngineKind.of(source),
+    };
     return Column(
       children: [
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(vertical: 8),
-          onTap: () => open(false),
-          leading: SizedBox(
-            width: 42,
-            height: 58,
-            child: OnlineCover(title: book.title, kind: kind),
-          ),
-          title: Text(book.title),
-          subtitle: Text(
-            [
-              book.author,
-              book.latest,
-              if (group.length > 1) '${group.length} ${l10n.settingsSources}',
-            ].where((part) => part.isNotEmpty).join(' · '),
-            maxLines: 2,
-          ),
-          trailing: OutlinedButton(
-            onPressed: () => open(true),
-            child: Text(l10n.onlineAdd),
+        InkWell(
+          onTap: () => _open(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 54,
+                  height: 76,
+                  child: coverBook == null
+                      ? InkThreadCover(title: book.title)
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: OnlineCachedCover.byId(
+                            sourceId: coverBook.sourceId,
+                            url: coverBook.cover,
+                            placeholder: InkThreadCover(title: book.title),
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        book.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: tokens.inkMenu ? inkTitleFont : null,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        [
+                          book.author,
+                          book.kind,
+                        ].where((value) => value.isNotEmpty).join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      if (book.latest.isNotEmpty)
+                        Text(
+                          book.latest,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      if (widget.showSources)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              for (final candidate in group.take(4))
+                                SourceBadge(
+                                  kinds[candidate.sourceId] ?? widget.kind,
+                                  size: 14,
+                                ),
+                              InkTag('${group.length} ${l10n.settingsSources}'),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 7),
+                InkFilterChip(
+                  label: l10n.onlineAdd,
+                  onTap: () => _open(shelf: true),
+                ),
+              ],
+            ),
           ),
         ),
         const Divider(height: 1),
@@ -476,31 +1059,50 @@ class DiscoverPage extends ConsumerStatefulWidget {
 
 class _DiscoverPageState extends ConsumerState<DiscoverPage> {
   int? _id;
+  int _refresh = 0;
+  var _order = DiscoverySourceOrder.imported;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sources = ref.watch(onlineSourcesProvider);
+    final discoverable = [
+      for (final source in sources.valueOrNull ?? <OnlineSource>[])
+        if (source.enabled && source.discoverEnabled && source.discoverable)
+          source,
+    ];
+    final source =
+        discoverable.where((source) => source.id == _id).firstOrNull ??
+        discoverable.firstOrNull;
     return _OnlineMenu(
       title: l10n.navDiscover,
-      action: InkCircleButton(
-        icon: const InkIconWidget(InkIcon.plus),
-        tooltip: l10n.sourceImport,
-        onPressed: () => showSourceImport(context),
-      ),
+      tools: [
+        InkCircleButton(
+          bare: true,
+          icon: const InkIconWidget(InkIcon.refresh),
+          tooltip: l10n.refresh,
+          onPressed: source == null ? null : () => setState(() => _refresh++),
+        ),
+      ],
+      action: source == null
+          ? InkCircleButton(
+              bare: true,
+              icon: const InkIconWidget(InkIcon.user),
+              tooltip: l10n.sourceWebsiteLogin,
+              onPressed: null,
+            )
+          : SourceLoginActions(
+              source: source,
+              direct: true,
+              onLoginChanged: () => setState(() => _refresh++),
+            ),
       children: [
         Expanded(
           child: sources.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, _) => Center(child: Text(l10n.sourceInvalid)),
             data: (rows) {
-              final discoverable = rows
-                  .where(
-                    (s) => s.enabled && s.discoverEnabled && s.discoverable,
-                  )
-                  .toList();
-              final source = discoverable.where((s) => s.id == _id).firstOrNull;
-              if (discoverable.isEmpty) {
+              if (source == null) {
                 return Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -509,8 +1111,14 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                         rows.isEmpty ? l10n.sourceEmpty : l10n.sourceNoDiscover,
                       ),
                       TextButton(
-                        onPressed: () => showSourceImport(context),
-                        child: Text(l10n.sourceImport),
+                        onPressed: rows.isEmpty
+                            ? () => showSourceImport(context)
+                            : () => context.push('/settings/sources'),
+                        child: Text(
+                          rows.isEmpty
+                              ? l10n.sourceImport
+                              : l10n.settingsSources,
+                        ),
                       ),
                     ],
                   ),
@@ -522,43 +1130,45 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                   children: [
                     FloatingCard(
                       frosted: true,
+                      radius: 22,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 2,
                       ),
-                      child: DropdownButton<int>(
-                        value: source?.id,
-                        isExpanded: true,
-                        underline: const SizedBox.shrink(),
-                        hint: Text(l10n.sourceSelect),
-                        items: [
-                          for (final item in discoverable)
-                            DropdownMenuItem(
-                              value: item.id,
-                              child: Row(
-                                children: [
-                                  SourceBadge(SourceEngineKind.of(item)),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      item.name,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                      child: ListTile(
+                        key: const ValueKey('discover-source-picker'),
+                        dense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                        ),
+                        leading: SourceBadge(SourceEngineKind.of(source)),
+                        title: Text(
+                          source.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const InkIconWidget(InkIcon.chevronDown),
+                        onTap: () async {
+                          final id = await showInkBottomSheet<int>(
+                            context: context,
+                            builder: (_) => DiscoverySourcePicker(
+                              sources: discoverable,
+                              selected: source.id,
+                              initialOrder: _order,
+                              onOrderChanged: (value) => _order = value,
                             ),
-                        ],
-                        onChanged: (id) => setState(() => _id = id),
+                          );
+                          if (mounted && id != null) setState(() => _id = id);
+                        },
                       ),
                     ),
-                    if (source != null)
-                      Expanded(
-                        child: _DiscoverResults(
-                          key: ValueKey((source.id, source.revision)),
-                          source: source,
-                        ),
+                    Expanded(
+                      child: _DiscoverResults(
+                        key: ValueKey((source.id, source.revision)),
+                        source: source,
+                        refresh: _refresh,
                       ),
+                    ),
                   ],
                 ),
               );
@@ -571,19 +1181,60 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
 }
 
 class _DiscoverResults extends ConsumerStatefulWidget {
-  const _DiscoverResults({super.key, required this.source});
+  const _DiscoverResults({
+    super.key,
+    required this.source,
+    required this.refresh,
+  });
   final OnlineSource source;
+  final int refresh;
 
   @override
   ConsumerState<_DiscoverResults> createState() => _DiscoverResultsState();
 }
 
+class _DiscoveryGroup {
+  _DiscoveryGroup(this.heading);
+  final SourceDiscovery? heading;
+  final entries = <SourceDiscovery>[];
+
+  static List<_DiscoveryGroup> fromEntries(
+    List<SourceDiscovery> entries,
+    SourceEngineKind engine,
+  ) {
+    final groups = <_DiscoveryGroup>[];
+    for (final entry in entries) {
+      final sectionTitle =
+          entry.type <= 1 &&
+          entry.url.isEmpty &&
+          sourceString(entry.raw['js']).trim().isEmpty;
+      // Some Legado sources give the full-width section title its own book
+      // list (e.g. 晋江web). Keep that list as the group's first child.
+      final style = sourceMap(entry.raw['style']);
+      final fullWidthTitle =
+          engine == SourceEngineKind.legado &&
+          double.tryParse(sourceString(style['layout_flexBasisPercent'])) == 1;
+      if (sectionTitle || fullWidthTitle) {
+        groups.add(_DiscoveryGroup(entry));
+        if (sectionTitle) continue;
+      }
+      if (groups.isEmpty) groups.add(_DiscoveryGroup(null));
+      groups.last.entries.add(entry);
+    }
+    return groups;
+  }
+}
+
 class _DiscoverResultsState extends ConsumerState<_DiscoverResults> {
   SearchCancellation? _cancel;
-  List<SourceDiscovery> _entries = const [];
+  List<_DiscoveryGroup> _groups = const [];
+  int _groupIndex = 0;
   final _items = <SourceBook>[];
+  final _controlValues = <String, String>{};
+  final _controlDefaults = <String, String>{};
   SourceDiscovery? _current;
-  String? _error;
+  Object? _error;
+  VoidCallback? _retry;
   var _page = 1;
   var _more = false;
 
@@ -594,37 +1245,120 @@ class _DiscoverResultsState extends ConsumerState<_DiscoverResults> {
   }
 
   @override
+  void didUpdateWidget(_DiscoverResults oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refresh != oldWidget.refresh) {
+      _load(preserveGroup: true);
+    }
+  }
+
+  @override
   void dispose() {
     _cancel?.cancel();
     super.dispose();
   }
 
+  void _selectGroup(int index) {
+    if (index == _groupIndex) return;
+    setState(() => _groupIndex = index);
+    final entries = _groups[index].entries;
+    final first = entries.where((entry) => entry.listsBooks).firstOrNull;
+    if (first != null) {
+      _load(value: first);
+    } else if (!entries.any(
+      (entry) =>
+          entry.type >= 2 || sourceString(entry.raw['js']).trim().isNotEmpty,
+    )) {
+      _cancel?.cancel();
+      setState(() {
+        _cancel = null;
+        _current = null;
+        _error = null;
+        _items.clear();
+        _more = false;
+      });
+    }
+  }
+
   Future<void> _choose(SourceDiscovery entry) async {
     if (entry.type != 1) {
+      if (SourceEngineKind.of(widget.source) == SourceEngineKind.qingyue &&
+          sourceString(entry.raw['js']).isNotEmpty) {
+        await _applyControl(entry);
+        return;
+      }
       await _load(value: entry);
       return;
     }
     try {
       final url = publicSourceUri(entry.url);
-      await const MethodChannel('inkbox/source_script')
-          .invokeMethod<void>('browse', {'url': url.toString()});
-    } on MissingPluginException {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(context.l10n.sourceUnavailable)));
-      }
+      await visitSourceWebsite(context, widget.source, url);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(sourceErrorText(context, error))),
+        );
       }
     }
   }
 
-  Future<void> _load({SourceDiscovery? value, bool next = false}) async {
+  Future<void> _applyControl(SourceDiscovery entry) async {
+    if (_cancel != null) return;
+    final cancel = SearchCancellation();
+    final toasts = <String>[];
+    setState(() {
+      _cancel = cancel;
+      _error = null;
+    });
+    try {
+      final shouldRefreshEntries = await ref
+          .read(onlineLibraryProvider)
+          .applyDiscoveryControl(
+            widget.source,
+            entry,
+            Map.of(_controlValues),
+            cancel,
+            onToast: toasts.add,
+          );
+      if (!mounted || !identical(_cancel, cancel)) return;
+      if (toasts.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(toasts.last)));
+      }
+      setState(() => _cancel = null);
+      if (shouldRefreshEntries || entry.type >= 2) {
+        await _load(preserveGroup: true);
+      } else if (_current case final current?) {
+        await _load(value: current);
+      } else {
+        await _load(preserveGroup: true);
+      }
+    } catch (error) {
+      if (mounted && identical(_cancel, cancel)) {
+        setState(() {
+          _error = error;
+          _retry = () => _applyControl(entry);
+        });
+      }
+    } finally {
+      if (mounted && identical(_cancel, cancel)) setState(() => _cancel = null);
+    }
+  }
+
+  Future<void> _load({
+    SourceDiscovery? value,
+    bool next = false,
+    bool preserveGroup = false,
+  }) async {
     _cancel?.cancel();
     final cancel = SearchCancellation();
+    final prevGroupIndex = _groupIndex;
+    final prevHeadingTitle =
+        _groups.isNotEmpty && _groupIndex < _groups.length
+        ? _groups[_groupIndex].heading?.title
+        : null;
+    final prevCurrentTitle = _current?.title;
     setState(() {
       _error = null;
       _cancel = cancel;
@@ -640,9 +1374,68 @@ class _DiscoverResultsState extends ConsumerState<_DiscoverResults> {
       if (value == null) {
         final entries = await library.discoverEntries(widget.source, cancel);
         if (mounted && identical(cancel, _cancel)) {
-          setState(() => _entries = entries);
+          final groups = _DiscoveryGroup.fromEntries(
+            entries,
+            SourceEngineKind.of(widget.source),
+          );
+          final matchingEntry = preserveGroup && prevCurrentTitle != null
+              ? entries
+                    .where(
+                      (entry) =>
+                          entry.listsBooks && entry.title == prevCurrentTitle,
+                    )
+                    .firstOrNull
+              : null;
+          final first =
+              matchingEntry ??
+              entries.where((entry) => entry.listsBooks).firstOrNull;
+          var nextGroupIndex = first == null
+              ? 0
+              : groups.indexWhere((g) => g.entries.contains(first));
+          if (preserveGroup && groups.isNotEmpty) {
+            if (prevHeadingTitle != null) {
+              final byTitle = groups.indexWhere(
+                (g) => g.heading?.title == prevHeadingTitle,
+              );
+              if (byTitle >= 0) nextGroupIndex = byTitle;
+            } else if (prevGroupIndex >= 0 && prevGroupIndex < groups.length) {
+              nextGroupIndex = prevGroupIndex;
+            }
+          }
+          if (nextGroupIndex < 0) nextGroupIndex = 0;
+          final prevControls = Map<String, String>.from(_controlValues);
+          final prevDefaults = Map<String, String>.from(_controlDefaults);
+          setState(() {
+            _groups = groups;
+            _groupIndex = nextGroupIndex;
+            _controlValues.clear();
+            _controlDefaults.clear();
+            for (final entry in entries.where(
+              (entry) => entry.type == 2 || entry.type == 3,
+            )) {
+              final serverDefault = sourceString(entry.raw['default']);
+              _controlDefaults[entry.title] = serverDefault;
+              final serverChanged =
+                  preserveGroup &&
+                  prevDefaults.containsKey(entry.title) &&
+                  serverDefault != prevDefaults[entry.title];
+              final prevValue = prevControls[entry.title] ?? '';
+              _controlValues[entry.title] =
+                  serverChanged || prevValue.isEmpty ? serverDefault : prevValue;
+            }
+          });
+          if (first != null) await _load(value: first);
         }
       } else {
+        if ((value.type >= 2 || sourceString(value.raw['js']).trim().isNotEmpty) &&
+            SourceEngineKind.of(widget.source) == SourceEngineKind.qingyue) {
+          await library.applyDiscoveryControl(
+            widget.source,
+            value,
+            Map.of(_controlValues),
+            cancel,
+          );
+        }
         final books = await library.discoverBooks(
           widget.source,
           value,
@@ -660,73 +1453,181 @@ class _DiscoverResultsState extends ConsumerState<_DiscoverResults> {
       }
     } catch (err) {
       if (mounted && identical(cancel, _cancel)) {
-        setState(() => _error = err.toString());
+        setState(() {
+          _error = err;
+          _retry = () => _load(value: value, next: next);
+        });
       }
     } finally {
       if (mounted && identical(cancel, _cancel)) setState(() => _cancel = null);
     }
   }
 
+  Widget _categoryControl(SourceDiscovery entry, String label) {
+    final decoration = InputDecoration(
+      labelText: entry.title,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+    );
+    switch (entry.type) {
+      case 2:
+        final raw = entry.raw['chars'];
+        final options = raw is List
+            ? raw.map(sourceString).where((value) => value.isNotEmpty).toSet()
+            : const <String>{};
+        final current = _controlValues[entry.title];
+        return ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 92, maxWidth: 132),
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              minimumSize: const Size(0, 36),
+            ),
+            onPressed: _cancel != null || options.isEmpty
+                ? null
+                : () async {
+                    final value = await showInkOptionSheet<String>(
+                      context: context,
+                      title: entry.title,
+                      options: [
+                        for (final option in options)
+                          InkOptionItem(value: option, label: option),
+                      ],
+                      selectedValue: current,
+                    );
+                    if (!mounted || value == null) return;
+                    _controlValues[entry.title] = value;
+                    _applyControl(entry);
+                  },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    options.contains(current) ? current! : entry.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const InkIconWidget(InkIcon.chevronDown, size: 15),
+              ],
+            ),
+          ),
+        );
+      case 3:
+        return SizedBox(
+          width: 148,
+          child: TextFormField(
+            initialValue: _controlValues[entry.title],
+            enabled: _cancel == null,
+            maxLines: 1,
+            decoration: decoration,
+            onChanged: (value) => _controlValues[entry.title] = value,
+            onFieldSubmitted: (_) => _applyControl(entry),
+          ),
+        );
+      case 4:
+        return FilledButton(
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            minimumSize: const Size(0, 36),
+          ),
+          onPressed: _cancel == null ? () => _applyControl(entry) : null,
+          child: Text(
+            entry.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      default:
+        return InkFilterChip(
+          label: label,
+          selected: _current == entry,
+          onTap: () => _choose(entry),
+        );
+    }
+  }
+
+  Widget _tabRow(Iterable<Widget> tabs, {Key? key}) => SingleChildScrollView(
+    key: key,
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      spacing: 6,
+      children: [
+        for (final tab in tabs)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: tab,
+          ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final kind = SourceEngineKind.of(widget.source);
+    final group = _groups.isEmpty ? null : _groups[_groupIndex];
     return ListView(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) => Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              for (final entry in _entries)
-                if (entry.type == 1 && entry.url.isEmpty)
-                  SizedBox(
-                    width: constraints.maxWidth,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(entry.title),
-                    ),
-                  )
-                else
-                  SizedBox(
-                    width:
-                        SourceEngineKind.of(widget.source) ==
-                            SourceEngineKind.legado
-                        ? null
-                        : switch (entry.width) {
-                            3 => constraints.maxWidth,
-                            1 => (constraints.maxWidth - 6) / 2,
-                            _ => (constraints.maxWidth - 12) / 3,
-                          },
-                    child: ChoiceChip(
-                      label: Text(entry.title, overflow: TextOverflow.ellipsis),
-                      selected: _current == entry,
-                      onSelected: entry.type > 1 ? null : (_) => _choose(entry),
-                    ),
-                  ),
-            ],
+        if (group != null) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: _tabRow([
+              for (final (index, section) in _groups.indexed)
+                InkWashTab(
+                  label: section.heading?.title ?? l10n.shelfGroupAll,
+                  selected: index == _groupIndex,
+                  onTap: () => _selectGroup(index),
+                ),
+            ]),
           ),
-        ),
+          if (group.entries.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 3, bottom: 6),
+              child: _tabRow(
+                group.entries.map(
+                  (entry) => _categoryControl(
+                    entry,
+                    identical(entry, group.heading)
+                        ? l10n.shelfGroupAll
+                        : entry.title,
+                  ),
+                ),
+                key: ValueKey(group),
+              ),
+            ),
+        ],
         if (_cancel != null) const LinearProgressIndicator(),
-        if (_error != null)
+        if (_error case final error?)
           ListTile(
-            title: Text(_error!),
-            trailing: TextButton(
-              onPressed: () => _load(value: _current),
-              child: Text(l10n.retry),
+            title: Text(
+              error is SourceException
+                  ? sourceStatus(context, error.kind.name)
+                  : l10n.sourceInvalid,
+            ),
+            subtitle: Text(sourceErrorText(context, error)),
+            trailing: SourceFailureActions(
+              source: widget.source,
+              error: error,
+              retry: _retry,
             ),
           ),
-        if (_current != null &&
+        if ((_current != null || _groups.isEmpty) &&
             _items.isEmpty &&
             _cancel == null &&
             _error == null)
           ListTile(title: Text(l10n.onlineNoResults)),
         for (final item in _items)
           OnlineResultTile(
+            key: ValueKey((item.sourceId, item.nativeId)),
             group: [item],
-            kind: SourceEngineKind.of(widget.source),
+            kind: kind,
+            showSources: false,
           ),
-        if (_more && _cancel == null)
+        if (_more && _cancel == null && _error == null)
           TextButton(
             onPressed: () => _load(value: _current, next: true),
             child: Text(l10n.onlineMore),

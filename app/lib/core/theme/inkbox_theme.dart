@@ -52,11 +52,18 @@ enum BookPaperTheme {
     highlight: Color(0xFF2C3B4D),
   ),
   inkWash(
-    label: '水墨',
+    label: '宣纸',
     background: Color(0xFFF3EEE2),
     foreground: Color(0xFF2C2C25),
     secondary: Color(0xFF686658),
     highlight: Color(0xFFE9C2AF),
+  ),
+  xuanInk(
+    label: '玄墨',
+    background: Color(0xFF151515),
+    foreground: Color(0xFFE3E1DC),
+    secondary: Color(0xFFAAA8A3),
+    highlight: Color(0xFF5D3632),
   );
 
   const BookPaperTheme({
@@ -72,6 +79,8 @@ enum BookPaperTheme {
   final Color foreground;
   final Color secondary;
   final Color highlight;
+
+  bool get isNight => this == dark || this == oled || this == xuanInk;
 }
 
 /// Semantic design tokens for InkBox (Crisp Ink & Mineral Paper + FloatingCard).
@@ -288,6 +297,7 @@ class InkBoxTheme {
             canvasBg: const Color(0xFFF7F6F2),
             cardSurface: const Color(0xFFFCFBF8),
             glassSurface: const Color(0x8CFAF9F6),
+            cardRadius: 18,
             surfaceVariant: const Color(0xFFECE9E3),
             subtleBorder: const Color(0x252C2B26),
             inkPrimary: const Color(0xFF161615),
@@ -320,12 +330,15 @@ class InkBoxTheme {
       scaffoldBackgroundColor: tokens.canvasBg,
       extensions: [tokens],
       dividerColor: tokens.subtleBorder,
+      filledButtonTheme: xuan ? _inkFilledButtons(tokens) : null,
+      outlinedButtonTheme: xuan ? _inkOutlinedButtons(tokens) : null,
       sliderTheme: SliderThemeData(
         activeTrackColor: tokens.accentPrimary,
-        inactiveTrackColor: tokens.surfaceVariant,
+        inactiveTrackColor: xuan ? tokens.inkMuted.withValues(alpha: .40) : tokens.surfaceVariant,
         thumbColor: tokens.accentPrimary,
         overlayColor: tokens.accentPrimary.withValues(alpha: 0.14),
-        trackHeight: 3.5,
+        trackHeight: xuan ? 1.5 : 3.5,
+        trackShape: xuan ? const RoundedRectSliderTrackShape() : null,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -425,7 +438,8 @@ class InkBoxTheme {
         ? baseTokens.copyWith(
             canvasBg: const Color(0xFF151514),
             cardSurface: const Color(0xFF222220),
-            glassSurface: const Color(0xD6232321),
+            glassSurface: const Color(0x7A2C2C2A),
+            cardRadius: 18,
             surfaceVariant: const Color(0xFF30302E),
             subtleBorder: const Color(0x2EFFFFFF),
             inkPrimary: const Color(0xFFF0EFEB),
@@ -459,12 +473,15 @@ class InkBoxTheme {
       scaffoldBackgroundColor: tokens.canvasBg,
       extensions: [tokens],
       dividerColor: tokens.subtleBorder,
+      filledButtonTheme: xuan ? _inkFilledButtons(tokens) : null,
+      outlinedButtonTheme: xuan ? _inkOutlinedButtons(tokens) : null,
       sliderTheme: SliderThemeData(
         activeTrackColor: tokens.accentPrimary,
-        inactiveTrackColor: tokens.surfaceVariant,
+        inactiveTrackColor: xuan ? tokens.inkMuted.withValues(alpha: .40) : tokens.surfaceVariant,
         thumbColor: tokens.accentPrimary,
         overlayColor: tokens.accentPrimary.withValues(alpha: 0.14),
-        trackHeight: 3.5,
+        trackHeight: xuan ? 1.5 : 3.5,
+        trackShape: xuan ? const RoundedRectSliderTrackShape() : null,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -500,4 +517,35 @@ class InkBoxTheme {
           ),
     );
   }
+
+  static const _inkButtonShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(5)),
+  );
+
+  static FilledButtonThemeData _inkFilledButtons(InkBoxTokens tokens) =>
+      FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: tokens.inkPrimary,
+          foregroundColor: tokens.cardSurface,
+          minimumSize: const Size(0, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          shape: _inkButtonShape,
+          textStyle: Typography.material2021().black.labelLarge?.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+
+  static OutlinedButtonThemeData _inkOutlinedButtons(InkBoxTokens tokens) =>
+      OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: tokens.inkPrimary,
+          side: BorderSide(color: tokens.inkMuted.withValues(alpha: .40)),
+          minimumSize: const Size(0, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          shape: _inkButtonShape,
+          textStyle: Typography.material2021().black.labelLarge?.copyWith(fontSize: 13),
+        ),
+      );
 }

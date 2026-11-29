@@ -77,3 +77,42 @@ class OnlineCachedChapters extends Table {
   @override
   Set<Column> get primaryKey => {editionId, revision, nativeId};
 }
+
+@DataClassName('OnlineCachedImage')
+class OnlineCachedImages extends Table {
+  IntColumn get sourceId => integer().customConstraint(
+    'NOT NULL REFERENCES online_sources(id) ON DELETE CASCADE',
+  )();
+  IntColumn get revision => integer()();
+  TextColumn get url => text()();
+  BlobColumn get bytes => blob()();
+
+  @override
+  Set<Column> get primaryKey => {sourceId, revision, url};
+}
+
+@DataClassName('OnlineSourceOptions')
+class OnlineSourceSettings extends Table {
+  IntColumn get id => integer()();
+  IntColumn get prefetch => integer()();
+  IntColumn get searchThreads => integer()();
+  IntColumn get cacheThreads => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('OnlineSourceStateEntry')
+class OnlineSourceStates extends Table {
+  TextColumn get sourceKey => text()();
+  IntColumn get sourceId => integer().customConstraint(
+    'NOT NULL REFERENCES online_sources(id) ON DELETE CASCADE',
+  )();
+  TextColumn get kind => text()();
+  TextColumn get itemKey => text()();
+  TextColumn get value => text()();
+  IntColumn get expiresAtMs => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {sourceKey, kind, itemKey};
+}
