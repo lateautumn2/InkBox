@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
-import '../../core/widgets/floating_surface.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../mine/mine_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -15,7 +15,7 @@ class SettingsPage extends StatelessWidget {
       child: Column(
         children: [
           ResponsiveConstrainedBody(
-            child: FloatingHeaderBar(
+            child: InkHeaderBar(
               compact: true,
               title: context.l10n.mineTitle,
             ),

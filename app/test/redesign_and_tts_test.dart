@@ -226,7 +226,7 @@ void main() {
             locale: const Locale('zh'),
             localizationsDelegates: kInkBoxLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+            theme: InkBoxTheme.light(),
             home: BookReaderPage(bookId: bookId),
           ),
         ),
@@ -957,7 +957,7 @@ void main() {
             locale: const Locale('zh'),
             localizationsDelegates: kInkBoxLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+            theme: InkBoxTheme.light(),
             home: BookReaderPage(bookId: bookId),
           ),
         ),
@@ -1128,7 +1128,7 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: kInkBoxLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+          theme: InkBoxTheme.light(),
           home: BookReaderPage(bookId: bookId!),
         ),
       ));

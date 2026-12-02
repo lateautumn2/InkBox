@@ -10,8 +10,8 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 import 'toc_rules_parser.dart';
@@ -423,67 +423,57 @@ class _TocRulesPageState extends ConsumerState<TocRulesPage> {
 
     return Scaffold(
       backgroundColor: tokens.canvasBg,
+      appBar: AppBar(
+        leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: InkCircleButton(
+            bare: true,
+            icon: InkIconWidget(
+              InkIcon.back,
+              size: 18,
+              color: tokens.inkPrimary,
+            ),
+            onPressed: () => context.pop(),
+          ),
+        ),
+        title: Text(l10n.tocRulesTitle),
+        actions: [
+          InkCircleButton(
+            bare: true,
+            icon: InkIconWidget(
+              InkIcon.plus,
+              size: 18,
+              color: tokens.inkPrimary,
+            ),
+            tooltip: l10n.newRuleTooltip,
+            onPressed: () => _showEditRuleModal(),
+          ),
+          const SizedBox(width: 4),
+          InkCircleButton(
+            bare: true,
+            icon: InkIconWidget(
+              InkIcon.more,
+              size: 18,
+              color: tokens.inkPrimary,
+            ),
+            tooltip: l10n.moreActionsTooltip,
+            onPressed: () =>
+                _showMoreActions(rulesAsync.valueOrNull ?? const []),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
+        top: false,
         child: ResponsiveConstrainedBody(
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-                child: FloatingCard(
-                  radius: 18,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(
-                    children: [
-                      InkCircleButton(
-                        icon: InkIconWidget(
-                          InkIcon.back,
-                          size: 18,
-                          color: tokens.inkPrimary,
-                        ),
-                        onPressed: () => context.pop(),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l10n.tocRulesTitle,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: tokens.inkPrimary,
-                          ),
-                        ),
-                      ),
-                      InkCircleButton(
-                        icon: InkIconWidget(
-                          InkIcon.plus,
-                          size: 18,
-                          color: tokens.inkPrimary,
-                        ),
-                        tooltip: l10n.newRuleTooltip,
-                        onPressed: () => _showEditRuleModal(),
-                      ),
-                      const SizedBox(width: 8),
-                      InkCircleButton(
-                        icon: InkIconWidget(
-                          InkIcon.more,
-                          size: 18,
-                          color: tokens.inkPrimary,
-                        ),
-                        tooltip: l10n.moreActionsTooltip,
-                        onPressed: () =>
-                            _showMoreActions(rulesAsync.valueOrNull ?? const []),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
                 child: Row(
                   children: [
                     Expanded(
-                      child: FloatingCard(
+                      child: InkCard(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -516,7 +506,7 @@ class _TocRulesPageState extends ConsumerState<TocRulesPage> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: FloatingCard(
+                      child: InkCard(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -586,7 +576,7 @@ class _TocRulesPageState extends ConsumerState<TocRulesPage> {
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (_, i) {
                         final r = rules[i];
-                        return FloatingCard(
+                        return InkCard(
                           padding: const EdgeInsets.all(13),
                           onTap: () => _showEditRuleModal(existing: r),
                           child: Column(

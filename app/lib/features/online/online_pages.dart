@@ -10,10 +10,10 @@ import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/navigation/book_opening_page.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart'
     show InkOptionItem, showInkBottomSheet, showInkOptionSheet;
 import '../../core/widgets/ink_wash.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../core/widgets/menu_segments.dart';
 import '../../data/db/app_database.dart';
 import 'discovery_source_picker.dart';
@@ -271,17 +271,12 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
           ),
         ),
         if (entries.isNotEmpty)
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              3,
-              16,
-              MediaQuery.paddingOf(context).bottom + 10,
-            ),
-            child: FloatingCard(
-              frosted: true,
-              radius: 18,
-              padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+          Material(
+            color: tokens.cardSurface,
+            surfaceTintColor: Colors.transparent,
+            shape: Border(top: BorderSide(color: tokens.subtleBorder)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
               child: Row(
                 children: [
                   const InkIconWidget(InkIcon.refresh, size: 16),
@@ -416,7 +411,7 @@ class _OnlineMenu extends StatelessWidget {
     child: ResponsiveConstrainedBody(
       child: Column(
         children: [
-          FloatingHeaderBar(
+          InkHeaderBar(
             title: title,
             compact: true,
             actions: [...tools, action],
@@ -619,9 +614,11 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
         titleSpacing: 0,
         title: Padding(
           padding: const EdgeInsetsDirectional.only(end: 14),
-          child: FloatingCard(
-            frosted: true,
+          child: InkCard(
             radius: 24,
+            backgroundColor: InkBoxTokens.of(
+              context,
+            ).surfaceVariant.withValues(alpha: 0.72),
             padding: const EdgeInsets.fromLTRB(12, 2, 5, 2),
             child: Row(
               children: [
@@ -674,9 +671,7 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
               if ((_total > 0 && !noTargets) || _cancel != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: FloatingCard(
-                    frosted: true,
-                    radius: 18,
+                  child: InkCard(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
                     child: Column(
                       children: [
@@ -755,8 +750,7 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
             for (final result in failed)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: FloatingCard(
-                  radius: 18,
+                child: InkCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 7,
@@ -827,18 +821,14 @@ class _SearchScopeSheetState extends State<_SearchScopeSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final all = _ids.length == widget.sources.length;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: FloatingCard(
-          frosted: true,
-          radius: 22,
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * .65,
-            ),
-            child: Column(
+    return InkBottomSheetSurface(
+      showDragHandle: false,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * .65,
+        ),
+        child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
@@ -900,8 +890,6 @@ class _SearchScopeSheetState extends State<_SearchScopeSheet> {
               ],
             ),
           ),
-        ),
-      ),
     );
   }
 }
@@ -1131,9 +1119,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                 padding: _menuPadding(context),
                 child: Column(
                   children: [
-                    FloatingCard(
-                      frosted: true,
-                      radius: 22,
+                    InkCard(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 2,

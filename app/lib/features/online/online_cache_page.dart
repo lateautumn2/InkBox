@@ -7,7 +7,7 @@ import '../../core/l10n/l10n_helpers.dart';
 import '../../core/widgets/ink_controls.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import 'online_library.dart';
 import 'source_engine.dart';
@@ -96,7 +96,7 @@ class OnlineCachePage extends ConsumerWidget {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      FloatingCard(
+                      InkCard(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 22,
@@ -157,7 +157,7 @@ class OnlineCachePage extends ConsumerWidget {
                           bytes: size.books,
                         ),
                       ])
-                        FloatingCard(
+                        InkCard(
                           padding: EdgeInsets.zero,
                           margin: const EdgeInsets.only(bottom: 10),
                           child: ListTile(
@@ -276,7 +276,7 @@ class OnlineSourcePreferencesPage extends ConsumerWidget {
                 data: (options) => ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    FloatingCard(
+                    InkCard(
                       padding: EdgeInsets.zero,
                       child: Column(
                         children: [

@@ -570,7 +570,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             locale: const Locale('zh'),
-            theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+            theme: InkBoxTheme.light(),
             localizationsDelegates: kInkBoxLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
@@ -725,7 +725,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             locale: const Locale('zh'),
-            theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+            theme: InkBoxTheme.light(),
             localizationsDelegates: kInkBoxLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(

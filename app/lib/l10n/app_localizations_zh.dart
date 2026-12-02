@@ -200,9 +200,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerTurnCurl => '卷曲';
 
   @override
-  String get glassAppearanceDesc => '浮层玻璃效果';
-
-  @override
   String get sourceEnabledOnly => '已启用';
 
   @override
@@ -418,9 +415,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get themeXuanInk => '玄墨';
-
-  @override
-  String get glassAppearance => '琉璃';
 
   @override
   String get appName => '墨匣 InkBox';
@@ -983,15 +977,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get themePresets => '主题预设';
-
-  @override
-  String get uiStyleLabel => '界面风格';
-
-  @override
-  String get uiStyleFloating => '悬浮卡片';
-
-  @override
-  String get uiStyleClassic => '经典贴边';
 
   @override
   String get colorThemeLabel => '色彩模式';

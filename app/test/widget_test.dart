@@ -7,8 +7,7 @@ import 'package:inkbox/core/icons/ink_icons.dart';
 import 'package:inkbox/core/navigation/app_router.dart';
 import 'package:inkbox/core/theme/inkbox_theme.dart';
 import 'package:inkbox/core/theme/theme_controller.dart';
-import 'package:inkbox/core/widgets/floating_surface.dart';
-import 'package:inkbox/core/widgets/ink_controls.dart';
+import 'package:inkbox/core/widgets/md3_surface.dart';
 import 'package:inkbox/data/db/app_database.dart';
 import 'package:inkbox/data/ffi/rust_core_bridge.dart';
 import 'package:inkbox/data/platform/library_storage.dart';
@@ -366,7 +365,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final dock = find.byWidgetPredicate(
-        (widget) => widget.runtimeType.toString() == '_FloatingBottomPillDock',
+        (widget) => widget.runtimeType.toString() == '_Md3BottomNavBar',
       );
       final shelfTab = find.descendant(of: dock, matching: find.bySemanticsLabel(RegExp(r'^书架$')));
       final onlineTab = find.bySemanticsLabel(RegExp(r'^在线$'));
@@ -397,9 +396,6 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final container = ProviderScope.containerOf(tester.element(importAction));
-      expect(find.byType(BackdropFilter), findsWidgets);
-      await container.read(appearanceProvider.notifier).setGlassEnabled(false);
-      await tester.pumpAndSettle();
       expect(find.byType(BackdropFilter), findsNothing);
       tester.view.physicalSize = const Size(800, 260);
       tester.view.viewInsets = const FakeViewPadding();
@@ -423,9 +419,6 @@ void main() {
       await tester.ensureVisible(railShelf);
       await tester.tap(railShelf);
       await tester.pumpAndSettle();
-      await container
-          .read(appearanceProvider.notifier)
-          .setUiStyle(InkBoxUiStyle.classic);
       tester.view.physicalSize = const Size(800, 260);
       tester.view.padding = const FakeViewPadding(left: 44);
       tester.view.viewPadding = const FakeViewPadding(left: 44);
@@ -435,7 +428,7 @@ void main() {
       final item = find
           .descendant(of: rail, matching: find.byType(AnimatedContainer))
           .first;
-      expect(tester.getSize(item).width, 58);
+      expect(tester.getSize(item).width, 56);
       expect(tester.getTopLeft(item).dx, greaterThanOrEqualTo(44));
       await tester.tap(importAction);
       await tester.pumpAndSettle();
@@ -488,7 +481,7 @@ void main() {
     });
 
     testWidgets(
-      'renders clean 4-tab shell, multi-shelves without categories, TTS settings, and unobstructed Theme Presets sheet in FloatingCard mode',
+      'renders clean 4-tab shell, multi-shelves without categories, TTS settings, and unobstructed Theme Presets sheet in MD3 mode',
       (tester) async {
         final db = AppDatabase.inMemory();
         final mockPlatform = _WidgetTestPlatformBridge();
@@ -627,32 +620,32 @@ void main() {
         await tester.tap(find.byType(InkCircleButton).first);
         await tester.pumpAndSettle();
 
-        // Open Appearance / Theme Presets sheet in FloatingCard mode
+        // Open Appearance / Theme Presets sheet in MD3 mode
         await tester.scrollUntilVisible(find.text('外观与主题'), 160, scrollable: find.byType(Scrollable).last);
         await tester.pumpAndSettle();
         await tester.tap(find.text('外观与主题'));
         await tester.pumpAndSettle();
         expect(find.text('主题预设'), findsOneWidget);
-        expect(find.text('悬浮卡片'), findsOneWidget);
+        expect(find.text('悬浮卡片'), findsNothing);
+        expect(find.text('经典贴边'), findsNothing);
         expect(find.text('宣纸'), findsOneWidget);
-        expect(find.text('经典贴边'), findsOneWidget);
-
-        final ctx = tester.element(find.text('悬浮卡片'));
-        expect(InkBoxTokens.of(ctx).isFloatingCard, isTrue);
-
+        expect(find.text('琉璃'), findsNothing);
         expect(find.text('Material You 取色'), findsNothing);
-        final glass = find.byType(InkSwitch).last;
-        expect(find.text('琉璃'), findsOneWidget);
+
+        final ctx = tester.element(find.text('主题预设'));
         final container = ProviderScope.containerOf(ctx);
-        final before = container.read(appearanceProvider).glassEnabled;
-        await tester.tap(glass);
+        expect(container.read(appearanceProvider).themePreference, InkBoxThemePreference.xuanWhite);
+        await tester.tap(find.text('澄白日间'));
         await tester.pumpAndSettle();
-        expect(container.read(appearanceProvider).glassEnabled, !before);
+        expect(container.read(appearanceProvider).themePreference, InkBoxThemePreference.crispLight);
+        await tester.tap(find.text('宣白'));
+        await tester.pumpAndSettle();
+        expect(container.read(appearanceProvider).themePreference, InkBoxThemePreference.xuanWhite);
 
         // Dismiss bottom sheet by tapping barrier at top
         await tester.tapAt(const Offset(20, 40));
         await tester.pumpAndSettle();
-        expect(find.text('悬浮卡片'), findsNothing);
+        expect(find.text('主题预设'), findsNothing);
 
         // Enter TOC Rules page from Mine -> test malformed JSON rejection, valid Legado JSON import, and live regex test
         await tester.ensureVisible(find.text('TXT 目录规则'));

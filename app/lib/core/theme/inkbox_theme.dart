@@ -1,8 +1,5 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
-/// Visual layout mode: detached FloatingCard (default) vs Classic flush MD3.
-enum InkBoxUiStyle { floatingCard, classic }
-
 /// Global application color theme preference (Crisp Ink & Mineral Paper).
 enum InkBoxThemePreference {
   crispLight,
@@ -83,13 +80,12 @@ enum BookPaperTheme {
   bool get isNight => this == dark || this == oled || this == xuanInk;
 }
 
-/// Semantic design tokens for InkBox (Crisp Ink & Mineral Paper + FloatingCard).
+/// Semantic design tokens for InkBox (Material Design 3 + Ink Paper palettes).
 @immutable
 class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
   const InkBoxTokens({
     required this.canvasBg,
     required this.cardSurface,
-    required this.glassSurface,
     required this.surfaceVariant,
     required this.subtleBorder,
     required this.inkPrimary,
@@ -99,17 +95,11 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
     required this.accentWarm,
     required this.statusOk,
     required this.cardRadius,
-    required this.dockRadius,
-    required this.cardShadows,
-    required this.dockShadows,
-    required this.uiStyle,
-    this.glassEnabled = true,
     this.inkMenu = false,
   });
 
   final Color canvasBg;
   final Color cardSurface;
-  final Color glassSurface;
   final Color surfaceVariant;
   final Color subtleBorder;
   final Color inkPrimary;
@@ -119,14 +109,7 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
   final Color accentWarm;
   final Color statusOk;
   final double cardRadius;
-  final double dockRadius;
-  final List<BoxShadow> cardShadows;
-  final List<BoxShadow> dockShadows;
-  final InkBoxUiStyle uiStyle;
-  final bool glassEnabled;
   final bool inkMenu;
-
-  bool get isFloatingCard => uiStyle == InkBoxUiStyle.floatingCard;
 
   static InkBoxTokens of(BuildContext context) {
     final ext = Theme.of(context).extension<InkBoxTokens>();
@@ -138,7 +121,6 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
   InkBoxTokens copyWith({
     Color? canvasBg,
     Color? cardSurface,
-    Color? glassSurface,
     Color? surfaceVariant,
     Color? subtleBorder,
     Color? inkPrimary,
@@ -148,17 +130,11 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
     Color? accentWarm,
     Color? statusOk,
     double? cardRadius,
-    double? dockRadius,
-    List<BoxShadow>? cardShadows,
-    List<BoxShadow>? dockShadows,
-    InkBoxUiStyle? uiStyle,
-    bool? glassEnabled,
     bool? inkMenu,
   }) {
     return InkBoxTokens(
       canvasBg: canvasBg ?? this.canvasBg,
       cardSurface: cardSurface ?? this.cardSurface,
-      glassSurface: glassSurface ?? this.glassSurface,
       surfaceVariant: surfaceVariant ?? this.surfaceVariant,
       subtleBorder: subtleBorder ?? this.subtleBorder,
       inkPrimary: inkPrimary ?? this.inkPrimary,
@@ -168,11 +144,6 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
       accentWarm: accentWarm ?? this.accentWarm,
       statusOk: statusOk ?? this.statusOk,
       cardRadius: cardRadius ?? this.cardRadius,
-      dockRadius: dockRadius ?? this.dockRadius,
-      cardShadows: cardShadows ?? this.cardShadows,
-      dockShadows: dockShadows ?? this.dockShadows,
-      uiStyle: uiStyle ?? this.uiStyle,
-      glassEnabled: glassEnabled ?? this.glassEnabled,
       inkMenu: inkMenu ?? this.inkMenu,
     );
   }
@@ -183,7 +154,6 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
     return InkBoxTokens(
       canvasBg: Color.lerp(canvasBg, other.canvasBg, t)!,
       cardSurface: Color.lerp(cardSurface, other.cardSurface, t)!,
-      glassSurface: Color.lerp(glassSurface, other.glassSurface, t)!,
       surfaceVariant: Color.lerp(surfaceVariant, other.surfaceVariant, t)!,
       subtleBorder: Color.lerp(subtleBorder, other.subtleBorder, t)!,
       inkPrimary: Color.lerp(inkPrimary, other.inkPrimary, t)!,
@@ -193,11 +163,6 @@ class InkBoxTokens extends ThemeExtension<InkBoxTokens> {
       accentWarm: Color.lerp(accentWarm, other.accentWarm, t)!,
       statusOk: Color.lerp(statusOk, other.statusOk, t)!,
       cardRadius: cardRadius + (other.cardRadius - cardRadius) * t,
-      dockRadius: dockRadius + (other.dockRadius - dockRadius) * t,
-      cardShadows: t < 0.5 ? cardShadows : other.cardShadows,
-      dockShadows: t < 0.5 ? dockShadows : other.dockShadows,
-      uiStyle: t < 0.5 ? uiStyle : other.uiStyle,
-      glassEnabled: t < 0.5 ? glassEnabled : other.glassEnabled,
       inkMenu: t < 0.5 ? inkMenu : other.inkMenu,
     );
   }
@@ -210,13 +175,10 @@ class InkBoxTheme {
   static const Color vermilionDark = Color(0xFFE86A60);
 
   static ThemeData light({
-    required InkBoxUiStyle uiStyle,
     Color? dynamicSeedColor,
     bool inkWash = false,
     bool xuan = false,
-    bool glassEnabled = true,
   }) {
-    final isFloating = uiStyle == InkBoxUiStyle.floatingCard;
     final dynamicScheme = !inkWash && !xuan && dynamicSeedColor != null
         ? ColorScheme.fromSeed(
             seedColor: dynamicSeedColor,
@@ -235,9 +197,8 @@ class InkBoxTheme {
         : dynamicScheme?.primaryContainer ?? const Color(0xFFE3ECF6);
 
     final baseTokens = InkBoxTokens(
-      canvasBg: isFloating ? const Color(0xFFF4F5F7) : const Color(0xFFFAFAFB),
+      canvasBg: const Color(0xFFFAFAFB),
       cardSurface: const Color(0xFFFFFFFF),
-      glassSurface: const Color(0xEBFFFFFF),
       surfaceVariant: const Color(0xFFE9ECF1),
       subtleBorder: const Color(0x14161A22),
       inkPrimary: const Color(0xFF15171C),
@@ -246,45 +207,13 @@ class InkBoxTheme {
       accentSoft: accentSoft,
       accentWarm: vermilionLight,
       statusOk: const Color(0xFF248A62),
-      cardRadius: isFloating ? 16 : 12,
-      dockRadius: 24,
-      cardShadows: isFloating
-          ? const [
-              BoxShadow(
-                color: Color(0x0E101828),
-                blurRadius: 16,
-                spreadRadius: -4,
-                offset: Offset(0, 6),
-              ),
-              BoxShadow(
-                color: Color(0x08101828),
-                blurRadius: 3,
-                offset: Offset(0, 1),
-              ),
-            ]
-          : const [],
-      dockShadows: const [
-        BoxShadow(
-          color: Color(0x1C101828),
-          blurRadius: 22,
-          spreadRadius: -6,
-          offset: Offset(0, 10),
-        ),
-        BoxShadow(
-          color: Color(0x0C101828),
-          blurRadius: 5,
-          offset: Offset(0, 2),
-        ),
-      ],
-      uiStyle: uiStyle,
-      glassEnabled: glassEnabled,
+      cardRadius: 12,
       inkMenu: xuan,
     );
     final tokens = inkWash
         ? baseTokens.copyWith(
             canvasBg: const Color(0xFFF3EEE2),
             cardSurface: const Color(0xFFFFFBF1),
-            glassSurface: const Color(0xF5FFFBF1),
             surfaceVariant: const Color(0xFFEBE4D5),
             subtleBorder: const Color(0xFFDCD3C2),
             inkPrimary: const Color(0xFF2C2C25),
@@ -296,8 +225,6 @@ class InkBoxTheme {
         ? baseTokens.copyWith(
             canvasBg: const Color(0xFFF7F6F2),
             cardSurface: const Color(0xFFFCFBF8),
-            glassSurface: const Color(0x8CFAF9F6),
-            cardRadius: 18,
             surfaceVariant: const Color(0xFFECE9E3),
             subtleBorder: const Color(0x252C2B26),
             inkPrimary: const Color(0xFF161615),
@@ -316,6 +243,11 @@ class InkBoxTheme {
       secondary: tokens.accentWarm,
       surface: tokens.cardSurface,
       surfaceContainerLowest: tokens.canvasBg,
+      surfaceContainerLow: tokens.cardSurface,
+      surfaceContainer: tokens.surfaceVariant,
+      surfaceContainerHigh: tokens.surfaceVariant,
+      surfaceContainerHighest: tokens.surfaceVariant,
+      outlineVariant: tokens.subtleBorder,
       onSurface: tokens.inkPrimary,
       onSurfaceVariant: tokens.inkMuted,
       onPrimary: xuan ? tokens.cardSurface : null,
@@ -330,6 +262,63 @@ class InkBoxTheme {
       scaffoldBackgroundColor: tokens.canvasBg,
       extensions: [tokens],
       dividerColor: tokens.subtleBorder,
+      appBarTheme: AppBarTheme(
+        backgroundColor: tokens.canvasBg,
+        foregroundColor: tokens.inkPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
+      cardTheme: CardThemeData(
+        color: tokens.cardSurface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(tokens.cardRadius),
+          side: BorderSide(color: tokens.subtleBorder),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: tokens.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: tokens.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: tokens.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: tokens.accentSoft,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? tokens.accentPrimary : tokens.inkMuted,
+          );
+        }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: tokens.cardSurface,
+        indicatorColor: tokens.accentSoft,
+        selectedLabelTextStyle: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: tokens.accentPrimary,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: tokens.inkMuted,
+        ),
+      ),
       filledButtonTheme: xuan ? _inkFilledButtons(tokens) : null,
       outlinedButtonTheme: xuan ? _inkOutlinedButtons(tokens) : null,
       sliderTheme: SliderThemeData(
@@ -349,7 +338,7 @@ class InkBoxTheme {
           color: tokens.cardSurface,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -376,13 +365,10 @@ class InkBoxTheme {
   }
 
   static ThemeData dark({
-    required InkBoxUiStyle uiStyle,
     bool oled = false,
     bool xuan = false,
-    bool glassEnabled = true,
     Color? dynamicSeedColor,
   }) {
-    final isFloating = uiStyle == InkBoxUiStyle.floatingCard;
     final dynamicScheme = !xuan && dynamicSeedColor != null
         ? ColorScheme.fromSeed(
             seedColor: dynamicSeedColor,
@@ -400,7 +386,6 @@ class InkBoxTheme {
     final baseTokens = InkBoxTokens(
       canvasBg: oled ? const Color(0xFF000000) : const Color(0xFF101216),
       cardSurface: oled ? const Color(0xFF0D0F13) : const Color(0xFF181B21),
-      glassSurface: oled ? const Color(0xEB0D0F13) : const Color(0xEB181B21),
       surfaceVariant: oled ? const Color(0xFF171A21) : const Color(0xFF222630),
       subtleBorder:
           oled ? const Color(0x1CFFFFFF) : const Color(0x17FFFFFF),
@@ -410,36 +395,13 @@ class InkBoxTheme {
       accentSoft: accentSoft,
       accentWarm: vermilionDark,
       statusOk: const Color(0xFF4DC191),
-      cardRadius: isFloating ? 16 : 12,
-      dockRadius: 24,
-      cardShadows: isFloating
-          ? const [
-              BoxShadow(
-                color: Color(0x5A000000),
-                blurRadius: 16,
-                spreadRadius: -4,
-                offset: Offset(0, 6),
-              ),
-            ]
-          : const [],
-      dockShadows: const [
-        BoxShadow(
-          color: Color(0x88000000),
-          blurRadius: 24,
-          spreadRadius: -6,
-          offset: Offset(0, 10),
-        ),
-      ],
-      uiStyle: uiStyle,
-      glassEnabled: glassEnabled,
+      cardRadius: 12,
       inkMenu: xuan,
     );
     final tokens = xuan
         ? baseTokens.copyWith(
             canvasBg: const Color(0xFF151514),
             cardSurface: const Color(0xFF222220),
-            glassSurface: const Color(0x7A2C2C2A),
-            cardRadius: 18,
             surfaceVariant: const Color(0xFF30302E),
             subtleBorder: const Color(0x2EFFFFFF),
             inkPrimary: const Color(0xFFF0EFEB),
@@ -459,6 +421,11 @@ class InkBoxTheme {
               secondary: tokens.accentWarm,
               surface: tokens.cardSurface,
               surfaceContainerLowest: tokens.canvasBg,
+              surfaceContainerLow: tokens.cardSurface,
+              surfaceContainer: tokens.surfaceVariant,
+              surfaceContainerHigh: tokens.surfaceVariant,
+              surfaceContainerHighest: tokens.surfaceVariant,
+              outlineVariant: tokens.subtleBorder,
               onSurface: tokens.inkPrimary,
               onSurfaceVariant: tokens.inkMuted,
               onPrimary: xuan ? tokens.cardSurface : null,
@@ -473,6 +440,63 @@ class InkBoxTheme {
       scaffoldBackgroundColor: tokens.canvasBg,
       extensions: [tokens],
       dividerColor: tokens.subtleBorder,
+      appBarTheme: AppBarTheme(
+        backgroundColor: tokens.canvasBg,
+        foregroundColor: tokens.inkPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
+      cardTheme: CardThemeData(
+        color: tokens.cardSurface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(tokens.cardRadius),
+          side: BorderSide(color: tokens.subtleBorder),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: tokens.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: tokens.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: tokens.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: tokens.accentSoft,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? tokens.accentPrimary : tokens.inkMuted,
+          );
+        }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: tokens.cardSurface,
+        indicatorColor: tokens.accentSoft,
+        selectedLabelTextStyle: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: tokens.accentPrimary,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: tokens.inkMuted,
+        ),
+      ),
       filledButtonTheme: xuan ? _inkFilledButtons(tokens) : null,
       outlinedButtonTheme: xuan ? _inkOutlinedButtons(tokens) : null,
       sliderTheme: SliderThemeData(
@@ -492,7 +516,7 @@ class InkBoxTheme {
           color: tokens.cardSurface,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

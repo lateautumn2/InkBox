@@ -14,8 +14,8 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_wash.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../core/widgets/menu_segments.dart';
 import '../../core/widgets/ink_controls.dart';
 import '../../data/db/app_database.dart';
@@ -2413,16 +2413,8 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         !tokens.inkMenu || dark == (ambient.brightness == Brightness.dark)
         ? ambient
         : dark
-        ? InkBoxTheme.dark(
-            uiStyle: tokens.uiStyle,
-            xuan: true,
-            glassEnabled: tokens.glassEnabled,
-          )
-        : InkBoxTheme.light(
-            uiStyle: tokens.uiStyle,
-            xuan: true,
-            glassEnabled: tokens.glassEnabled,
-          );
+        ? InkBoxTheme.dark(xuan: true)
+        : InkBoxTheme.light(xuan: true);
     return Theme(
       data: readerTheme,
       child: Builder(
@@ -2972,9 +2964,9 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
                 Positioned.fill(
                   child: IgnorePointer(
                     child: Center(
-                      child: FloatingCard(
-                        frosted: true,
-                        radius: 20,
+                      child: InkCard(
+                        elevation: 2,
+                        radius: 12,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 11,
@@ -3043,26 +3035,30 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
                   ),
                 ),
 
-              // Floating TTS Mini Dock
+              // MD3 Docked TTS Mini Bar
               if (_ttsPlaying &&
                   !_menuVisible &&
                   _activeSelection == null &&
                   _inspectedAnnotation == null)
                 Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: safePadding.bottom + 18,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: FloatingCard(
-                        frosted: true,
-                        radius: 999,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        child: Row(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Material(
+                    color: tokens.cardSurface,
+                    surfaceTintColor: Colors.transparent,
+                    shape: Border(top: BorderSide(color: tokens.subtleBorder)),
+                    child: SafeArea(
+                      top: false,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 560),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            child: Row(
                           children: [
                             InkIconWidget(
                               InkIcon.tts,
@@ -3178,6 +3174,8 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
                     ),
                   ),
                 ),
+              ),
+            ),
 
               if (_menuVisible && _sheetTab == 'toc')
                 Positioned.fill(
@@ -3189,66 +3187,103 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
                 ),
               if (_menuVisible)
                 Positioned.fill(
-                  child: SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: wideScreen ? 680 : double.infinity,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (MediaQuery.viewInsetsOf(context).bottom == 0 ||
+                          _sheetTab != 'toc')
+                        Material(
+                          color: tokens.cardSurface,
+                          surfaceTintColor: Colors.transparent,
+                          shape: Border(
+                            bottom: BorderSide(color: tokens.subtleBorder),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (MediaQuery.viewInsetsOf(context).bottom ==
-                                      0 ||
-                                  _sheetTab != 'toc')
-                                _buildReaderTopBar(
+                          child: SafeArea(
+                            bottom: false,
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: wideScreen ? 680 : double.infinity,
+                                ),
+                                child: _buildReaderTopBar(
                                   context,
                                   settings,
                                   settingsCtrl,
                                   isRealPdf,
                                 ),
-                              const SizedBox(height: 6),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (_sheetTab == null)
-                                      Flexible(
-                                        child: SingleChildScrollView(
-                                          child: _buildChapterProgress(
+                              ),
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Material(
+                            color: tokens.cardSurface,
+                            surfaceTintColor: Colors.transparent,
+                            shape: _sheetTab == null
+                                ? Border(
+                                    top: BorderSide(color: tokens.subtleBorder),
+                                  )
+                                : RoundedRectangleBorder(
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(28),
+                                    ),
+                                    side: BorderSide(color: tokens.subtleBorder),
+                                  ),
+                            clipBehavior: Clip.antiAlias,
+                            child: SafeArea(
+                              top: false,
+                              child: Center(
+                                heightFactor: 1.0,
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: wideScreen
+                                        ? 680
+                                        : double.infinity,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (_sheetTab == null)
+                                        Flexible(
+                                          child: SingleChildScrollView(
+                                            child: _buildChapterProgress(
+                                              context,
+                                              settings,
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        Flexible(
+                                          child: _buildReaderSheet(
                                             context,
                                             settings,
+                                            settingsCtrl,
+                                            outerConstraints.maxHeight,
+                                            currentPageBookmarked,
                                           ),
                                         ),
-                                      )
-                                    else
-                                      Flexible(
-                                        child: _buildReaderSheet(
-                                          context,
-                                          settings,
-                                          settingsCtrl,
-                                          outerConstraints.maxHeight,
-                                          currentPageBookmarked,
-                                        ),
+                                      Divider(
+                                        height: 1,
+                                        color: tokens.subtleBorder,
                                       ),
-                                    const SizedBox(height: 7),
-                                    _buildReaderDock(
-                                      context,
-                                      paper,
-                                      settingsCtrl,
-                                    ),
-                                  ],
+                                      _buildReaderDock(
+                                        context,
+                                        paper,
+                                        settingsCtrl,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               if (_menuVisible && _sheetTab == null && !_loading)
@@ -3258,12 +3293,17 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
                     0.0,
                     math.max(0.0, outerConstraints.maxHeight - 66.0),
                   ),
-                  child: FloatingCard(
-                    frosted: true,
-                    padding: EdgeInsets.zero,
-                    borderRadius: const BorderRadius.horizontal(
-                      left: Radius.circular(22),
+                  child: Material(
+                    color: tokens.cardSurface,
+                    elevation: 2,
+                    surfaceTintColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: const BorderRadius.horizontal(
+                        left: Radius.circular(22),
+                      ),
+                      side: BorderSide(color: tokens.subtleBorder),
                     ),
+                    clipBehavior: Clip.antiAlias,
                     child: IconButton(
                       key: const ValueKey('reader-edge-listen'),
                       tooltip: _ttsPlaying
@@ -3302,10 +3342,8 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         : (_chapterIdx + lastVisiblePage / _pages.length) /
               _chapters.length *
               100;
-    return FloatingCard(
-      frosted: true,
-      radius: 15,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -3389,25 +3427,21 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     bool bookmarked,
   ) {
     final tokens = InkBoxTokens.of(context);
-    return FloatingCard(
+    return Padding(
       key: ValueKey(_sheetTab),
-      frosted: true,
-      thickGlass: true,
-      radius: 20,
-      padding: const EdgeInsets.fromLTRB(12, 7, 12, 6),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (tokens.inkMenu)
-            Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 8),
-              decoration: BoxDecoration(
-                color: tokens.inkMuted.withValues(alpha: .4),
-                borderRadius: BorderRadius.circular(2),
-              ),
+          Container(
+            width: 32,
+            height: 4,
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: tokens.inkMuted.withValues(alpha: .35),
+              borderRadius: BorderRadius.circular(2),
             ),
+          ),
           Flexible(
             child: _sheetTab == 'toc'
                 ? _buildTocPanel()
@@ -3445,32 +3479,25 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     BookReaderSettingsController settingsCtrl,
   ) {
     final l10n = context.l10n;
-    final tokens = InkBoxTokens.of(context);
-    return FloatingCard(
+    return Padding(
       key: const ValueKey('reader-action-dock'),
-      frosted: true,
-      inkGlass: tokens.inkMenu,
-      radius: 17,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: Row(
         children: [
           for (final control in [
             _ReaderTabBtn(
-              inkDock: tokens.inkMenu,
               icon: InkIcon.toc,
               label: l10n.readerTabToc,
               active: _sheetTab == 'toc',
               onTap: () => _toggleReaderSheet('toc'),
             ),
             _ReaderTabBtn(
-              inkDock: tokens.inkMenu,
               icon: InkIcon.typography,
               label: l10n.readerTabStyle,
               active: _sheetTab == 'style',
               onTap: () => _toggleReaderSheet('style'),
             ),
             _ReaderTabBtn(
-              inkDock: tokens.inkMenu,
               icon: InkIcon.pageCurl,
               label: l10n.readerTabTurn,
               active: _sheetTab == 'anim',
@@ -3478,7 +3505,6 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
             ),
             _ReaderTabBtn(
               key: _nightControl,
-              inkDock: tokens.inkMenu,
               icon: paper.isNight ? InkIcon.sun : InkIcon.moon,
               label: paper.isNight ? l10n.readerTabLight : l10n.readerTabDark,
               active: false,
@@ -3487,7 +3513,6 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
             Tooltip(
               message: l10n.readerTabMore,
               child: _ReaderTabBtn(
-                inkDock: tokens.inkMenu,
                 icon: InkIcon.more,
                 label: l10n.readerTabMore,
                 active: _sheetTab == 'more',
@@ -3603,11 +3628,8 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       ],
     );
     final source = widget.data;
-    return FloatingCard(
-      frosted: true,
-      thickGlass: true,
-      radius: 20,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3657,9 +3679,9 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
   Widget _buildSelectionActions() {
     final l10n = context.l10n;
     final excerpt = _activeSelection!.text;
-    return FloatingCard(
-      frosted: true,
-      radius: 18,
+    return InkCard(
+      elevation: 2,
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Wrap(
         alignment: WrapAlignment.center,
@@ -4598,55 +4620,39 @@ class _ReaderTabBtn extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onTap,
-    this.inkDock = false,
   });
 
   final InkIcon icon;
   final String label;
   final bool active;
   final VoidCallback onTap;
-  final bool inkDock;
 
   @override
   Widget build(BuildContext context) {
     final tokens = InkBoxTokens.of(context);
-    final color = inkDock
-        ? tokens.cardSurface
-        : active
-        ? tokens.accentPrimary
-        : tokens.inkMuted;
+    final color = active ? tokens.accentPrimary : tokens.inkMuted;
     return Semantics(
       selected: active,
       button: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
-          decoration: BoxDecoration(
-            color: inkDock && active
-                ? color.withValues(alpha: .16)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(13),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 5,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 2),
+              AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 decoration: BoxDecoration(
-                  color: inkDock && active
-                      ? tokens.accentWarm
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(1.5),
+                  color: active ? tokens.accentSoft : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
                 ),
+                child: InkIconWidget(icon, size: 19, color: color),
               ),
-              InkIconWidget(icon, size: 19, color: color),
               const SizedBox(height: 3),
               Text(
                 label,

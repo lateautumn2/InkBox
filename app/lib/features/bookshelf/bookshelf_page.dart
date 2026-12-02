@@ -9,9 +9,9 @@ import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/navigation/book_opening_page.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
 import '../../core/widgets/ink_wash.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 import '../importer/file_import_actions.dart';
@@ -281,7 +281,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
         children: [
           Column(
             children: [
-              FloatingHeaderBar(
+              InkHeaderBar(
                 compact: true,
                 title: selecting
                     ? l10n.selectedCountBooks(_selectedIds.length)
@@ -585,73 +585,76 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                     selectedBooks.isNotEmpty &&
                     selectedBooks.every(isBookFinished);
                 return Positioned(
-                  left: 14,
-                  right: 14,
-                  bottom: navBottomInset + 14,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: wide ? 480 : double.infinity,
-                      ),
-                      child: FloatingCard(
-                        frosted: true,
-                        radius: 22,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
+                  left: 0,
+                  right: 0,
+                  bottom: navBottomInset,
+                  child: Material(
+                    color: tokens.cardSurface,
+                    surfaceTintColor: Colors.transparent,
+                    shape: Border(top: BorderSide(color: tokens.subtleBorder)),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: wide ? 560 : double.infinity,
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            if (_selectedIds.length == 1)
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              if (_selectedIds.length == 1)
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: _BatchActionBtn(
+                                      label: l10n.details,
+                                      onTap: () {
+                                        final id = _selectedIds.first;
+                                        setState(() => _selectedIds.clear());
+                                        context.push('/book/$id');
+                                      },
+                                    ),
+                                  ),
+                                ),
                               Flexible(
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: _BatchActionBtn(
-                                    label: l10n.details,
-                                    onTap: () {
-                                      final id = _selectedIds.first;
-                                      setState(() => _selectedIds.clear());
-                                      context.push('/book/$id');
-                                    },
+                                    label: l10n.moveShelf,
+                                    onTap: () =>
+                                        _batchMoveShelf(shelves, activeShelfId),
                                   ),
                                 ),
                               ),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: _BatchActionBtn(
-                                  label: l10n.moveShelf,
-                                  onTap: () =>
-                                      _batchMoveShelf(shelves, activeShelfId),
-                                ),
-                              ),
-                            ),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: _BatchActionBtn(
-                                  label: allFinished
-                                      ? l10n.markReading
-                                      : l10n.markFinished,
-                                  onTap: () => _markBooks(
-                                    selectedBooks,
-                                    finished: !allFinished,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: _BatchActionBtn(
+                                    label: allFinished
+                                        ? l10n.markReading
+                                        : l10n.markFinished,
+                                    onTap: () => _markBooks(
+                                      selectedBooks,
+                                      finished: !allFinished,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: _BatchActionBtn(
-                                  label: l10n.removeBooks,
-                                  danger: true,
-                                  onTap: _batchRemoveBooks,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: _BatchActionBtn(
+                                    label: l10n.removeBooks,
+                                    danger: true,
+                                    onTap: _batchRemoveBooks,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -877,63 +880,10 @@ class _BookGridItem extends StatelessWidget {
         ),
       );
     }
-    if (tokens.isFloatingCard) {
-      return FloatingCard(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        borderColor: selected ? tokens.accentPrimary : null,
-        radius: 13,
-        padding: const EdgeInsets.all(6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: cover),
-            const SizedBox(height: 5),
-            Text(
-              book.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: tokens.inkPrimary,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: book.progressRatio.clamp(0.0, 1.0),
-                      minHeight: 3,
-                      backgroundColor: tokens.surfaceVariant,
-                      valueColor: AlwaysStoppedAnimation(
-                        pct >= 99 ? tokens.statusOk : tokens.accentPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  '$pct%',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    color: tokens.inkMuted,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
+      borderRadius: BorderRadius.circular(10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -949,13 +899,32 @@ class _BookGridItem extends StatelessWidget {
               color: tokens.inkPrimary,
             ),
           ),
-          Text(
-            '$pct%',
-            style: TextStyle(
-              fontSize: 10,
-              color: tokens.inkMuted,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+          const SizedBox(height: 3),
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: book.progressRatio.clamp(0.0, 1.0),
+                    minHeight: 3,
+                    backgroundColor: tokens.surfaceVariant,
+                    valueColor: AlwaysStoppedAnimation(
+                      pct >= 99 ? tokens.statusOk : tokens.accentPrimary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '$pct%',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  color: tokens.inkMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -987,7 +956,7 @@ class _BookListItem extends StatelessWidget {
     final pct = (book.progressRatio * 100).round();
     final author = localizedAuthor(l10n, book.author);
     final chapter = localizedChapterTitle(l10n, book.currentChapterTitle);
-    return FloatingCard(
+    return InkCard(
       onTap: onTap,
       onLongPress: onLongPress,
       borderColor: selected ? tokens.accentPrimary : null,

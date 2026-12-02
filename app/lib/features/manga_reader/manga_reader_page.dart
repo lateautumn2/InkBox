@@ -54,13 +54,13 @@ int slotIndexForMangaPage(List<MangaSpreadSlot> slots, int page) {
   return 0;
 }
 
-/// Complete V1.0 Manga Reading Engine (Mihon / Tachiyomi + FloatingCard Dark Theater):
+/// Complete V1.0 Manga Reading Engine (Mihon / Tachiyomi + MD3 Dark Theater):
 /// - CBZ/ZIP, CB7/7Z, PDF image stream, and local image folder streaming
 /// - 4 Reading Modes: RTL / LTR / Seamless Webtoon / Dual-Page Spread
 /// - Rust pixel-level Smart White-Border Auto-Crop & Wide-Spread Auto-Split
 /// - GPU Color Filters (Warm eye-care, Grayscale) + Sub-minimum Dimmer
 /// - Mihon Tap Layouts (L-shaped, Edge, Kindle, Disabled) + Volume Key Paging
-/// - Mihon 3-Tab FloatingCard Bottom Sheet (阅读模式 / 图像滤镜 / 常规)
+/// - Mihon 3-Tab MD3 Bottom Sheet (阅读模式 / 图像滤镜 / 常规)
 class MangaReaderPage extends ConsumerStatefulWidget {
   const MangaReaderPage({
     super.key,
@@ -518,270 +518,274 @@ class _MangaReaderPageState extends ConsumerState<MangaReaderPage> {
               ),
             ),
 
-          // Detached Dark FloatingCard Top Bar
+          // MD3 Dark Theater Top Bar
           if (_controlsVisible)
             Positioned(
-              top: MediaQuery.of(context).padding.top + 8,
-              left: 12,
-              right: 12,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: wideControls ? 620 : double.infinity,
-                  ),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xEB1A1C21),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white12),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x80000000),
-                          blurRadius: 20,
-                          offset: Offset(0, 8),
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Material(
+                color: const Color(0xFF1A1C21),
+                surfaceTintColor: Colors.transparent,
+                shape: const Border(bottom: BorderSide(color: Colors.white12)),
+                child: SafeArea(
+                  bottom: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: wideControls ? 680 : double.infinity,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => context.pop(),
-                          icon: const InkIconWidget(
-                            InkIcon.back,
-                            size: 18,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _manga?.title ?? l10n.navManga,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              onPressed: () => context.pop(),
+                              icon: const InkIconWidget(
+                                InkIcon.back,
+                                size: 18,
+                                color: Colors.white,
                               ),
-                              Text(
-                                chapterTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.white60,
-                                ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _manga?.title ?? l10n.navManga,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  Text(
+                                    chapterTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.white60,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                            IconButton(
+                              tooltip: l10n.mangaToggleCropTooltip,
+                              onPressed: () => settingsCtrl
+                                  .update((s) => s.copyWith(autoCrop: !s.autoCrop)),
+                              icon: InkIconWidget(
+                                InkIcon.crop,
+                                size: 18,
+                                color: settings.autoCrop
+                                    ? InkBoxTheme.slateInkDark
+                                    : Colors.white70,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: l10n.mangaToggleSettingsTooltip,
+                              onPressed: () => setState(
+                                  () => _settingsSheetOpen = !_settingsSheetOpen),
+                              icon: InkIconWidget(
+                                InkIcon.gear,
+                                size: 18,
+                                color: _settingsSheetOpen
+                                    ? InkBoxTheme.slateInkDark
+                                    : Colors.white70,
+                              ),
+                            ),
+                          ],
                         ),
-                        IconButton(
-                          tooltip: l10n.mangaToggleCropTooltip,
-                          onPressed: () => settingsCtrl
-                              .update((s) => s.copyWith(autoCrop: !s.autoCrop)),
-                          icon: InkIconWidget(
-                            InkIcon.crop,
-                            size: 18,
-                            color: settings.autoCrop
-                                ? InkBoxTheme.slateInkDark
-                                : Colors.white70,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: l10n.mangaToggleSettingsTooltip,
-                          onPressed: () => setState(
-                              () => _settingsSheetOpen = !_settingsSheetOpen),
-                          icon: InkIconWidget(
-                            InkIcon.gear,
-                            size: 18,
-                            color: _settingsSheetOpen
-                                ? InkBoxTheme.slateInkDark
-                                : Colors.white70,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
 
-          // Detached Dark FloatingCard Bottom Scrubber + Mihon 3-Tab Settings Sheet
+          // MD3 Dark Theater Bottom Scrubber + Mihon 3-Tab Bottom Sheet
           if (_controlsVisible)
             Positioned(
-              left: 12,
-              right: 12,
-              bottom: MediaQuery.of(context).padding.bottom + 12,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: wideControls ? 620 : double.infinity,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!_settingsSheetOpen) ...[
-                        // Floating Page Scrubber Pill (RTL-mirrored when RTL active!)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xEB1A1C21),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: Colors.white12),
-                          ),
-                          child: Row(
-                            children: [
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                onPressed: _chapterIdx > 0
-                                    ? () => _openChapter(_chapterIdx - 1)
-                                    : null,
-                                icon: const InkIconWidget(
-                                  InkIcon.back,
-                                  size: 16,
-                                  color: Colors.white70,
-                                ),
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Material(
+                color: const Color(0xFF1A1C21),
+                surfaceTintColor: Colors.transparent,
+                shape: _settingsSheetOpen
+                    ? const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(28),
+                        ),
+                        side: BorderSide(color: Colors.white12),
+                      )
+                    : const Border(top: BorderSide(color: Colors.white12)),
+                clipBehavior: Clip.antiAlias,
+                child: SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: wideControls ? 680 : double.infinity,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!_settingsSheetOpen) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
                               ),
-                              Builder(
-                                builder: (_) {
-                                  final isRtlScrubber =
-                                      _mode == MangaReadingMode.rtl ||
-                                          _mode == MangaReadingMode.dual;
-                                  return Expanded(
-                                    child: Row(
-                                      children: [
-                                        Text(
-                                          isRtlScrubber
-                                              ? '$_totalPages'
-                                              : '${_currentPage + 1}',
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
-                                            color: Colors.white70,
-                                          ),
-                                        ),
-                                        Expanded(
-                                          child: Directionality(
-                                            textDirection: isRtlScrubber
-                                                ? TextDirection.rtl
-                                                : TextDirection.ltr,
-                                            child: Slider(
-                                              min: 0,
-                                              max: (_totalPages - 1)
-                                                  .clamp(1, 9999)
-                                                  .toDouble(),
-                                              value: _currentPage
-                                                  .clamp(
-                                                    0,
-                                                    (_totalPages - 1)
-                                                        .clamp(1, 9999),
-                                                  )
-                                                  .toDouble(),
-                                              activeColor:
-                                                  InkBoxTheme.slateInkDark,
-                                              onChanged: _totalPages > 1
-                                                  ? (v) => _jumpToPage(v.round())
-                                                  : null,
-                                            ),
-                                          ),
-                                        ),
-                                        Text(
-                                          isRtlScrubber
-                                              ? '${_currentPage + 1}'
-                                              : '$_totalPages',
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
-                                            color: Colors.white70,
-                                          ),
-                                        ),
-                                      ],
+                              child: Row(
+                                children: [
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: _chapterIdx > 0
+                                        ? () => _openChapter(_chapterIdx - 1)
+                                        : null,
+                                    icon: const InkIconWidget(
+                                      InkIcon.back,
+                                      size: 16,
+                                      color: Colors.white70,
                                     ),
-                                  );
-                                },
-                              ),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                onPressed: _chapterIdx + 1 < _chapters.length
-                                    ? () => _openChapter(_chapterIdx + 1)
-                                    : null,
-                                icon: Transform(
-                                  alignment: Alignment.center,
-                                  transform: Matrix4.diagonal3Values(-1, 1, 1),
-                                  child: const InkIconWidget(
-                                    InkIcon.back,
-                                    size: 16,
-                                    color: Colors.white70,
                                   ),
-                                ),
+                                  Builder(
+                                    builder: (_) {
+                                      final isRtlScrubber =
+                                          _mode == MangaReadingMode.rtl ||
+                                              _mode == MangaReadingMode.dual;
+                                      return Expanded(
+                                        child: Row(
+                                          children: [
+                                            Text(
+                                              isRtlScrubber
+                                                  ? '$_totalPages'
+                                                  : '${_currentPage + 1}',
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                color: Colors.white70,
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: Directionality(
+                                                textDirection: isRtlScrubber
+                                                    ? TextDirection.rtl
+                                                    : TextDirection.ltr,
+                                                child: Slider(
+                                                  min: 0,
+                                                  max: (_totalPages - 1)
+                                                      .clamp(1, 9999)
+                                                      .toDouble(),
+                                                  value: _currentPage
+                                                      .clamp(
+                                                        0,
+                                                        (_totalPages - 1)
+                                                            .clamp(1, 9999),
+                                                      )
+                                                      .toDouble(),
+                                                  activeColor:
+                                                      InkBoxTheme.slateInkDark,
+                                                  onChanged: _totalPages > 1
+                                                      ? (v) => _jumpToPage(
+                                                          v.round(),
+                                                        )
+                                                      : null,
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              isRtlScrubber
+                                                  ? '${_currentPage + 1}'
+                                                  : '$_totalPages',
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                color: Colors.white70,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: _chapterIdx + 1 < _chapters.length
+                                        ? () => _openChapter(_chapterIdx + 1)
+                                        : null,
+                                    icon: Transform(
+                                      alignment: Alignment.center,
+                                      transform: Matrix4.diagonal3Values(-1, 1, 1),
+                                      child: const InkIconWidget(
+                                        InkIcon.back,
+                                        size: 16,
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                        // Quick Action Floating Dock
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 11,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xF21A1C21),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: Colors.white12),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              _DarkDockAction(
-                                icon: InkIcon.pageCurl,
-                                label: _mode.labelOf(l10n),
-                                active: true,
-                                onTap: () => setState(() {
-                                  _settingsSheetOpen = true;
-                                  _settingsTabIndex = 0;
-                                }),
+                            ),
+                            const Divider(height: 1, color: Colors.white12),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
                               ),
-                              _DarkDockAction(
-                                icon: InkIcon.crop,
-                                label: l10n.smartCropLabel,
-                                active: settings.autoCrop,
-                                onTap: () => settingsCtrl.update(
-                                  (s) => s.copyWith(autoCrop: !s.autoCrop),
-                                ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                children: [
+                                  _DarkDockAction(
+                                    icon: InkIcon.pageCurl,
+                                    label: _mode.labelOf(l10n),
+                                    active: true,
+                                    onTap: () => setState(() {
+                                      _settingsSheetOpen = true;
+                                      _settingsTabIndex = 0;
+                                    }),
+                                  ),
+                                  _DarkDockAction(
+                                    icon: InkIcon.crop,
+                                    label: l10n.smartCropLabel,
+                                    active: settings.autoCrop,
+                                    onTap: () => settingsCtrl.update(
+                                      (s) => s.copyWith(autoCrop: !s.autoCrop),
+                                    ),
+                                  ),
+                                  _DarkDockAction(
+                                    icon: InkIcon.filter,
+                                    label: l10n.mangaTabFilter,
+                                    active: settings.warmFilter ||
+                                        settings.grayscaleFilter ||
+                                        settings.dimmerOpacity > 0,
+                                    onTap: () => setState(() {
+                                      _settingsSheetOpen = true;
+                                      _settingsTabIndex = 1;
+                                    }),
+                                  ),
+                                  _DarkDockAction(
+                                    icon: InkIcon.gear,
+                                    label: l10n.mangaTabGeneral,
+                                    active: false,
+                                    onTap: () => setState(() {
+                                      _settingsSheetOpen = true;
+                                      _settingsTabIndex = 2;
+                                    }),
+                                  ),
+                                ],
                               ),
-                              _DarkDockAction(
-                                icon: InkIcon.filter,
-                                label: l10n.mangaTabFilter,
-                                active: settings.warmFilter ||
-                                    settings.grayscaleFilter ||
-                                    settings.dimmerOpacity > 0,
-                                onTap: () => setState(() {
-                                  _settingsSheetOpen = true;
-                                  _settingsTabIndex = 1;
-                                }),
-                              ),
-                              _DarkDockAction(
-                                icon: InkIcon.gear,
-                                label: l10n.mangaTabGeneral,
-                                active: false,
-                                onTap: () => setState(() {
-                                  _settingsSheetOpen = true;
-                                  _settingsTabIndex = 2;
-                                }),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ] else
-                        _buildMihonSettingsCard(settings, settingsCtrl),
-                    ],
+                            ),
+                          ] else
+                            _buildMihonSettingsCard(settings, settingsCtrl),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -885,20 +889,8 @@ class _MangaReaderPageState extends ConsumerState<MangaReaderPage> {
     MangaReaderSettingsController ctrl,
   ) {
     final l10n = context.l10n;
-    return Container(
+    return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      decoration: BoxDecoration(
-        color: const Color(0xF51A1C21),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: Colors.white12),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x99000000),
-            blurRadius: 26,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

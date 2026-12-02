@@ -10,7 +10,7 @@ import 'package:inkbox/core/icons/ink_icons.dart';
 import 'package:inkbox/core/l10n/l10n_helpers.dart';
 import 'package:inkbox/core/navigation/app_router.dart';
 import 'package:inkbox/core/theme/inkbox_theme.dart';
-import 'package:inkbox/core/widgets/floating_surface.dart';
+import 'package:inkbox/core/widgets/md3_surface.dart';
 import 'package:inkbox/data/db/app_database.dart';
 import 'package:inkbox/data/platform/platform_bridge.dart';
 import 'package:inkbox/data/providers/app_providers.dart';
@@ -194,7 +194,7 @@ void main() {
             locale: const Locale('zh'),
             localizationsDelegates: kInkBoxLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+            theme: InkBoxTheme.light(),
             home: StatefulBuilder(
               builder: (context, setState) {
                 return Scaffold(
@@ -309,7 +309,7 @@ void main() {
                   locale: const Locale('zh'),
                   localizationsDelegates: kInkBoxLocalizationsDelegates,
                   supportedLocales: AppLocalizations.supportedLocales,
-                  theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+                  theme: InkBoxTheme.light(),
                   builder: (context, child) => MediaQuery(
                     data: MediaQuery.of(context)
                         .copyWith(textScaler: TextScaler.linear(scale)),
@@ -438,7 +438,7 @@ void main() {
                 locale: const Locale('zh'),
                 localizationsDelegates: kInkBoxLocalizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
-                theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+                theme: InkBoxTheme.light(),
                 home: BookReaderPage(
                   key: ValueKey(offset),
                   bookId: bookId,
@@ -663,7 +663,7 @@ void main() {
             locale: const Locale('zh'),
             localizationsDelegates: kInkBoxLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+            theme: InkBoxTheme.light(),
             home: BookReaderPage(bookId: bookId),
           ),
         ),
@@ -738,7 +738,7 @@ void main() {
               locale: const Locale('zh'),
               localizationsDelegates: kInkBoxLocalizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+              theme: InkBoxTheme.light(),
               home: BookReaderPage(bookId: bookId),
             ),
           ),
@@ -782,7 +782,7 @@ void main() {
     });
 
     testWidgets(
-        'supports text underlining (划线), bookmark single-page toggle, clean reader TOC, BookDetail TOC jump, and 3-col FloatingCard grid',
+        'supports text underlining (划线), bookmark single-page toggle, clean reader TOC, BookDetail TOC jump, and 3-col MD3 grid',
         (tester) async {
       final db = AppDatabase.inMemory();
       final tmp = Directory.systemTemp.createTempSync('inkbox_reader_hl_bm_');

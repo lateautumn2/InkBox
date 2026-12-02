@@ -7,17 +7,13 @@ import 'inkbox_theme.dart';
 @immutable
 class AppearanceState {
   const AppearanceState({
-    this.uiStyle = InkBoxUiStyle.floatingCard,
     this.themePreference = InkBoxThemePreference.xuanWhite,
     this.useDynamicColor = false,
-    this.glassEnabled = true,
     this.appLocaleCode = 'system', // 'system' | 'zh' | 'en' | 'ja'
   });
 
-  final InkBoxUiStyle uiStyle;
   final InkBoxThemePreference themePreference;
   final bool useDynamicColor;
-  final bool glassEnabled;
   final String appLocaleCode;
 
   ThemeMode get themeMode {
@@ -51,27 +47,21 @@ class AppearanceState {
   }
 
   AppearanceState copyWith({
-    InkBoxUiStyle? uiStyle,
     InkBoxThemePreference? themePreference,
     bool? useDynamicColor,
-    bool? glassEnabled,
     String? appLocaleCode,
   }) {
     return AppearanceState(
-      uiStyle: uiStyle ?? this.uiStyle,
       themePreference: themePreference ?? this.themePreference,
       useDynamicColor: useDynamicColor ?? this.useDynamicColor,
-      glassEnabled: glassEnabled ?? this.glassEnabled,
       appLocaleCode: appLocaleCode ?? this.appLocaleCode,
     );
   }
 }
 
 class AppearanceController extends Notifier<AppearanceState> {
-  static const _kUiStyle = 'inkbox_ui_style';
   static const _kThemePref = 'inkbox_theme_pref';
   static const _kDynamicColor = 'inkbox_dynamic_color';
-  static const _kGlass = 'inkbox_glass';
   static const _kAppLocale = 'inkbox_app_locale';
   final _changedPreferences = <String>{};
 
@@ -85,18 +75,10 @@ class AppearanceController extends Notifier<AppearanceState> {
   Future<void> _hydrate() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final styleIdx = prefs.getInt(_kUiStyle);
       final themeIdx = prefs.getInt(_kThemePref);
       final dynamicColor = prefs.getBool(_kDynamicColor);
       final localeCode = prefs.getString(_kAppLocale);
       state = state.copyWith(
-        uiStyle:
-            !_changedPreferences.contains(_kUiStyle) &&
-                styleIdx != null &&
-                styleIdx >= 0 &&
-                styleIdx < InkBoxUiStyle.values.length
-            ? InkBoxUiStyle.values[styleIdx]
-            : null,
         themePreference:
             !_changedPreferences.contains(_kThemePref) &&
                 themeIdx != null &&
@@ -107,9 +89,6 @@ class AppearanceController extends Notifier<AppearanceState> {
         useDynamicColor: _changedPreferences.contains(_kDynamicColor)
             ? null
             : dynamicColor,
-        glassEnabled: _changedPreferences.contains(_kGlass)
-            ? null
-            : prefs.getBool(_kGlass),
         appLocaleCode:
             !_changedPreferences.contains(_kAppLocale) &&
                 const {'system', 'zh', 'en', 'ja'}.contains(localeCode)
@@ -119,20 +98,6 @@ class AppearanceController extends Notifier<AppearanceState> {
     } catch (_) {
       // Safe fallback during isolated widget tests.
     }
-  }
-
-  Future<void> setUiStyle(InkBoxUiStyle style) async {
-    _changedPreferences.add(_kUiStyle);
-    state = state.copyWith(uiStyle: style);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_kUiStyle, style.index);
-  }
-
-  Future<void> toggleUiStyle() async {
-    final next = state.uiStyle == InkBoxUiStyle.floatingCard
-        ? InkBoxUiStyle.classic
-        : InkBoxUiStyle.floatingCard;
-    await setUiStyle(next);
   }
 
   Future<void> setThemePreference(InkBoxThemePreference pref) async {
@@ -147,13 +112,6 @@ class AppearanceController extends Notifier<AppearanceState> {
     state = state.copyWith(useDynamicColor: value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kDynamicColor, value);
-  }
-
-  Future<void> setGlassEnabled(bool value) async {
-    _changedPreferences.add(_kGlass);
-    state = state.copyWith(glassEnabled: value);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kGlass, value);
   }
 
   Future<void> setAppLocaleCode(String code) async {

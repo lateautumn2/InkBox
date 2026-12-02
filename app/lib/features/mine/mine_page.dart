@@ -9,8 +9,8 @@ import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/theme/theme_controller.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 import '../book_reader/book_reader_settings.dart';
@@ -59,10 +59,7 @@ class _MinePageState extends ConsumerState<MinePage> {
 
   String _themeSummary(AppearanceState appearance, BuildContext context) {
     final l10n = context.l10n;
-    final style = appearance.uiStyle == InkBoxUiStyle.floatingCard
-        ? l10n.uiStyleFloating
-        : l10n.uiStyleClassic;
-    final color = switch (appearance.themePreference) {
+    return switch (appearance.themePreference) {
       InkBoxThemePreference.crispLight => l10n.themeCrispLight,
       InkBoxThemePreference.darkTheater => l10n.themeDarkTheater,
       InkBoxThemePreference.oledBlack => l10n.themeOledBlack,
@@ -71,7 +68,6 @@ class _MinePageState extends ConsumerState<MinePage> {
       InkBoxThemePreference.xuanWhite => l10n.themeXuanWhite,
       InkBoxThemePreference.xuanInk => l10n.themeXuanInk,
     };
-    return '$color · $style';
   }
 
   Future<void> _pickLanguage() async {
@@ -131,9 +127,7 @@ class _MinePageState extends ConsumerState<MinePage> {
               padding: EdgeInsets.fromLTRB(14, 6, 14, bottomPad),
               children: [
                 _SectionLabel(l10n.settingsLibraryManagement),
-                FloatingCard(
-                  frosted: tokens.inkMenu,
-                  radius: 18,
+                InkCard(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
@@ -178,7 +172,7 @@ class _MinePageState extends ConsumerState<MinePage> {
                 ),
                 const SizedBox(height: 14),
                 _SectionLabel(l10n.sectionReadingSync),
-                FloatingCard(
+                InkCard(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
@@ -268,14 +262,12 @@ class _MinePageState extends ConsumerState<MinePage> {
                 ),
                 const SizedBox(height: 14),
                 _SectionLabel(l10n.sectionAppearanceLanguage),
-                FloatingCard(
-                  frosted: tokens.inkMenu,
-                  radius: 18,
+                InkCard(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
                       _MineMenuTile(
-                        icon: InkIcon.floatingCard,
+                        icon: InkIcon.appearance,
                         title: l10n.appearanceSettings,
                         subtitle: _themeSummary(appearance, context),
                         onTap: () => showAppearanceSheet(context),

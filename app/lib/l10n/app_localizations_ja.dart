@@ -201,9 +201,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readerTurnCurl => 'カール';
 
   @override
-  String get glassAppearanceDesc => 'オーバーレイを半透明にする';
-
-  @override
   String get sourceEnabledOnly => '有効';
 
   @override
@@ -421,9 +418,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get themeXuanInk => '玄墨';
-
-  @override
-  String get glassAppearance => '琉璃';
 
   @override
   String get appName => 'InkBox';
@@ -986,15 +980,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get themePresets => 'テーマ';
-
-  @override
-  String get uiStyleLabel => 'レイアウト';
-
-  @override
-  String get uiStyleFloating => 'フローティングカード';
-
-  @override
-  String get uiStyleClassic => 'クラシック MD3';
 
   @override
   String get colorThemeLabel => 'カラー';

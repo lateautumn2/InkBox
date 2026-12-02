@@ -8,8 +8,8 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 import '../bookshelf/shelf_sheets.dart';
@@ -279,7 +279,7 @@ class _MangaDetailPageState extends ConsumerState<MangaDetailPage> {
                       child: ResponsiveConstrainedBody(
                         child: Column(
                           children: [
-                            FloatingCard(
+                            InkCard(
                               padding: const EdgeInsets.all(14),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,7 +390,7 @@ class _MangaDetailPageState extends ConsumerState<MangaDetailPage> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            FloatingCard(
+                            InkCard(
                               padding: const EdgeInsets.all(14),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

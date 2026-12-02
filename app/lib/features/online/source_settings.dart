@@ -9,8 +9,8 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../core/widgets/ink_wash.dart';
 import '../../data/db/app_database.dart';
 import 'online_library.dart';
@@ -325,7 +325,7 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
         ? source.sourceUrl
         : domain;
     final checking = _checks.containsKey(source.id);
-    return FloatingCard(
+    return InkCard(
       key: ValueKey(source.id),
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 9, 12, 5),
@@ -611,14 +611,10 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
       child: Align(
         alignment: Alignment.bottomCenter,
         heightFactor: 1,
-        child: FloatingCard(
-          frosted: true,
-          thickGlass: true,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        child: InkBottomSheetSurface(
+          showDragHandle: false,
           padding: EdgeInsets.zero,
-          child: SafeArea(
-            top: false,
-            child: Column(
+          child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Flexible(
@@ -859,7 +855,6 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
               ],
             ),
           ),
-        ),
       ),
     );
   }

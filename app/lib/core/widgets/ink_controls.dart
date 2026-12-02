@@ -2,10 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../icons/ink_icons.dart';
 import '../theme/inkbox_theme.dart';
-import 'floating_surface.dart';
+import 'md3_surface.dart';
 
-/// Modern rounded filled input styled to match InkBox's FloatingCard aesthetic
-/// (replaces legacy underlined Material inputs).
+/// Modern MD3 rounded filled input styled to match InkBoxTokens.
 class InkTextField extends StatefulWidget {
   const InkTextField({
     super.key,
@@ -273,9 +272,7 @@ class InkPillChip extends StatelessWidget {
     final tokens = InkBoxTokens.of(context);
     final bg = selected
         ? (danger ? tokens.accentWarm : tokens.accentPrimary)
-        : (elevated && tokens.isFloatingCard
-              ? tokens.cardSurface
-              : tokens.surfaceVariant);
+        : (elevated ? tokens.cardSurface : tokens.surfaceVariant);
     final fg = selected
         ? Theme.of(context).colorScheme.onPrimary
         : (danger ? tokens.accentWarm : tokens.inkPrimary);
@@ -292,9 +289,6 @@ class InkPillChip extends StatelessWidget {
           border: Border.all(
             color: selected ? Colors.transparent : tokens.subtleBorder,
           ),
-          boxShadow: !selected && elevated && tokens.isFloatingCard
-              ? tokens.cardShadows
-              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -341,8 +335,7 @@ class InkOptionItem<T> {
   final bool danger;
 }
 
-/// Modern frosted FloatingCard bottom-sheet selector rendered on the root Navigator
-/// (so FloatingCard bottom pill dock never covers it!).
+/// Material Design 3 bottom-sheet selector rendered on the root Navigator.
 Future<T?> showInkOptionSheet<T>({
   required BuildContext context,
   required String title,
@@ -353,170 +346,132 @@ Future<T?> showInkOptionSheet<T>({
   return showModalBottomSheet<T>(
     context: context,
     useRootNavigator: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 460),
     builder: (ctx) {
       final tokens = InkBoxTokens.of(ctx);
       final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
-      final systemBottom = MediaQuery.paddingOf(ctx).bottom;
-      final isWide = MediaQuery.sizeOf(ctx).width >= 600;
-      return SafeArea(
-        bottom: false,
-        child: Center(
-          heightFactor: 1.0,
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: InkBottomSheetSurface(
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: isWide ? 460 : double.infinity,
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
             ),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                tokens.isFloatingCard ? 14 : 0,
-                0,
-                tokens.isFloatingCard ? 14 : 0,
-                (tokens.isFloatingCard ? systemBottom + 14 : 0) + bottomInset,
-              ),
-              child: FloatingCard(
-                frosted: tokens.isFloatingCard,
-                radius: 22,
-                borderRadius: tokens.isFloatingCard
-                    ? null
-                    : const BorderRadius.vertical(top: Radius.circular(22)),
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  12,
-                  16,
-                  16 + (tokens.isFloatingCard ? 0 : systemBottom),
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    title,
+                    style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: tokens.inkPrimary,
+                    ),
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 38,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: tokens.inkMuted.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
+                ),
+                if (subtitle != null && subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: tokens.inkMuted,
                       ),
-                      const SizedBox(height: 12),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          title,
-                          style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: tokens.inkPrimary,
-                          ),
-                        ),
-                      ),
-                      if (subtitle != null && subtitle.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            subtitle,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: tokens.inkMuted,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: options.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    itemBuilder: (_, idx) {
+                      final opt = options[idx];
+                      final active =
+                          selectedValue != null &&
+                          opt.value == selectedValue;
+                      final fg = opt.danger
+                          ? tokens.accentWarm
+                          : (active
+                                ? tokens.accentPrimary
+                                : tokens.inkPrimary);
+                      return Material(
+                        color: active
+                            ? tokens.accentSoft
+                            : tokens.surfaceVariant.withValues(
+                                alpha: 0.55,
+                              ),
+                        borderRadius: BorderRadius.circular(12),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => Navigator.of(ctx).pop(opt.value),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
                             ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      Flexible(
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: options.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 6),
-                          itemBuilder: (_, idx) {
-                            final opt = options[idx];
-                            final active =
-                                selectedValue != null &&
-                                opt.value == selectedValue;
-                            final fg = opt.danger
-                                ? tokens.accentWarm
-                                : (active
-                                      ? tokens.accentPrimary
-                                      : tokens.inkPrimary);
-                            return Material(
-                              color: active
-                                  ? tokens.accentSoft
-                                  : tokens.surfaceVariant.withValues(
-                                      alpha: 0.55,
-                                    ),
-                              borderRadius: BorderRadius.circular(14),
-                              clipBehavior: Clip.antiAlias,
-                              child: InkWell(
-                                onTap: () => Navigator.of(ctx).pop(opt.value),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 12,
+                            child: Row(
+                              children: [
+                                if (opt.icon != null) ...[
+                                  InkIconWidget(
+                                    opt.icon!,
+                                    size: 18,
+                                    color: fg,
                                   ),
-                                  child: Row(
+                                  const SizedBox(width: 10),
+                                ],
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      if (opt.icon != null) ...[
-                                        InkIconWidget(
-                                          opt.icon!,
-                                          size: 18,
+                                      Text(
+                                        opt.label,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
                                           color: fg,
                                         ),
-                                        const SizedBox(width: 10),
-                                      ],
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              opt.label,
-                                              style: TextStyle(
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w600,
-                                                color: fg,
-                                              ),
-                                            ),
-                                            if (opt.subtitle != null &&
-                                                opt.subtitle!.isNotEmpty) ...[
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                opt.subtitle!,
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: tokens.inkMuted,
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
                                       ),
-                                      if (active)
-                                        InkIconWidget(
-                                          InkIcon.check,
-                                          size: 16,
-                                          color: tokens.accentPrimary,
+                                      if (opt.subtitle != null &&
+                                          opt.subtitle!.isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          opt.subtitle!,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: tokens.inkMuted,
+                                          ),
                                         ),
+                                      ],
                                     ],
                                   ),
                                 ),
-                              ),
-                            );
-                          },
+                                if (active)
+                                  InkIconWidget(
+                                    InkIcon.check,
+                                    size: 16,
+                                    color: tokens.accentPrimary,
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
@@ -538,32 +493,9 @@ Future<T?> showInkBottomSheet<T>({
   constraints: BoxConstraints(maxWidth: maxWidth),
   builder: (sheet) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
-    child: FloatingCard(
-      frosted: true,
-      thickGlass: true,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+    child: InkBottomSheetSurface(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: InkBoxTokens.of(sheet).subtleBorder,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Flexible(child: Builder(builder: builder)),
-          ],
-        ),
-      ),
+      child: Builder(builder: builder),
     ),
   ),
 );

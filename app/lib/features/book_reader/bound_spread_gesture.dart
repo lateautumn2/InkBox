@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 
 /// Observes a pinch without taking single-finger turns or text selections out
 /// of the reader's gesture arena.
@@ -146,30 +145,32 @@ class _PinchHint extends StatelessWidget {
             Brightness.dark
         ? Colors.white
         : const Color(0xFF171717);
-    return FloatingCard(
-      frosted: true,
-      inkGlass: true,
-      radius: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ExcludeSemantics(
-            child: Icon(Icons.pinch_outlined, color: textColor, size: 17),
-          ),
-          const SizedBox(width: 7),
-          Flexible(
-            child: Text(
-              context.l10n.readerBoundPinchHint,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: textColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+    return Material(
+      color: tokens.inkPrimary,
+      elevation: 2,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: Icon(Icons.pinch_outlined, color: textColor, size: 17),
+            ),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                context.l10n.readerBoundPinchHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

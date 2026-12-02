@@ -8,8 +8,8 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/ffi/rust_core_bridge.dart';
 import '../../data/platform/library_storage.dart';
@@ -408,7 +408,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
         : const <Manga>[];
     final wide = isWideLayout(context);
     final expanded = isExpandedLayout(context);
-    final bottomPad = wide ? 88.0 : (tokens.isFloatingCard ? 156.0 : 84.0);
+    final bottomPad = wide ? 88.0 : 84.0;
 
     final visibleCandidates = _candidates.where((c) {
       if (_selectedFormat == 'all') return true;
@@ -567,40 +567,46 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
           ),
           if (selectedCount > 0)
             Positioned(
-              left: 14,
-              right: 14,
-              bottom: (!wide && tokens.isFloatingCard) ? 84 : 14,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: wide ? 460 : double.infinity,
-                  ),
-                  child: FloatingCard(
-                    frosted: true,
-                    radius: 22,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          l10n.selectedCandidatesCount(selectedCount),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: tokens.inkMuted,
-                          ),
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Material(
+                color: tokens.cardSurface,
+                surfaceTintColor: Colors.transparent,
+                shape: Border(top: BorderSide(color: tokens.subtleBorder)),
+                child: SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: wide ? 560 : double.infinity,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
                         ),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: tokens.accentPrimary,
-                            shape: const StadiumBorder(),
-                          ),
-                          onPressed: _busy ? null : _importSelected,
-                          child: Text(l10n.importToShelfCount(selectedCount)),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              l10n.selectedCandidatesCount(selectedCount),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: tokens.inkMuted,
+                              ),
+                            ),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: tokens.accentPrimary,
+                                shape: const StadiumBorder(),
+                              ),
+                              onPressed: _busy ? null : _importSelected,
+                              child: Text(l10n.importToShelfCount(selectedCount)),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -622,7 +628,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
         : null;
     return [
       if (storage.requiresWorkingDirectory) ...[
-        FloatingCard(
+        InkCard(
           onTap: _busy ? null : _chooseWorkingDirectory,
           child: Row(
             children: [
@@ -660,9 +666,8 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
       Row(
         children: [
           Expanded(
-            child: FloatingCard(
-              frosted: tokens.inkMenu,
-              radius: 16,
+            child: InkCard(
+              radius: 12,
               onTap: _pickLocalFiles,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Row(
@@ -691,9 +696,8 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: FloatingCard(
-              frosted: tokens.inkMenu,
-              radius: 16,
+            child: InkCard(
+              radius: 12,
               backgroundColor: tokens.inkMenu ? null : tokens.accentSoft,
               borderColor: tokens.inkMenu ? null : Colors.transparent,
               onTap: () => _scanFolders(chooseFolder: true),
@@ -733,7 +737,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
           ),
         ),
       const SizedBox(height: 10),
-      FloatingCard(
+      InkCard(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Column(
           children: [
@@ -798,7 +802,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
           if (folders.isEmpty) return const SizedBox.shrink();
           return Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: FloatingCard(
+            child: InkCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -907,7 +911,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
         ...visibleCandidates.map((c) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: FloatingCard(
+            child: InkCard(
               onTap: _busy
                   ? null
                   : () => setState(() => c.selected = !c.selected),
@@ -1057,7 +1061,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
       ),
       const SizedBox(height: 8),
       if (filteredHistory.isEmpty)
-        FloatingCard(
+        InkCard(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
           child: Center(
             child: Text(
@@ -1108,7 +1112,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
             !availability.hasError && (availability.data ?? true);
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: FloatingCard(
+          child: InkCard(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
@@ -1262,7 +1266,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
 
   Widget _buildLastResultCard(InkBoxTokens tokens, ImportBatchResult res) {
     final l10n = context.l10n;
-    return FloatingCard(
+    return InkCard(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

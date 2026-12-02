@@ -67,7 +67,7 @@ InkBox/
 
 ## 构建与测试说明
 
-> **重要提示**：仓库通过 `.gitignore` 排除了编译产物与原生 `.so` 动态库。在执行 Android 调试或 `flutter build apk` 打包前，**请务必先运行 `scripts\build_rust_android.ps1 -Release`**，将 Rust 核心编译并输出到 `app\android\app\src\main\jniLibs\`（覆盖 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三个 ABI）。
+> **重要提示**：仓库通过 `.gitignore` 排除了编译产物与原生 `.so` 动态库。Android 打包前请先编译对应架构的 Rust 核心，产物会写入 `app\android\app\src\main\jniLibs\`。
 
 从仓库根目录执行以下命令。
 
@@ -90,6 +90,14 @@ flutter test -r expanded
 flutter build apk --release --split-per-abi --split-debug-info=build/dart-symbols
 # 生成通用 APK
 flutter build apk --release --split-debug-info=build/dart-symbols
+```
+
+本地只打包 ARM64 时，从仓库根目录执行以下命令。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build_rust_android.ps1 -Release -Abi arm64-v8a
+cd app
+flutter build apk --release --target-platform android-arm64 --split-per-abi --split-debug-info=build/dart-symbols
 ```
 
 ## 后续演进路线

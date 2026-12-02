@@ -1,6 +1,8 @@
 param(
     [switch]$Release,
-    [string]$NdkVersion = '28.2.13676358'
+    [string]$NdkVersion = '28.2.13676358',
+    [ValidateSet('arm64-v8a', 'armeabi-v7a', 'x86_64')]
+    [string]$Abi
 )
 $ErrorActionPreference = 'Stop'
 
@@ -26,6 +28,10 @@ $targets = @(
     @{ Triple = 'x86_64-linux-android'; Abi = 'x86_64'; Linker = 'x86_64-linux-android24-clang.cmd'; EnvKey = 'CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER' }
 )
 
+if ($Abi) {
+    $targets = @($targets | Where-Object { $_.Abi -eq $Abi })
+}
+
 Push-Location $rustDir
 try {
     foreach ($t in $targets) {
@@ -45,4 +51,4 @@ try {
 } finally {
     Pop-Location
 }
-Write-Host "All Android Rust libraries built successfully!"
+Write-Host "Android Rust libraries built successfully!"

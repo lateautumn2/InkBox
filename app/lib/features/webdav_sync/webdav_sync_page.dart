@@ -6,8 +6,8 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/providers/app_providers.dart';
 import '../book_reader/book_reader_settings.dart';
 import '../manga_reader/manga_reader_settings.dart';
@@ -394,52 +394,39 @@ class _WebDavSyncPageState extends ConsumerState<WebDavSyncPage> {
 
     return Scaffold(
       backgroundColor: tokens.canvasBg,
+      appBar: AppBar(
+        leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: InkCircleButton(
+            bare: true,
+            icon: InkIconWidget(
+              InkIcon.back,
+              size: 18,
+              color: tokens.inkPrimary,
+            ),
+            onPressed: () => context.pop(),
+          ),
+        ),
+        title: Text(l10n.webdavTitle),
+        actions: [
+          InkCircleButton(
+            bare: true,
+            icon: InkIconWidget(
+              InkIcon.gear,
+              size: 17,
+              color: tokens.inkPrimary,
+            ),
+            tooltip: l10n.webdavConfigureTooltip,
+            onPressed: () => _openConfigDialog(),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
+        top: false,
         child: ResponsiveConstrainedBody(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-                child: FloatingCard(
-                  radius: 18,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    children: [
-                      InkCircleButton(
-                        icon: InkIconWidget(
-                          InkIcon.back,
-                          size: 18,
-                          color: tokens.inkPrimary,
-                        ),
-                        onPressed: () => context.pop(),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l10n.webdavTitle,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: tokens.inkPrimary,
-                          ),
-                        ),
-                      ),
-                      InkCircleButton(
-                        icon: InkIconWidget(
-                          InkIcon.gear,
-                          size: 17,
-                          color: tokens.inkPrimary,
-                        ),
-                        tooltip: l10n.webdavConfigureTooltip,
-                        onPressed: () => _openConfigDialog(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               if (_busy)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -452,7 +439,7 @@ class _WebDavSyncPageState extends ConsumerState<WebDavSyncPage> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
                   children: [
-                    FloatingCard(
+                    InkCard(
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -581,7 +568,7 @@ class _WebDavSyncPageState extends ConsumerState<WebDavSyncPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    FloatingCard(
+                    InkCard(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 10,
@@ -633,7 +620,7 @@ class _WebDavSyncPageState extends ConsumerState<WebDavSyncPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    FloatingCard(
+                    InkCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -667,7 +654,7 @@ class _WebDavSyncPageState extends ConsumerState<WebDavSyncPage> {
                     ),
                     if (_backups.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      FloatingCard(
+                      InkCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

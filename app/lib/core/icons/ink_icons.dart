@@ -34,7 +34,7 @@ enum InkIcon {
   more,
   check,
   spark,
-  floatingCard,
+  appearance,
   user,
   trash,
   history,
@@ -207,7 +207,7 @@ class InkIconWidget extends StatelessWidget {
         '<path d="M5.6 12.4c1.5 1.4 2.9 2.9 4.3 4.4 2.8-3.3 5.7-6.5 8.6-9.7"/>',
     InkIcon.spark:
         '<path d="M12 4.3c.6 3.5 2.1 5.5 5.7 6.2-3.6.7-5.1 2.6-5.7 6.2-.6-3.6-2.1-5.5-5.7-6.2 3.6-.7 5.1-2.7 5.7-6.2Z"/>',
-    InkIcon.floatingCard:
+    InkIcon.appearance:
         '<path d="M5.2 6.4c4.5-.2 9.1-.1 13.6 0 .2 3.4.1 6.8 0 10.2-4.5.2-9.1.2-13.6 0-.2-3.4-.1-6.8 0-10.2Z"/>'
         '<path d="M7.5 19.6c3 .1 6 .1 9 0"/>',
     InkIcon.user:

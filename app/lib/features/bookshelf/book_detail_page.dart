@@ -6,8 +6,8 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/platform/library_storage.dart';
 import '../../data/ffi/rust_core_bridge.dart';
@@ -425,7 +425,7 @@ class _BookDetailPageState extends ConsumerState<BookDetailPage> {
                 child: Text(l10n.noTocFound),
               ),
             const SizedBox(height: 18),
-            FloatingCard(
+            InkCard(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

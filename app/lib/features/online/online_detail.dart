@@ -9,8 +9,8 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_wash.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../book_reader/reader_catalog_panel.dart';
 import '../bookshelf/book_annotations_page.dart';
@@ -473,7 +473,7 @@ class _OnlineDetailPageState extends ConsumerState<OnlineDetailPage> {
                             : () => _catalog(data, readable),
                       ),
                       const SizedBox(height: 18),
-                      FloatingCard(
+                      InkCard(
                         padding: const EdgeInsets.symmetric(
                           vertical: 2,
                           horizontal: 4,
@@ -596,16 +596,12 @@ class _EditionSheetState extends State<_EditionSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final tokens = InkBoxTokens.of(context);
-    return FloatingCard(
-      frosted: true,
-      thickGlass: true,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+    return InkBottomSheetSurface(
+      showDragHandle: false,
       padding: EdgeInsets.zero,
-      child: SafeArea(
-        top: false,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
+      child: ListView(
+        shrinkWrap: true,
+        children: [
             Center(
               child: Container(
                 width: 36,
@@ -705,7 +701,6 @@ class _EditionSheetState extends State<_EditionSheet> {
               ],
           ],
         ),
-      ),
     );
   }
 }

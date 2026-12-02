@@ -5,8 +5,8 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 
@@ -258,7 +258,6 @@ class _ShelfSwitcherSheetState extends ConsumerState<_ShelfSwitcherSheet> {
     final l10n = context.l10n;
     final isComic = _mediaKind == 'comic';
     final wide = isWideLayout(context);
-    final systemBottom = MediaQuery.paddingOf(context).bottom;
 
     final shelves = (isComic
             ? ref.watch(mangaShelvesStreamProvider).valueOrNull
@@ -280,54 +279,23 @@ class _ShelfSwitcherSheetState extends ConsumerState<_ShelfSwitcherSheet> {
                 createdAtMs: 0,
               ));
 
-    return SafeArea(
-      bottom: false,
-      child: Center(
-        heightFactor: 1.0,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: wide ? kMaxModalWidth : double.infinity,
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              tokens.isFloatingCard ? 14 : 0,
-              0,
-              tokens.isFloatingCard ? 14 : 0,
-              tokens.isFloatingCard ? systemBottom + 14 : 0,
+    return Center(
+      heightFactor: 1.0,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: wide ? kMaxModalWidth : double.infinity,
+        ),
+        child: InkBottomSheetSurface(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.72,
             ),
-            child: FloatingCard(
-              frosted: tokens.isFloatingCard,
-              radius: 22,
-              borderRadius: tokens.isFloatingCard
-                  ? null
-                  : const BorderRadius.vertical(top: Radius.circular(22)),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                12,
-                16,
-                16 + (tokens.isFloatingCard ? 0 : systemBottom),
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.72,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Center(
-                      child: Container(
-                        width: 38,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: tokens.inkMuted.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
                         Expanded(
                           child: Text(
                             isComic
@@ -512,8 +480,6 @@ class _ShelfSwitcherSheetState extends ConsumerState<_ShelfSwitcherSheet> {
                   ],
                 ),
               ),
-            ),
-          ),
         ),
       ),
     );

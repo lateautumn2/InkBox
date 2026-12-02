@@ -125,7 +125,6 @@ void main() {
         localizationsDelegates: kInkBoxLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         theme: InkBoxTheme.light(
-          uiStyle: InkBoxUiStyle.floatingCard,
           inkWash: true,
         ),
         home: Scaffold(
@@ -340,7 +339,7 @@ void main() {
           locale: const Locale('zh'),
           localizationsDelegates: kInkBoxLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+          theme: InkBoxTheme.light(),
           home: const OnlineSearchPage(),
         ),
       ),
@@ -458,7 +457,6 @@ void main() {
           localizationsDelegates: kInkBoxLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: InkBoxTheme.light(
-            uiStyle: InkBoxUiStyle.floatingCard,
             inkWash: true,
           ),
           home: const Scaffold(body: DiscoverPage()),
@@ -705,7 +703,7 @@ void main() {
           overrides: [onlineLibraryProvider.overrideWithValue(library)],
           child: MaterialApp(
             locale: const Locale('zh'),
-            theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+            theme: InkBoxTheme.light(),
             localizationsDelegates: kInkBoxLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const Scaffold(body: DiscoverPage()),

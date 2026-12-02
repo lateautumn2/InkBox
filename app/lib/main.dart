@@ -129,19 +129,15 @@ class _InkBoxAppState extends ConsumerState<InkBoxApp> {
     return DynamicColorBuilder(
       builder: (lightDynamic, darkDynamic) {
         final lightTheme = InkBoxTheme.light(
-          uiStyle: appearance.uiStyle,
           inkWash: appearance.themePreference == InkBoxThemePreference.inkWash,
           xuan: appearance.themePreference == InkBoxThemePreference.xuanWhite,
-          glassEnabled: appearance.glassEnabled,
           dynamicSeedColor: appearance.useDynamicColor
               ? lightDynamic?.primary
               : null,
         );
         final darkTheme = InkBoxTheme.dark(
-          uiStyle: appearance.uiStyle,
           oled: appearance.isOledDark,
           xuan: appearance.themePreference == InkBoxThemePreference.xuanInk,
-          glassEnabled: appearance.glassEnabled,
           dynamicSeedColor: appearance.useDynamicColor
               ? darkDynamic?.primary
               : null,

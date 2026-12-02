@@ -209,9 +209,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerTurnCurl => 'Curl';
 
   @override
-  String get glassAppearanceDesc => 'Translucent overlays';
-
-  @override
   String get sourceEnabledOnly => 'Enabled';
 
   @override
@@ -432,9 +429,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeXuanInk => 'Xuan ink';
-
-  @override
-  String get glassAppearance => 'Glass surfaces';
 
   @override
   String get appName => 'InkBox';
@@ -999,15 +993,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themePresets => 'Theme';
-
-  @override
-  String get uiStyleLabel => 'Surface Style';
-
-  @override
-  String get uiStyleFloating => 'Floating Card';
-
-  @override
-  String get uiStyleClassic => 'Classic MD3';
 
   @override
   String get colorThemeLabel => 'Color Mode';

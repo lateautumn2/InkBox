@@ -10,8 +10,8 @@ import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/theme/theme_controller.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/platform/platform_bridge.dart';
 import '../../data/providers/app_providers.dart';
 import '../book_reader/book_reader_settings.dart';
@@ -610,7 +610,7 @@ class _TtsSettingsPageState extends ConsumerState<TtsSettingsPage> {
                 sliver: SliverList.list(
                   children: [
                     // Mode Switch Card
-                    FloatingCard(
+                    InkCard(
                       padding: const EdgeInsets.all(8),
                       child: Row(
                         children: [
@@ -643,7 +643,7 @@ class _TtsSettingsPageState extends ConsumerState<TtsSettingsPage> {
                     const SizedBox(height: 12),
 
                     // Shared Playback Card (Rate, Pitch, Auto-Turn, Timer)
-                    FloatingCard(
+                    InkCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -818,7 +818,7 @@ class _TtsSettingsPageState extends ConsumerState<TtsSettingsPage> {
   ) {
     return Column(
       children: [
-        FloatingCard(
+        InkCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1002,7 +1002,7 @@ class _TtsSettingsPageState extends ConsumerState<TtsSettingsPage> {
 
     return Column(
       children: [
-        FloatingCard(
+        InkCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1412,7 +1412,7 @@ class _TtsSettingsPageState extends ConsumerState<TtsSettingsPage> {
           ),
         ),
         const SizedBox(height: 12),
-        FloatingCard(
+        InkCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

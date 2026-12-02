@@ -89,7 +89,7 @@ void main() {
           locale: const Locale('zh'),
           localizationsDelegates: kInkBoxLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          theme: InkBoxTheme.light(uiStyle: InkBoxUiStyle.floatingCard),
+          theme: InkBoxTheme.light(),
           home: const OnlineSearchPage(),
         ),
       ),

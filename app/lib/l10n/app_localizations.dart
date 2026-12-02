@@ -454,12 +454,6 @@ abstract class AppLocalizations {
   /// **'卷曲'**
   String get readerTurnCurl;
 
-  /// No description provided for @glassAppearanceDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'浮层玻璃效果'**
-  String get glassAppearanceDesc;
-
   /// No description provided for @sourceEnabledOnly.
   ///
   /// In zh, this message translates to:
@@ -885,12 +879,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'玄墨'**
   String get themeXuanInk;
-
-  /// No description provided for @glassAppearance.
-  ///
-  /// In zh, this message translates to:
-  /// **'琉璃'**
-  String get glassAppearance;
 
   /// No description provided for @appName.
   ///
@@ -1887,24 +1875,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'主题预设'**
   String get themePresets;
-
-  /// No description provided for @uiStyleLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'界面风格'**
-  String get uiStyleLabel;
-
-  /// No description provided for @uiStyleFloating.
-  ///
-  /// In zh, this message translates to:
-  /// **'悬浮卡片'**
-  String get uiStyleFloating;
-
-  /// No description provided for @uiStyleClassic.
-  ///
-  /// In zh, this message translates to:
-  /// **'经典贴边'**
-  String get uiStyleClassic;
 
   /// No description provided for @colorThemeLabel.
   ///

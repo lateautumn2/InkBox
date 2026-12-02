@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/icons/ink_icons.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_wash.dart';
+import '../../core/widgets/md3_surface.dart';
 
 class LocalWorkCover extends StatelessWidget {
   const LocalWorkCover({super.key, required this.title, this.path});
@@ -115,7 +115,7 @@ class DetailReadingActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FloatingCard(
+    return InkCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,12 +170,10 @@ Future<T?> showWorkCatalog<T>(BuildContext context, WidgetBuilder panel) =>
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
         child: FractionallySizedBox(
           heightFactor: .86,
-          child: FloatingCard(
-            frosted: true,
-            thickGlass: true,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          child: InkBottomSheetSurface(
+            showDragHandle: false,
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: SafeArea(top: false, child: panel(sheet)),
+            child: panel(sheet),
           ),
         ),
       ),
@@ -203,93 +201,87 @@ Future<void> showWorkActions(
     backgroundColor: Colors.transparent,
     builder: (sheet) {
       final tokens = InkBoxTokens.of(sheet);
-      return FloatingCard(
-        frosted: true,
-        thickGlass: true,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+      return InkBottomSheetSurface(
         padding: EdgeInsets.zero,
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 34,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: tokens.subtleBorder,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+        showDragHandle: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 34,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: tokens.subtleBorder,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(height: 18),
-                FloatingCard(
-                  radius: 15,
-                  padding: const EdgeInsets.all(16),
-                  child: identity,
-                ),
-                const SizedBox(height: 12),
-                LayoutBuilder(
-                  builder: (context, size) {
-                    final columns = (size.maxWidth / 65).floor().clamp(2, 5);
-                    return Wrap(
-                      children: [
-                        for (final item in actions)
-                          SizedBox(
-                            width: size.maxWidth / columns,
-                            child: TextButton(
-                              onPressed: () => Navigator.of(sheet).pop(item),
-                              style: TextButton.styleFrom(
-                                foregroundColor: tokens.inkPrimary,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                  horizontal: 3,
-                                ),
-                              ),
-                              child: Column(
-                                children: [
-                                  Container(
-                                    width: 45,
-                                    height: 45,
-                                    decoration: BoxDecoration(
-                                      color: tokens.cardSurface,
-                                      border: Border.all(
-                                        color: tokens.subtleBorder,
-                                        width: .6,
-                                      ),
-                                      borderRadius: BorderRadius.circular(13),
-                                      boxShadow: tokens.cardShadows,
-                                    ),
-                                    child: Icon(item.icon, size: 22),
-                                  ),
-                                  const SizedBox(height: 7),
-                                  Text(item.label, textAlign: TextAlign.center),
-                                ],
+              ),
+              const SizedBox(height: 18),
+              InkCard(
+                radius: 12,
+                padding: const EdgeInsets.all(16),
+                child: identity,
+              ),
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (context, size) {
+                  final columns = (size.maxWidth / 65).floor().clamp(2, 5);
+                  return Wrap(
+                    children: [
+                      for (final item in actions)
+                        SizedBox(
+                          width: size.maxWidth / columns,
+                          child: TextButton(
+                            onPressed: () => Navigator.of(sheet).pop(item),
+                            style: TextButton.styleFrom(
+                              foregroundColor: tokens.inkPrimary,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 3,
                               ),
                             ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 45,
+                                  height: 45,
+                                  decoration: BoxDecoration(
+                                    color: tokens.surfaceVariant,
+                                    border: Border.all(
+                                      color: tokens.subtleBorder,
+                                      width: .6,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(item.icon, size: 22),
+                                ),
+                                const SizedBox(height: 7),
+                                Text(item.label, textAlign: TextAlign.center),
+                              ],
+                            ),
                           ),
-                      ],
-                    );
-                  },
+                        ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              InkCard(
+                radius: 12,
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  textColor: tokens.accentWarm,
+                  iconColor: tokens.accentWarm,
+                  trailing: Icon(remove.icon, size: 20),
+                  title: Text(remove.label),
+                  onTap: () => Navigator.of(sheet).pop(remove),
                 ),
-                const SizedBox(height: 12),
-                FloatingCard(
-                  radius: 14,
-                  padding: EdgeInsets.zero,
-                  child: ListTile(
-                    textColor: tokens.accentWarm,
-                    iconColor: tokens.accentWarm,
-                    trailing: Icon(remove.icon, size: 20),
-                    title: Text(remove.label),
-                    onTap: () => Navigator.of(sheet).pop(remove),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       );

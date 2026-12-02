@@ -8,9 +8,9 @@ import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
-import '../../core/widgets/floating_surface.dart';
 import '../../core/widgets/ink_controls.dart';
 import '../../core/widgets/ink_wash.dart';
+import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 import '../importer/file_import_actions.dart';
@@ -207,7 +207,7 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
         children: [
           Column(
             children: [
-              FloatingHeaderBar(
+              InkHeaderBar(
                 compact: true,
                 title: selecting
                     ? l10n.selectedCountManga(_selectedIds.length)
@@ -452,62 +452,65 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                     selectedMangas.isNotEmpty &&
                     selectedMangas.every(isMangaFinished);
                 return Positioned(
-                  left: 14,
-                  right: 14,
-                  bottom: navBottomInset + 14,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: wide ? 460 : double.infinity,
-                      ),
-                      child: FloatingCard(
-                        frosted: true,
-                        radius: 22,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
+                  left: 0,
+                  right: 0,
+                  bottom: navBottomInset,
+                  child: Material(
+                    color: tokens.cardSurface,
+                    surfaceTintColor: Colors.transparent,
+                    shape: Border(top: BorderSide(color: tokens.subtleBorder)),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: wide ? 560 : double.infinity,
                         ),
-                        child: OverflowBar(
-                          alignment: MainAxisAlignment.spaceAround,
-                          overflowAlignment: OverflowBarAlignment.center,
-                          children: [
-                            TextButton(
-                              onPressed: () =>
-                                  _batchMoveShelf(shelves, activeShelfId),
-                              child: Text(
-                                l10n.moveShelf,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: tokens.accentPrimary,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          child: OverflowBar(
+                            alignment: MainAxisAlignment.spaceAround,
+                            overflowAlignment: OverflowBarAlignment.center,
+                            children: [
+                              TextButton(
+                                onPressed: () =>
+                                    _batchMoveShelf(shelves, activeShelfId),
+                                child: Text(
+                                  l10n.moveShelf,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: tokens.accentPrimary,
+                                  ),
                                 ),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: () => _markMangas(
-                                _selectedIds.toList(),
-                                finished: !allFinished,
-                              ),
-                              child: Text(
-                                allFinished
-                                    ? l10n.resetUnread
-                                    : l10n.markAllRead,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: tokens.accentPrimary,
+                              TextButton(
+                                onPressed: () => _markMangas(
+                                  _selectedIds.toList(),
+                                  finished: !allFinished,
+                                ),
+                                child: Text(
+                                  allFinished
+                                      ? l10n.resetUnread
+                                      : l10n.markAllRead,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: tokens.accentPrimary,
+                                  ),
                                 ),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: _batchRemoveMangas,
-                              child: Text(
-                                l10n.removeManga,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: tokens.accentWarm,
+                              TextButton(
+                                onPressed: _batchRemoveMangas,
+                                child: Text(
+                                  l10n.removeManga,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: tokens.accentWarm,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -689,20 +692,10 @@ class _MangaGridCard extends StatelessWidget {
         ),
       );
     }
-    if (tokens.isFloatingCard) {
-      return FloatingCard(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        borderColor: selected ? tokens.accentPrimary : null,
-        radius: 13,
-        padding: const EdgeInsets.all(5),
-        child: cover,
-      );
-    }
-
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
+      borderRadius: BorderRadius.circular(10),
       child: cover,
     );
   }
