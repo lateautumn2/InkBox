@@ -76,7 +76,8 @@ class SourceImporter {
       final link = Uri.parse(text);
       var url = text;
       expected = switch ((link.scheme, link.host, link.path)) {
-        ('yuedu', 'booksource', '/importonline') => SourceEngineKind.legado,
+        ('yuedu', 'booksource', '/importonline') ||
+        ('legado', 'import', '/bookSource') => SourceEngineKind.legado,
         ('qread', 'import', '/auto') => SourceEngineKind.qingyue,
         _ => null,
       };

@@ -192,6 +192,25 @@ void main() {
     );
   });
 
+test('a pasted Reader R book-source link preserves its encoded target', () async {
+    final uri = Uri.parse('https://files.example/read?name=a%2Bb');
+    transport.overrides[uri.toString()] = SourceResponse(uri, legadoFixture);
+    final prefix = 'legado://import/bookSource?src=';
+    final target = Uri.encodeComponent(uri.toString());
+    final preview = await library.importer.preview(
+      '$prefix$target',
+      SearchCancellation(),
+    );
+    expect(preview.sources.single.engine, SourceEngineKind.legado);
+    expect(preview.issues, isEmpty);
+    expect(transport.requests.single, uri);
+    await expectLater(
+      library.importer.preview('$prefix$target&src=$target', SearchCancellation()),
+      throwsA(isA<SourceAddressException>()),
+    );
+    expect(transport.requests, [uri]);
+  });
+
   test('source update is transactional, idempotent and retains local toggles and editions', () async {
     final original = await _add(library, legadoFixture);
     final sibling = await _add(library, qingyueIndex(url: original.sourceUrl));

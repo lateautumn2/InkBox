@@ -29,7 +29,7 @@
 
 ## 导入、覆盖与书源管理
 
-1. 网络链接、用户主动读取的剪贴板和本地文件走同一个预览流程。粘贴入口接受 HTTP(S) 原始地址以及合集站已验证的 `yuedu://booksource/importonline?src=…` 和 `qread://import/auto?src=…`，提取一次 `src` 后再验证目标。原生深链注册与粘贴解析各自验收，避免影响已安装的其他阅读器。
+1. 网络链接、用户主动读取的剪贴板和本地文件走同一个预览流程。粘贴入口接受 HTTP(S) 原始地址以及合集站已验证的 `legado://import/bookSource?src=…`（阅读 R）、`yuedu://booksource/importonline?src=…` 和 `qread://import/auto?src=…`，提取一次 `src` 后再验证目标。原生深链注册与粘贴解析各自验收，避免影响已安装的其他阅读器。
 2. Legado 识别 `bookSourceUrl`、`bookSourceName` 与原生规则字段，保留搜索和发现之外的字段。轻悦 JSON 识别带 `html` 的记录，其值可以是内嵌页面源码，也可以指向书源 HTML。轻悦社区索引生成数组，合集中也可见单源记录。导入可兼容有效单对象与数组，按条报告无效项，协议提示与实际文件冲突时提示用户。索引里的 HTML 链接以索引地址为相对路径基准。直接提供 HTML 时，有受验证的来源身份才合并到现有条目。
 3. 轻悦索引已核实字段为 `bookSourceUrl`、`bookSourceName`、`bookSourceGroup`、`enabled`、`enabledExplore`、`help`、`login`、`author`、`html`。直接 HTML 可能只有页面标题和脚本，预览可用文档标题及导入来源标识展示。来源身份与网站地址分开记录，书源地址需保留路径与查询参数。
 4. 导入预览只解析文档，不执行书源脚本。预览列出引擎、有效项、不可用项和覆盖提示。确认后对选中有效项做事务写入。同引擎同身份覆盖原定义并保留稳定 ID、关联书籍与本机启停状态，跨引擎允许相同 `bookSourceUrl`。覆盖后刷新能力和检测状态，清理或标记旧版本缓存。取消、重复提交及部分解析失败均不得破坏已有记录。
