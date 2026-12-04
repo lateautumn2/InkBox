@@ -11,6 +11,7 @@ import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/ink_controls.dart';
 import '../../core/widgets/md3_surface.dart';
+import '../../core/widgets/ink_status_panel.dart';
 import '../../core/widgets/ink_wash.dart';
 import '../../data/db/app_database.dart';
 import 'online_library.dart';
@@ -253,8 +254,13 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
       child: ref
           .watch(onlineSourcesProvider)
           .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Center(child: Text(l10n.sourceInvalid)),
+            loading: () => InkStatusPanel(title: l10n.loading, loading: true),
+            error: (_, _) => InkStatusPanel(
+              title: l10n.sourceInvalid,
+              error: true,
+              actionLabel: l10n.retry,
+              onAction: () => ref.invalidate(onlineSourcesProvider),
+            ),
             data: (all) {
               final groups = <String, List<OnlineSource>>{};
               for (final source
@@ -420,9 +426,18 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
                     ),
                   ],
                   if (all.isNotEmpty && groups.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Center(child: Text(l10n.onlineNoResults)),
+                    InkStatusPanel(
+                      title: l10n.onlineNoResults,
+                      icon: InkIcon.search,
+                      actionLabel: l10n.clear,
+                      onAction: () {
+                        _searchController.clear();
+                        setState(() {
+                          _query = '';
+                          _categoryFilter = _SourceCategoryFilter.all;
+                          _statusFilter = _SourceStatusFilter.all;
+                        });
+                      },
                     ),
                   for (final group in groups.entries) ...[
                     Padding(

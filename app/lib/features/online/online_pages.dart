@@ -12,6 +12,7 @@ import '../../core/navigation/book_opening_page.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/ink_controls.dart'
     show InkOptionItem, showInkBottomSheet, showInkOptionSheet;
+import '../../core/widgets/ink_status_panel.dart';
 import '../../core/widgets/ink_wash.dart';
 import '../../core/widgets/md3_surface.dart';
 import '../../core/widgets/menu_segments.dart';
@@ -189,10 +190,20 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
           ),
         Expanded(
           child: shelf.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Center(child: Text(l10n.sourceInvalid)),
+            loading: () => InkStatusPanel(title: l10n.loading, loading: true),
+            error: (_, _) => InkStatusPanel(
+              title: l10n.sourceInvalid,
+              error: true,
+              actionLabel: l10n.retry,
+              onAction: () => ref.invalidate(onlineShelfProvider),
+            ),
             data: (entries) => entries.isEmpty
-                ? Center(child: Text(l10n.onlineEmpty))
+                ? InkStatusPanel(
+                    title: l10n.onlineEmpty,
+                    icon: InkIcon.bookshelf,
+                    actionLabel: l10n.searchBooks,
+                    onAction: () => context.push('/online/search'),
+                  )
                 : GridView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
                     gridDelegate:
@@ -1128,29 +1139,24 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
       children: [
         Expanded(
           child: sources.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Center(child: Text(l10n.sourceInvalid)),
+            loading: () => InkStatusPanel(title: l10n.loading, loading: true),
+            error: (_, _) => InkStatusPanel(
+              title: l10n.sourceInvalid,
+              error: true,
+              actionLabel: l10n.retry,
+              onAction: () => ref.invalidate(onlineSourcesProvider),
+            ),
             data: (rows) {
               if (source == null) {
-                return Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        rows.isEmpty ? l10n.sourceEmpty : l10n.sourceNoDiscover,
-                      ),
-                      TextButton(
-                        onPressed: rows.isEmpty
-                            ? () => showSourceImport(context)
-                            : () => context.push('/settings/sources'),
-                        child: Text(
-                          rows.isEmpty
-                              ? l10n.sourceImport
-                              : l10n.settingsSources,
-                        ),
-                      ),
-                    ],
-                  ),
+                return InkStatusPanel(
+                  title: rows.isEmpty ? l10n.sourceEmpty : l10n.sourceNoDiscover,
+                  icon: InkIcon.discover,
+                  actionLabel: rows.isEmpty
+                      ? l10n.sourceImport
+                      : l10n.settingsSources,
+                  onAction: rows.isEmpty
+                      ? () => showSourceImport(context)
+                      : () => context.push('/settings/sources'),
                 );
               }
               return Padding(
