@@ -265,7 +265,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         settings.pageTurnMode != PageTurnMode.scroll) {
       return;
     }
-    _anchorCharOffset = _currentScrollEstimatedOffset();
+    _anchorCharOffset = _currentScrollTextOffset();
     _scrollChapterFitsViewport = _scrollCtrl.position.maxScrollExtent <= 0;
     if (_ttsCtrl.isPaused) _ttsNeedsPageSync = true;
     if (_scrollProgressTimer?.isActive != true) {
@@ -628,7 +628,9 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       final maxExt = _scrollCtrl.position.maxScrollExtent;
       _scrollChapterFitsViewport = maxExt <= 0;
       double target = 0.0;
-      final exactTarget = alignScrollText && !jumpEnd
+      final exactTarget = (alignScrollText || widget.data == null) &&
+              initialOffset > 0 &&
+              !jumpEnd
           ? _leftCanvasKey.currentState?.scrollOffsetToReveal(initialOffset)
           : null;
       if (jumpEnd) {
@@ -649,7 +651,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       _scrollJumpingToEnd = false;
       _anchorCharOffset = exactTarget != null
           ? initialOffset
-          : _currentScrollEstimatedOffset();
+          : _currentScrollTextOffset();
       unawaited(_persistProgress());
     });
   }
@@ -890,7 +892,11 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         _loadedChapter?.text ?? '',
         indent: settings.indentFirstLine,
       );
-      if (_scrollChapterFitsViewport) {
+      if (_scrollChapterFitsViewport ||
+          (widget.data == null &&
+              !_scrollJumpingToEnd &&
+              _scrollCtrl.hasClients &&
+              _scrollCtrl.position.extentAfter <= 0.5)) {
         chProgress = 1.0;
       } else {
         chProgress = formatted.isEmpty
@@ -1212,7 +1218,13 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
 
   // --- Per-Page Toggleable Bookmarks ---
 
-  int _currentScrollEstimatedOffset() {
+  int _currentScrollTextOffset() {
+    if (widget.data == null && _scrollCtrl.hasClients) {
+      final offset = _leftCanvasKey.currentState?.textOffsetAtScrollTop(
+        _scrollCtrl.offset,
+      );
+      if (offset != null) return offset;
+    }
     final settings = ref.read(bookReaderSettingsProvider);
     final formatted = BookPaginator.formatParagraphs(
       _loadedChapter?.text ?? '',
@@ -1287,7 +1299,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         _loadedChapter?.text ?? '',
         indent: settings.indentFirstLine,
       );
-      targetOffset = _currentScrollEstimatedOffset();
+      targetOffset = _currentScrollTextOffset();
       final subStart = targetOffset.clamp(0, formatted.length);
       final subEnd = (subStart + 60).clamp(subStart, formatted.length);
       rawPageText = formatted.substring(subStart, subEnd);
@@ -1363,7 +1375,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         _loadedChapter?.text ?? '',
         indent: settings.indentFirstLine,
       );
-      baseOff = _currentScrollEstimatedOffset().clamp(
+      baseOff = _currentScrollTextOffset().clamp(
         0,
         formatted.isEmpty ? 0 : formatted.length - 1,
       );
@@ -1637,7 +1649,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     } else if (_ttsNeedsPageSync && !_ttsExcerptOnly) {
       final settings = ref.read(bookReaderSettingsProvider);
       if (settings.pageTurnMode == PageTurnMode.scroll) {
-        _ttsScrollOffset = _currentScrollEstimatedOffset();
+        _ttsScrollOffset = _currentScrollTextOffset();
       }
       await _speakCurrentPage();
     } else {
@@ -1655,7 +1667,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
           !_isNativePdfBitmapMode &&
           settings.pageTurnMode == PageTurnMode.scroll;
       if (isScroll) {
-        _ttsScrollOffset = _currentScrollEstimatedOffset();
+        _ttsScrollOffset = _currentScrollTextOffset();
       }
       setState(() {
         _ttsPlaying = true;
@@ -3632,6 +3644,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     final bookPath = _book?.filePath;
     final bookActions = [
       if (!_loading &&
+          _loadError == null &&
           widget.data == null &&
           core != null &&
           bookPath != null &&

@@ -274,20 +274,24 @@ void main() {
                   pageTurnMode: mode,
                 ),
               );
-          await tester.pumpWidget(
-            UncontrolledProviderScope(
-              container: container,
-              child: MaterialApp(
-                locale: const Locale('zh'),
-                localizationsDelegates: kInkBoxLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                theme: InkBoxTheme.light(),
-                home: BookReaderPage(bookId: bookId),
+          Future<void> openBook() async {
+            await tester.pumpWidget(
+              UncontrolledProviderScope(
+                container: container,
+                child: MaterialApp(
+                  locale: const Locale('zh'),
+                  localizationsDelegates: kInkBoxLocalizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  theme: InkBoxTheme.light(),
+                  home: BookReaderPage(bookId: bookId),
+                ),
               ),
-            ),
-          );
-          await _waitUntilLoaded(tester);
-          await tester.pumpAndSettle();
+            );
+            await _waitUntilLoaded(tester);
+            await tester.pumpAndSettle();
+          }
+
+          await openBook();
           await tester.tapAt(const Offset(195, 400));
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(const ValueKey('reader-header-more-menu')));
@@ -307,6 +311,17 @@ void main() {
           await tester.pumpAndSettle();
           final after = await tester.runAsync(() => db.findBookById(bookId));
           expect(after!.currentChapterIndex, 1);
+          final savedOffset = after.currentCharOffset;
+          expect(savedOffset, greaterThan(100));
+
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _flushRealAsync(tester);
+          tester.view.physicalSize = const Size(480, 730);
+          await openBook();
+          final reopened = await tester.runAsync(() => db.findBookById(bookId));
+          expect(reopened!.currentChapterIndex, 1);
+          expect(reopened.currentCharOffset, savedOffset);
+
           if (mode == PageTurnMode.scroll) {
             final loader = BookContentLoader();
             final toc = await loader.loadChapterList(after);
@@ -331,6 +346,44 @@ void main() {
             expect(
               hitTop,
               lessThan(viewport.pixels + viewport.viewportDimension),
+            );
+
+            final scrolledTo = viewport.maxScrollExtent * 0.37;
+            viewport.jumpTo(scrolledTo);
+            await tester.pump(const Duration(milliseconds: 400));
+            await _flushRealAsync(tester);
+            final scrolled = await tester.runAsync(
+              () => db.findBookById(bookId),
+            );
+            final topOffset = canvas.textOffsetAtScrollTop(scrolledTo);
+            expect(topOffset, greaterThan(0));
+            expect(scrolled!.currentCharOffset, topOffset);
+
+            await tester.pumpWidget(const SizedBox.shrink());
+            await _flushRealAsync(tester);
+            await openBook();
+            final reopenedCanvas = tester.state<ReaderHighlightCanvasState>(
+              find.byType(ReaderHighlightCanvas).first,
+            );
+            final reopenedViewport = tester.state<ScrollableState>(
+              find.byType(Scrollable).first,
+            ).position;
+            expect(
+              reopenedViewport.pixels,
+              closeTo(reopenedCanvas.scrollOffsetToReveal(topOffset!)!, 1),
+            );
+          } else {
+            final canvases = tester.widgetList<ReaderHighlightCanvas>(
+              find.byType(ReaderHighlightCanvas).hitTestable(),
+            );
+            expect(
+              canvases.any(
+                (canvas) =>
+                    canvas.baseOffset <= savedOffset &&
+                    savedOffset < canvas.baseOffset + canvas.text.length,
+              ),
+              isTrue,
+              reason: 'The reopened leaf contains the saved text anchor',
             );
           }
         } finally {

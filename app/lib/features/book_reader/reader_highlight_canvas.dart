@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/rendering.dart'
+    show RenderAbstractViewport, RenderParagraph;
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/db/app_database.dart';
@@ -371,27 +372,48 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
     );
   }
 
-  /// Uses the same text layout as the painted body to reveal a search hit.
-  double? scrollOffsetToReveal(int globalOffset) {
-    final box = context.findRenderObject();
-    if (widget.text.isEmpty || box is! RenderBox || !box.hasSize) return null;
-    final viewport = RenderAbstractViewport.maybeOf(box);
+  final _paragraphKey = GlobalKey();
+
+  RenderParagraph? get _laidOutParagraph {
+    final box = _paragraphKey.currentContext?.findRenderObject();
+    return box is RenderParagraph && box.attached && box.hasSize ? box : null;
+  }
+
+  /// Resolves the first visible text line using the rendered paragraph.
+  int? textOffsetAtScrollTop(double scrollOffset) {
+    final paragraph = _laidOutParagraph;
+    if (widget.text.isEmpty || paragraph == null) return null;
+    final viewport = RenderAbstractViewport.maybeOf(paragraph);
     if (viewport == null) return null;
-    final local = (globalOffset - widget.baseOffset).clamp(0, widget.text.length);
-    final painter = _layoutPainter(box.size.width);
-    try {
-      final caret = painter.getOffsetForCaret(
-        TextPosition(offset: local),
-        Rect.zero,
-      );
-      return viewport.getOffsetToReveal(
-        box,
-        0,
-        rect: Rect.fromLTWH(caret.dx, caret.dy, 1, 1),
-      ).offset;
-    } finally {
-      painter.dispose();
-    }
+    final top = viewport.getOffsetToReveal(paragraph, 0).offset;
+    if (scrollOffset <= top) return widget.baseOffset;
+    final position = paragraph.getPositionForOffset(
+      Offset(0, scrollOffset - top),
+    );
+    return widget.baseOffset + position.offset.clamp(0, widget.text.length);
+  }
+
+  /// Resolves the scroll position of an anchor in the rendered paragraph.
+  double? scrollOffsetToReveal(int globalOffset) {
+    final paragraph = _laidOutParagraph;
+    if (widget.text.isEmpty || paragraph == null) return null;
+    final viewport = RenderAbstractViewport.maybeOf(paragraph);
+    if (viewport == null) return null;
+    final local = (globalOffset - widget.baseOffset).clamp(
+      0,
+      widget.text.length,
+    );
+    final caret = paragraph.getOffsetForCaret(
+      TextPosition(offset: local),
+      Rect.zero,
+    );
+    return viewport
+        .getOffsetToReveal(
+          paragraph,
+          0,
+          rect: Rect.fromLTWH(caret.dx, caret.dy, 1, 1),
+        )
+        .offset;
   }
 
   int _offsetForLocalPos(Offset localPos) {
@@ -680,6 +702,7 @@ class ReaderHighlightCanvasState extends State<ReaderHighlightCanvas> {
                 : null,
             child: Text.rich(
               span,
+              key: _paragraphKey,
               style: widget.style.copyWith(inherit: false),
               textScaler: scaler,
               locale: locale,
