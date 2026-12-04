@@ -736,6 +736,30 @@ abstract class AppLocalizations {
   /// **'已有书源已变化，请重新预览再导入。'**
   String get sourceImportConflict;
 
+  /// No description provided for @sourceGroupActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前可见书源操作'**
+  String get sourceGroupActions;
+
+  /// No description provided for @sourceEnableShown.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用当前可见书源（{count}）'**
+  String sourceEnableShown(int count);
+
+  /// No description provided for @sourceDisableShown.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用当前可见书源（{count}）'**
+  String sourceDisableShown(int count);
+
+  /// No description provided for @sourceToggleFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法更改所选书源的状态'**
+  String get sourceToggleFailed;
+
   /// No description provided for @sourceReplace.
   ///
   /// In zh, this message translates to:

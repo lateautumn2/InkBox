@@ -347,6 +347,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceImportConflict => '已有书源已变化，请重新预览再导入。';
 
   @override
+  String get sourceGroupActions => '当前可见书源操作';
+
+  @override
+  String sourceEnableShown(int count) {
+    return '启用当前可见书源（$count）';
+  }
+
+  @override
+  String sourceDisableShown(int count) {
+    return '停用当前可见书源（$count）';
+  }
+
+  @override
+  String get sourceToggleFailed => '无法更改所选书源的状态';
+
+  @override
   String get sourceReplace => '覆盖';
 
   @override

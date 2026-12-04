@@ -360,6 +360,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'The existing sources changed. Preview again before importing.';
 
   @override
+  String get sourceGroupActions => 'Actions for shown sources';
+
+  @override
+  String sourceEnableShown(int count) {
+    return 'Enable shown sources ($count)';
+  }
+
+  @override
+  String sourceDisableShown(int count) {
+    return 'Disable shown sources ($count)';
+  }
+
+  @override
+  String get sourceToggleFailed => 'Could not change the selected sources';
+
+  @override
   String get sourceReplace => 'Replace';
 
   @override

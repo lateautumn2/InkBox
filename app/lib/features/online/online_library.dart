@@ -235,10 +235,27 @@ class OnlineLibrary {
     }
   }
 
-  Future<void> setEnabled(int id, bool enabled) async {
-    await (db.update(db.onlineSources)..where((row) => row.id.equals(id)))
-        .write(OnlineSourcesCompanion(enabled: Value(enabled)));
-    if (!enabled) _cancelAutomatic(id);
+  Future<void> setEnabled(int id, bool enabled) =>
+      setSourcesEnabled([id], enabled);
+
+  Future<void> setSourcesEnabled(Iterable<int> sourceIds, bool enabled) async {
+    final ids = sourceIds.toSet().toList(growable: false);
+    if (ids.isEmpty) return;
+    const batchSize = 500;
+    await db.transaction(() async {
+      for (var start = 0; start < ids.length; start += batchSize) {
+        final batch = ids.skip(start).take(batchSize);
+        await (db.update(db.onlineSources)..where(
+              (row) => row.id.isIn(batch) & row.enabled.equals(!enabled),
+            ))
+            .write(OnlineSourcesCompanion(enabled: Value(enabled)));
+      }
+    });
+    if (!enabled) {
+      for (final id in ids) {
+        _cancelAutomatic(id);
+      }
+    }
   }
 
   Future<void> setDiscovery(int id, bool enabled) async {

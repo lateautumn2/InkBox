@@ -350,6 +350,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceImportConflict => '既存のソースが変更されました。プレビューをやり直してください。';
 
   @override
+  String get sourceGroupActions => '表示中のソースの操作';
+
+  @override
+  String sourceEnableShown(int count) {
+    return '表示中のソースを有効化（$count）';
+  }
+
+  @override
+  String sourceDisableShown(int count) {
+    return '表示中のソースを無効化（$count）';
+  }
+
+  @override
+  String get sourceToggleFailed => '選択したソースの状態を変更できませんでした';
+
+  @override
   String get sourceReplace => '上書き';
 
   @override

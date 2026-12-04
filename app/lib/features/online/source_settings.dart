@@ -96,6 +96,7 @@ enum _SourceStatusFilter { all, enabled, disabled, failed }
 
 class _SourceSettingsState extends ConsumerState<SourceSettings> {
   final _checks = <int, SearchCancellation>{};
+  final _changingGroups = <String>{};
   final _searchController = TextEditingController();
   _SourceCategoryFilter _categoryFilter = _SourceCategoryFilter.all;
   _SourceStatusFilter _statusFilter = _SourceStatusFilter.all;
@@ -157,6 +158,32 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
     if (confirmed != true || !mounted) return;
     _checks.remove(source.id)?.cancel();
     await ref.read(onlineLibraryProvider).deleteSource(source.id);
+  }
+
+  Future<void> _setGroupEnabled(
+    String group,
+    List<int> ids,
+    bool enabled,
+  ) async {
+    if (!mounted || ids.isEmpty || _changingGroups.contains(group)) return;
+    setState(() => _changingGroups.add(group));
+    try {
+      await ref.read(onlineLibraryProvider).setSourcesEnabled(ids, enabled);
+      if (!enabled) {
+        for (final id in ids) {
+          _checks[id]?.cancel();
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger?.showSnackBar(
+          SnackBar(content: Text(context.l10n.sourceToggleFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _changingGroups.remove(group));
+    }
   }
 
   Future<void> _check(OnlineSource source) async {
@@ -371,6 +398,42 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
                           Text(
                             '${group.value.length}',
                             style: TextStyle(color: tokens.inkMuted),
+                          ),
+                          PopupMenuButton<bool>(
+                            key: ValueKey(('source-group-actions', group.key)),
+                            tooltip: l10n.sourceGroupActions,
+                            enabled: !_changingGroups.contains(group.key),
+                            onSelected: (enabled) => _setGroupEnabled(
+                              group.key,
+                              [
+                                for (final source in group.value)
+                                  if (source.enabled != enabled) source.id,
+                              ],
+                              enabled,
+                            ),
+                            itemBuilder: (_) {
+                              final enabledCount = group.value
+                                  .where((source) => source.enabled)
+                                  .length;
+                              final disabledCount =
+                                  group.value.length - enabledCount;
+                              return [
+                                PopupMenuItem(
+                                  value: true,
+                                  enabled: disabledCount > 0,
+                                  child: Text(
+                                    l10n.sourceEnableShown(disabledCount),
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: false,
+                                  enabled: enabledCount > 0,
+                                  child: Text(
+                                    l10n.sourceDisableShown(enabledCount),
+                                  ),
+                                ),
+                              ];
+                            },
                           ),
                         ],
                       ),

@@ -157,4 +157,78 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Import sources (2)'), findsOneWidget);
   });
+
+  testWidgets('group controls change only sources visible in the group', (
+    tester,
+  ) async {
+    final base = (jsonDecode(legadoFixture) as List).single as Map;
+    final rows = [
+      for (final (name, url, group) in [
+        ('Target in group A', 'https://a.example', 'Group A'),
+        ('Hidden in group A', 'https://b.example', 'Group A'),
+        ('Target in group B', 'https://c.example', 'Group B'),
+      ])
+        {
+          ...base,
+          'bookSourceUrl': url,
+          'bookSourceName': name,
+          'bookSourceGroup': group,
+        },
+    ];
+    await tester.runAsync(() async {
+      final previous = await library.importer.preview(
+        jsonEncode(rows),
+        SearchCancellation(),
+      );
+      await library.importSources(previous.sources);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [onlineLibraryProvider.overrideWithValue(library)],
+        child: MaterialApp(
+          localizationsDelegates: kInkBoxLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          theme: InkBoxTheme.light(),
+          home: const Scaffold(body: SourceSettings()),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Target');
+    await tester.pumpAndSettle();
+    expect(find.text('Hidden in group A'), findsNothing);
+
+    final menu = find.byKey(
+      const ValueKey(('source-group-actions', 'Group A')),
+    );
+    await tester.ensureVisible(menu);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Disable shown sources (1)'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    final saved = (await tester.runAsync(() => library.sources()))!;
+    expect(
+      saved.singleWhere((row) => row.sourceUrl == 'https://a.example').enabled,
+      isFalse,
+    );
+    expect(
+      saved.singleWhere((row) => row.sourceUrl == 'https://b.example').enabled,
+      isTrue,
+    );
+    expect(
+      saved.singleWhere((row) => row.sourceUrl == 'https://c.example').enabled,
+      isTrue,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 20));
+  });
 }
