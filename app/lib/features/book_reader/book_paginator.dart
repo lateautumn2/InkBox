@@ -558,10 +558,14 @@ class BookContentLoader {
   Future<LoadedBookChapter> loadChapterContent(
     Book book,
     BookChapterRef chapter,
-    BookReaderSettings settings,
-  ) async {
+    BookReaderSettings settings, {
+    bool requireReadable = false,
+  }) async {
     final file = File(book.filePath);
     if (!file.existsSync()) {
+      if (requireReadable) {
+        throw FileSystemException('Book file unavailable', book.filePath);
+      }
       return LoadedBookChapter(
         index: chapter.index,
         title: chapter.title,
@@ -620,6 +624,9 @@ class BookContentLoader {
       );
     }
 
+    if (requireReadable) {
+      throw StateError('Unable to decode ${book.format} chapter text');
+    }
     return LoadedBookChapter(
       index: chapter.index,
       title: chapter.title,

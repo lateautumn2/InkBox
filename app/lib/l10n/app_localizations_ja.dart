@@ -858,6 +858,24 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get readerSearchBody => '本文を検索';
+
+  @override
+  String get readerSearchBodyHint => '本文のキーワードを入力';
+
+  @override
+  String get readerSearchBodyEmpty => '一致する本文がありません';
+
+  @override
+  String get readerSearchBodyPartial => '一部の章は検索できませんでした';
+
+  @override
+  String get readerSearchBodyLimit => '最初の100件を表示しています。検索条件を絞り込んでください。';
+
+  @override
+  String get readerSearchBodyUnavailable => '本文を読み込めませんでした';
+
+  @override
   String get searchChapterHint => '章を検索...';
 
   @override

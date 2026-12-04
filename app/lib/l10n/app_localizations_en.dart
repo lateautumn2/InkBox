@@ -871,6 +871,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get readerSearchBody => 'Search in book';
+
+  @override
+  String get readerSearchBodyHint => 'Search book text';
+
+  @override
+  String get readerSearchBodyEmpty => 'No matches in the book';
+
+  @override
+  String get readerSearchBodyPartial => 'Some chapters could not be searched';
+
+  @override
+  String get readerSearchBodyLimit =>
+      'Showing the first 100 matches. Try a more specific search.';
+
+  @override
+  String get readerSearchBodyUnavailable => 'The book text could not be loaded';
+
+  @override
   String get searchChapterHint => 'Search chapters...';
 
   @override

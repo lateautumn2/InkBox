@@ -855,6 +855,24 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get readerSearchBody => '搜索正文';
+
+  @override
+  String get readerSearchBodyHint => '输入正文关键词';
+
+  @override
+  String get readerSearchBodyEmpty => '没有找到匹配的正文';
+
+  @override
+  String get readerSearchBodyPartial => '部分章节无法读取，已显示可搜索的结果';
+
+  @override
+  String get readerSearchBodyLimit => '最多显示前 100 条结果，请缩小搜索范围';
+
+  @override
+  String get readerSearchBodyUnavailable => '暂时无法读取本书正文';
+
+  @override
   String get searchChapterHint => '搜索章节...';
 
   @override

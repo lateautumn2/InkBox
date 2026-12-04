@@ -403,6 +403,12 @@
       "hash": { "type": "String" }
     }
   },
+  "readerSearchBody": "搜索正文",
+  "readerSearchBodyHint": "输入正文关键词",
+  "readerSearchBodyEmpty": "没有找到匹配的正文",
+  "readerSearchBodyPartial": "部分章节无法读取，已显示可搜索的结果",
+  "readerSearchBodyLimit": "最多显示前 100 条结果，请缩小搜索范围",
+  "readerSearchBodyUnavailable": "暂时无法读取本书正文",
   "searchChapterHint": "搜索章节...",
   "noMatchingChapters": "未找到匹配章节",
   "mangaDefaultModeLabel": "阅读方向",

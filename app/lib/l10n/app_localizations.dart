@@ -1648,6 +1648,42 @@ abstract class AppLocalizations {
   /// **'指纹：{hash}'**
   String fingerprintLabel(String hash);
 
+  /// No description provided for @readerSearchBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索正文'**
+  String get readerSearchBody;
+
+  /// No description provided for @readerSearchBodyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入正文关键词'**
+  String get readerSearchBodyHint;
+
+  /// No description provided for @readerSearchBodyEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到匹配的正文'**
+  String get readerSearchBodyEmpty;
+
+  /// No description provided for @readerSearchBodyPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分章节无法读取，已显示可搜索的结果'**
+  String get readerSearchBodyPartial;
+
+  /// No description provided for @readerSearchBodyLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多显示前 100 条结果，请缩小搜索范围'**
+  String get readerSearchBodyLimit;
+
+  /// No description provided for @readerSearchBodyUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取本书正文'**
+  String get readerSearchBodyUnavailable;
+
   /// No description provided for @searchChapterHint.
   ///
   /// In zh, this message translates to:

@@ -245,6 +245,107 @@ void main() {
     });
   });
 
+  for (final mode in [PageTurnMode.slide, PageTurnMode.scroll]) {
+    testWidgets(
+      'body search from the reader in ${mode.name} jumps only when a hit is chosen',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 800);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final tmp = Directory.systemTemp.createTempSync('inkbox_reader_search_');
+        final db = AppDatabase.inMemory();
+        final bookId = (await tester.runAsync(
+          () => _insertRealTempNovel(db, tmp),
+        ))!;
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            platformBridgeProvider.overrideWithValue(_TestPlatformBridge()),
+            rustCoreProvider.overrideWithValue(null),
+          ],
+        );
+        try {
+          await container
+              .read(bookReaderSettingsProvider.notifier)
+              .update(
+                (settings) => settings.copyWith(
+                  boundBook: false,
+                  pageTurnMode: mode,
+                ),
+              );
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                locale: const Locale('zh'),
+                localizationsDelegates: kInkBoxLocalizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                theme: InkBoxTheme.light(),
+                home: BookReaderPage(bookId: bookId),
+              ),
+            ),
+          );
+          await _waitUntilLoaded(tester);
+          await tester.pumpAndSettle();
+          await tester.tapAt(const Offset(195, 400));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('reader-header-more-menu')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('搜索正文'));
+          await tester.pumpAndSettle();
+          const query = '这是第二章第 14 段正文内容';
+          await tester.enterText(find.byType(TextField), query);
+          await tester.pump();
+          await tester.tap(find.byTooltip('搜索'));
+          await tester.pumpAndSettle();
+          expect(find.text('第二章 猜疑链与技术爆炸'), findsOneWidget);
+          final before = await tester.runAsync(() => db.findBookById(bookId));
+          expect(before!.currentChapterIndex, 0);
+          await tester.tap(find.text('第二章 猜疑链与技术爆炸'));
+          await _waitUntilLoaded(tester);
+          await tester.pumpAndSettle();
+          final after = await tester.runAsync(() => db.findBookById(bookId));
+          expect(after!.currentChapterIndex, 1);
+          if (mode == PageTurnMode.scroll) {
+            final loader = BookContentLoader();
+            final toc = await loader.loadChapterList(after);
+            final chapter = await loader.loadChapterContent(
+              after,
+              toc[1],
+              const BookReaderSettings(),
+            );
+            final expected = BookPaginator.formatParagraphs(
+              chapter.text,
+              indent: true,
+            ).indexOf(query);
+            expect(expected, greaterThan(100));
+            final canvas = tester.state<ReaderHighlightCanvasState>(
+              find.byType(ReaderHighlightCanvas).first,
+            );
+            final hitTop = canvas.scrollOffsetToReveal(expected)!;
+            final viewport = tester.state<ScrollableState>(
+              find.byType(Scrollable).first,
+            ).position;
+            expect(hitTop, greaterThanOrEqualTo(viewport.pixels - 1));
+            expect(
+              hitTop,
+              lessThan(viewport.pixels + viewport.viewportDimension),
+            );
+          }
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _flushRealAsync(tester);
+          container.dispose();
+          await tester.runAsync(() async {
+            await db.close();
+            tmp.deleteSync(recursive: true);
+          });
+        }
+      },
+    );
+  }
+
   group('BookReaderPage Full Integration (Real Temp Novel)', () {
     for (final (size, scale, fontSize, paragraphSpacing) in [
       (const Size(960, 600), 1.0, 18.0, 12.0),

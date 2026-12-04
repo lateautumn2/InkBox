@@ -35,6 +35,8 @@ import 'reader_highlight_canvas.dart';
 import 'reader_data.dart';
 import 'reader_catalog_panel.dart';
 import 'reader_highlight_editor.dart';
+import 'reader_text_search.dart';
+import 'reader_text_search_sheet.dart';
 
 typedef ReaderReloadCallback =
     Future<void> Function({bool reloadToc, bool reloadChapter});
@@ -542,6 +544,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     int idx, {
     int initialOffset = 0,
     bool jumpEnd = false,
+    bool alignScrollText = false,
   }) async {
     if (_book == null || _chapters.isEmpty) return;
     final clamped = idx.clamp(0, _chapters.length - 1);
@@ -562,8 +565,12 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       setState(() {
         _loading = false;
         _loadError = error;
-        _retryLoad = () =>
-            _loadChapter(idx, initialOffset: initialOffset, jumpEnd: jumpEnd);
+        _retryLoad = () => _loadChapter(
+          idx,
+          initialOffset: initialOffset,
+          jumpEnd: jumpEnd,
+          alignScrollText: alignScrollText,
+        );
       });
       _reportLoadError(error, _retryLoad);
       return;
@@ -598,6 +605,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     _resetScrollPositionAfterChapterLoad(
       jumpEnd: jumpEnd,
       initialOffset: initialOffset,
+      alignScrollText: alignScrollText,
     );
     _persistProgress();
     unawaited(_preloadAdjacentChapters(gen));
@@ -606,6 +614,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
   void _resetScrollPositionAfterChapterLoad({
     required bool jumpEnd,
     int initialOffset = 0,
+    bool alignScrollText = false,
   }) {
     final generation = _preloadGeneration;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -618,8 +627,13 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       final maxExt = _scrollCtrl.position.maxScrollExtent;
       _scrollChapterFitsViewport = maxExt <= 0;
       double target = 0.0;
+      final exactTarget = alignScrollText && !jumpEnd
+          ? _leftCanvasKey.currentState?.scrollOffsetToReveal(initialOffset)
+          : null;
       if (jumpEnd) {
         target = maxExt;
+      } else if (exactTarget != null) {
+        target = exactTarget;
       } else if (initialOffset > 0 && maxExt > 0) {
         final settings = ref.read(bookReaderSettingsProvider);
         final formatted = BookPaginator.formatParagraphs(
@@ -632,7 +646,9 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
       }
       _scrollCtrl.jumpTo(target.clamp(0.0, maxExt));
       _scrollJumpingToEnd = false;
-      _anchorCharOffset = _currentScrollEstimatedOffset();
+      _anchorCharOffset = exactTarget != null
+          ? initialOffset
+          : _currentScrollEstimatedOffset();
       unawaited(_persistProgress());
     });
   }
@@ -3583,7 +3599,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         ),
       ),
     );
-    final bookActions =
+    final defaultActions =
         widget.headerBookActions?.call(context) ??
         [
           ReaderBookAction(
@@ -3602,6 +3618,23 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
             onSelected: (_, _, _) => _openBookDetailFromReader(),
           ),
         ];
+    final localFormat = _book?.format.toUpperCase();
+    final canSearch =
+        widget.data == null &&
+        !_loading &&
+        _chapters.isNotEmpty &&
+        (localFormat == 'TXT' ||
+            localFormat == 'MD' ||
+            (localFormat == 'EPUB' && ref.read(rustCoreProvider) != null));
+    final bookActions = [
+      if (canSearch)
+        ReaderBookAction(
+          label: l10n.readerSearchBody,
+          icon: InkIcon.search,
+          onSelected: (_, _, _) => _openTextSearch(),
+        ),
+      ...defaultActions,
+    ];
     final more = PopupMenuButton<int>(
       key: const ValueKey('reader-header-more-menu'),
       tooltip: l10n.moreActionsTooltip,
@@ -3735,12 +3768,52 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     );
   }
 
-  void _jumpFromIndex(int chapterIndex, {int offset = 0}) {
+  Future<void> _openTextSearch() async {
+    final book = _book;
+    if (book == null || _chapters.isEmpty || widget.data != null) return;
+    final chapters = _chapters;
+    final settings = ref.read(bookReaderSettingsProvider);
+    final loader = BookContentLoader(
+      rustCore: ref.read(rustCoreProvider),
+      l10n: context.l10n,
+    );
+    final hit = await showInkBottomSheet<ReaderTextSearchHit>(
+      context: context,
+      builder: (_) => ReaderTextSearchSheet(
+        chapters: [for (final chapter in chapters) chapter.title],
+        loadChapter: (index) async {
+          final chapter = await loader.loadChapterContent(
+            book,
+            chapters[index],
+            settings,
+            requireReadable: true,
+          );
+          return BookPaginator.formatParagraphs(
+            chapter.text,
+            indent: settings.indentFirstLine,
+          );
+        },
+      ),
+    );
+    if (mounted && hit != null && identical(_chapters, chapters)) {
+      _jumpFromIndex(hit.chapter, offset: hit.offset, alignScrollText: true);
+    }
+  }
+
+  void _jumpFromIndex(
+    int chapterIndex, {
+    int offset = 0,
+    bool alignScrollText = false,
+  }) {
     setState(() {
       _menuVisible = false;
       _sheetTab = null;
     });
-    _loadChapter(chapterIndex, initialOffset: offset);
+    _loadChapter(
+      chapterIndex,
+      initialOffset: offset,
+      alignScrollText: alignScrollText,
+    );
   }
 
   Widget _buildTocPanel() {
