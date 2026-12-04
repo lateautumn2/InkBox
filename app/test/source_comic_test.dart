@@ -1,16 +1,25 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkbox/data/db/app_database.dart';
 import 'package:inkbox/features/online/legado_engine.dart';
+import 'package:inkbox/features/online/online_library.dart';
 import 'package:inkbox/features/online/qingyue_engine.dart';
 import 'package:inkbox/features/online/source_comic.dart';
 import 'package:inkbox/features/online/source_engine.dart';
+import 'package:inkbox/features/online/source_import.dart';
 import 'package:inkbox/features/online/source_script.dart';
 import 'package:inkbox/features/online/source_transport.dart';
 
 class _Transport implements SourceTransport {
   final requests = <String>[];
+  final requestsWithHeaders = <SourceRequest>[];
+  bool htmlInsteadOfImage = false;
+
+  static final pixel = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC',
+  );
 
   @override
   Future<SourceResponse> request(
@@ -20,6 +29,7 @@ class _Transport implements SourceTransport {
     cancel.check();
     final path = request.uri.path;
     requests.add(path);
+    requestsWithHeaders.add(request);
     return switch (path) {
       '/c/1' => SourceResponse(
         Uri.parse('https://reader.example/moved/first'),
@@ -30,6 +40,11 @@ class _Transport implements SourceTransport {
         request.uri,
         '<main><img src="page3.jpg"><img src="page3.jpg"></main>'
         '<a class="next" href="/c/2"></a>',
+      ),
+      '/moved/page1.jpg' || '/2.jpg' => SourceResponse(
+        request.uri,
+        '',
+        bytes: htmlInsteadOfImage ? utf8.encode('<html>Login</html>') : pixel,
       ),
       _ => throw StateError('Unexpected request: ${request.uri}'),
     };
@@ -92,6 +107,7 @@ Matcher _failure(SourceErrorKind kind) =>
     isA<SourceException>().having((e) => e.kind, 'kind', kind);
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('Reading R preserves image order, resolves redirects and stops at next chapter', () async {
     final transport = _Transport();
     final engine = LegadoEngine(transport, _Runtime('unused'));
@@ -223,6 +239,63 @@ void main() {
       );
     },
   );
+
+  test('library validates actual image bytes and isolates CDN requests and old revisions', () async {
+    final db = AppDatabase.inMemory();
+    final source = _source('legado');
+    await db.into(db.onlineSources).insert(source.toCompanion(true));
+    final transport = _Transport();
+    final library = OnlineLibrary(db, SourceImporter(transport), {
+      SourceEngineKind.legado: LegadoEngine(transport, _Runtime('unused')),
+    });
+    addTearDown(() async {
+      library.dispose();
+      await db.close();
+    });
+    final work = await library.open([_comic]);
+    final edition = (await library.editionsFor(work)).single;
+    final manifest = await library.loadComicChapter(
+      edition,
+      source,
+      const SourceChapter('https://reader.example/c/1', 'One', 0),
+      const SourceChapter('https://reader.example/c/2', 'Two', 1),
+      SearchCancellation(),
+    );
+    expect(manifest.pageCount, 4);
+    expect(
+      await library.loadComicPage(manifest, 0, SearchCancellation()),
+      _Transport.pixel,
+    );
+    final first = transport.requestsWithHeaders.last;
+    expect(first.binary, isTrue);
+    expect(first.source?.id, source.id);
+    expect(first.allowedOrigin?.origin, 'https://reader.example');
+    expect(
+      await library.loadComicPage(manifest, 1, SearchCancellation()),
+      _Transport.pixel,
+    );
+    final cdn = transport.requestsWithHeaders.last;
+    expect(cdn.uri.host, 'cdn.example');
+    expect(cdn.source, isNull);
+    expect(cdn.allowedOrigin, isNull);
+    expect(cdn.headers, {'Accept': 'image/*'});
+
+    transport.htmlInsteadOfImage = true;
+    await expectLater(
+      library.loadComicPage(manifest, 0, SearchCancellation()),
+      throwsA(_failure(SourceErrorKind.invalid)),
+    );
+
+    await (db.update(db.onlineSources)
+          ..where((row) => row.id.equals(source.id)))
+        .write(const OnlineSourcesCompanion(revision: Value(2)));
+    final count = transport.requests.length;
+    await expectLater(
+      library.loadComicPage(manifest, 0, SearchCancellation()),
+      throwsA(_failure(SourceErrorKind.cancelled)),
+    );
+    expect(transport.requests.length, count);
+  });
 
   test('rejects empty, oversized and cancelled comic manifests', () {
     final base = Uri.parse('https://reader.example/c/1');

@@ -10,6 +10,7 @@ import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 import 'legado_engine.dart';
 import 'qingyue_engine.dart';
+import 'source_comic.dart';
 import 'source_engine.dart';
 import 'source_import.dart';
 import 'source_script.dart';
@@ -18,6 +19,7 @@ import 'source_site_session.dart';
 import 'source_transport.dart';
 
 part 'online_cache.dart';
+part 'online_comic.dart';
 
 final sourceSessionStoreProvider = Provider<SourceSessionStore>(
   (ref) => SourceSessionStore(
