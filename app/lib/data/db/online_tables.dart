@@ -116,3 +116,17 @@ class OnlineSourceStates extends Table {
   @override
   Set<Column> get primaryKey => {sourceKey, kind, itemKey};
 }
+
+@DataClassName('OnlineMediaPosition')
+class OnlineMediaPositions extends Table {
+  IntColumn get editionId => integer().customConstraint(
+    'NOT NULL REFERENCES online_editions(id) ON DELETE CASCADE',
+  )();
+  TextColumn get kind => text()();
+  TextColumn get chapterId => text()();
+  // Page index for comics, milliseconds for audio/video.
+  IntColumn get position => integer()();
+
+  @override
+  Set<Column> get primaryKey => {editionId, kind};
+}

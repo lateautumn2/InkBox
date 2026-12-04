@@ -119,3 +119,46 @@ extension OnlineComicLibrary on OnlineLibrary {
     }
   }
 }
+
+extension OnlineMediaProgressLibrary on OnlineLibrary {
+  Future<OnlineMediaPosition?> mediaPosition(
+    OnlineEdition edition,
+    SourceMediaKind kind,
+  ) =>
+      (db.select(db.onlineMediaPositions)..where(
+            (row) =>
+                row.editionId.equals(edition.id) & row.kind.equals(kind.name),
+          ))
+          .getSingleOrNull();
+
+  Future<void> saveMediaPosition(
+    OnlineEdition edition,
+    SourceMediaKind kind,
+    String chapterId,
+    int position,
+  ) async {
+    if (!const {
+          SourceMediaKind.comic,
+          SourceMediaKind.audio,
+          SourceMediaKind.video,
+        }.contains(kind) ||
+        editionBook(edition).mediaKind != kind ||
+        chapterId.isEmpty ||
+        position < 0) {
+      throw const SourceException(
+        SourceErrorKind.invalid,
+        'Invalid media reading position',
+      );
+    }
+    await db
+        .into(db.onlineMediaPositions)
+        .insertOnConflictUpdate(
+          OnlineMediaPositionsCompanion.insert(
+            editionId: edition.id,
+            kind: kind.name,
+            chapterId: chapterId,
+            position: position,
+          ),
+        );
+  }
+}

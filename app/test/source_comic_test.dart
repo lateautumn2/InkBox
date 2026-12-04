@@ -1,9 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkbox/data/db/app_database.dart';
 import 'package:inkbox/features/online/legado_engine.dart';
+import 'package:inkbox/features/online/online_comic_reader.dart';
 import 'package:inkbox/features/online/online_library.dart';
 import 'package:inkbox/features/online/qingyue_engine.dart';
 import 'package:inkbox/features/online/source_comic.dart';
@@ -11,6 +16,8 @@ import 'package:inkbox/features/online/source_engine.dart';
 import 'package:inkbox/features/online/source_import.dart';
 import 'package:inkbox/features/online/source_script.dart';
 import 'package:inkbox/features/online/source_transport.dart';
+import 'package:inkbox/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _Transport implements SourceTransport {
   final requests = <String>[];
@@ -296,6 +303,139 @@ void main() {
     );
     expect(transport.requests.length, count);
   });
+
+  test(
+    'v8 upgrade persists comic pages by edition without touching novel offsets',
+    () async {
+      final dir = await Directory.systemTemp.createTemp(
+        'inkbox-comic-position',
+      );
+      final file = File('${dir.path}/inkbox.db');
+      var db = AppDatabase(NativeDatabase(file));
+      addTearDown(() async {
+        await db.close();
+        await dir.delete(recursive: true);
+      });
+      final source = _source('legado');
+      await db.into(db.onlineSources).insert(source.toCompanion(true));
+      final transport = _Transport();
+      var library = OnlineLibrary(db, SourceImporter(transport), {});
+      final comicId = await library.open([_comic]);
+      final novelId = await library.open([
+        const SourceBook(9, '/novel/1', 'Novel'),
+      ]);
+      final comic = (await library.editionsFor(comicId)).single;
+      final novel = (await library.editionsFor(novelId)).single;
+      await (db.update(db.onlineWorks)..where((row) => row.id.equals(novelId)))
+          .write(const OnlineWorksCompanion(charOffset: Value(123)));
+      await db.customStatement('DROP TABLE online_media_positions');
+      await db.customStatement('PRAGMA user_version = 8');
+      library.dispose();
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      library = OnlineLibrary(db, SourceImporter(transport), {});
+      expect(await library.mediaPosition(comic, SourceMediaKind.comic), isNull);
+      await library.saveMediaPosition(
+        comic,
+        SourceMediaKind.comic,
+        'stable-chapter',
+        6,
+      );
+      expect(await library.mediaPosition(novel, SourceMediaKind.comic), isNull);
+      library.dispose();
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      library = OnlineLibrary(db, SourceImporter(transport), {});
+      final saved = (await library.mediaPosition(
+        comic,
+        SourceMediaKind.comic,
+      ))!;
+      expect(saved.chapterId, 'stable-chapter');
+      expect(saved.position, 6);
+      expect((await library.workById(novelId)).charOffset, 123);
+
+      await library.deleteSource(source.id);
+      expect(await library.mediaPosition(comic, SourceMediaKind.comic), isNull);
+      library.dispose();
+    },
+  );
+
+  testWidgets(
+    'comic reader restores the saved page and exposes locked chapters',
+    (tester) async {
+      final db = AppDatabase.inMemory();
+      final source = _source('legado');
+      final transport = _Transport();
+      final library = OnlineLibrary(db, SourceImporter(transport), {
+        SourceEngineKind.legado: LegadoEngine(transport, _Runtime('unused')),
+      });
+      addTearDown(() async {
+        library.dispose();
+        await db.close();
+      });
+      final id = (await tester.runAsync(() async {
+        await db.into(db.onlineSources).insert(source.toCompanion(true));
+        final id = await library.open([_comic]);
+        final edition = (await library.editionsFor(id)).single;
+        const first = SourceChapter(
+          'https://reader.example/c/1',
+          'Chapter one',
+          0,
+        );
+        const locked = SourceChapter(
+          'https://reader.example/c/2',
+          'Chapter two',
+          1,
+          locked: true,
+        );
+        await db
+            .into(db.onlineCatalogs)
+            .insert(
+              OnlineCatalogsCompanion.insert(
+                editionId: edition.id,
+                revision: source.revision,
+                chapters: jsonEncode([first.toJson(), locked.toJson()]),
+              ),
+            );
+        await library.saveMediaPosition(
+          edition,
+          SourceMediaKind.comic,
+          first.id,
+          1,
+        );
+        return id;
+      }))!;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [onlineLibraryProvider.overrideWithValue(library)],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: OnlineComicReaderPage(workId: id),
+          ),
+        ),
+      );
+      for (var i = 0; i < 40 && find.text('2 / 4').evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 15)),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.text('Chapter one'), findsOneWidget);
+      expect(find.text('2 / 4'), findsOneWidget);
+      await tester.tap(find.byTooltip('Next'));
+      await tester.pump();
+      expect(find.text('Purchase required'), findsOneWidget);
+      expect(transport.requests, isNot(contains('/c/2')));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    },
+  );
 
   test('rejects empty, oversized and cancelled comic manifests', () {
     final base = Uri.parse('https://reader.example/c/1');

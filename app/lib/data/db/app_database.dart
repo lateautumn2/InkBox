@@ -171,6 +171,7 @@ class TocRules extends Table {
     OnlineCachedImages,
     OnlineSourceSettings,
     OnlineSourceStates,
+    OnlineMediaPositions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -179,7 +180,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -335,6 +336,9 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from < 8) {
           await _createTableIfMissing(m, onlineSourceStates);
+        }
+        if (from < 9) {
+          await _createTableIfMissing(m, onlineMediaPositions);
         }
         if (from == 5) {
           // Legado can reuse its search list parser for discovery.
