@@ -429,6 +429,19 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
+  /// Actual reading checkpoints, including a first-page checkpoint at 0%.
+  Stream<Map<String, int>> watchBookReadingTimes() {
+    final query = selectOnly(syncStates)
+      ..addColumns([syncStates.contentHash, syncStates.updatedAtMs])
+      ..where(syncStates.mediaKind.equals('book'));
+    return query.watch().map(
+      (rows) => {
+        for (final row in rows)
+          row.read(syncStates.contentHash)!: row.read(syncStates.updatedAtMs)!,
+      },
+    );
+  }
+
   /// Streams ALL imported books (both on-shelf and removed/archived) for Import History.
   Stream<List<Book>> watchBookImportHistory() {
     return (select(
@@ -661,9 +674,8 @@ class AppDatabase extends _$AppDatabase {
 
   /// Restores an archived book from Import History back onto the Bookshelf.
   Future<void> restoreBookToShelf(int id) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
     await (update(books)..where((t) => t.id.equals(id))).write(
-      BooksCompanion(isArchived: const Value(false), lastReadAtMs: Value(now)),
+      const BooksCompanion(isArchived: Value(false)),
     );
   }
 

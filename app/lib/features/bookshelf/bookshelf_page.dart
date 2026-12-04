@@ -15,10 +15,9 @@ import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 import '../importer/file_import_actions.dart';
+import 'book_order.dart';
 import 'shelf_sheets.dart';
 import 'work_presentation.dart';
-
-enum _BookSortMode { lastRead, addedAt, title, progress }
 
 class BookshelfPage extends ConsumerStatefulWidget {
   const BookshelfPage({super.key, this.segments});
@@ -33,8 +32,20 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
   bool _isGrid = true;
   bool _showSearch = false;
   String _query = '';
-  _BookSortMode _sortMode = _BookSortMode.lastRead;
+  final _searchController = TextEditingController();
+  BookShelfSort _sortMode = BookShelfSort.lastRead;
   final Set<int> _selectedIds = {};
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _query = '');
+  }
 
   static const _coverPalettes = [
     [Color(0xFF1D3557), Color(0xFF3B608C)],
@@ -47,24 +58,6 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
 
   List<Color> _paletteFor(Book book) {
     return _coverPalettes[book.title.hashCode.abs() % _coverPalettes.length];
-  }
-
-  List<Book> _sortBooks(List<Book> input) {
-    final copy = [...input];
-    copy.sort((a, b) {
-      if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-      switch (_sortMode) {
-        case _BookSortMode.lastRead:
-          return b.lastReadAtMs.compareTo(a.lastReadAtMs);
-        case _BookSortMode.addedAt:
-          return b.addedAtMs.compareTo(a.addedAtMs);
-        case _BookSortMode.title:
-          return a.title.compareTo(b.title);
-        case _BookSortMode.progress:
-          return b.progressRatio.compareTo(a.progressRatio);
-      }
-    });
-    return copy;
   }
 
   void _toggleSelect(int id) {
@@ -167,15 +160,15 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
 
   Future<void> _showSortSheet() async {
     final l10n = context.l10n;
-    final picked = await showInkOptionSheet<_BookSortMode>(
+    final picked = await showInkOptionSheet<BookShelfSort>(
       context: context,
       title: l10n.sortBy,
       selectedValue: _sortMode,
       options: [
-        InkOptionItem(value: _BookSortMode.lastRead, label: l10n.sortLastRead),
-        InkOptionItem(value: _BookSortMode.addedAt, label: l10n.sortAddedAt),
-        InkOptionItem(value: _BookSortMode.title, label: l10n.sortTitle),
-        InkOptionItem(value: _BookSortMode.progress, label: l10n.sortProgress),
+        InkOptionItem(value: BookShelfSort.lastRead, label: l10n.sortLastRead),
+        InkOptionItem(value: BookShelfSort.addedAt, label: l10n.sortAddedAt),
+        InkOptionItem(value: BookShelfSort.title, label: l10n.sortTitle),
+        InkOptionItem(value: BookShelfSort.progress, label: l10n.sortProgress),
       ],
     );
     if (picked != null && mounted) {
@@ -259,6 +252,10 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     final tokens = InkBoxTokens.of(context);
     final l10n = context.l10n;
     final booksAsync = ref.watch(booksStreamProvider);
+    final readingTimes = _sortMode == BookShelfSort.lastRead
+        ? ref.watch(bookReadingTimesProvider).valueOrNull ??
+              const <String, int>{}
+        : const <String, int>{};
     final shelves =
         ref.watch(bookShelvesStreamProvider).valueOrNull ?? const <Shelf>[];
     final rawActiveShelfId = ref.watch(activeBookShelfIdProvider);
@@ -306,10 +303,13 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                           ),
                           highlighted: _showSearch,
                           tooltip: l10n.searchBooks,
-                          onPressed: () => setState(() {
-                            _showSearch = !_showSearch;
-                            if (!_showSearch) _query = '';
-                          }),
+                          onPressed: () {
+                            if (_showSearch) _searchController.clear();
+                            setState(() {
+                              _showSearch = !_showSearch;
+                              if (!_showSearch) _query = '';
+                            });
+                          },
                         ),
                         const SizedBox(width: 4),
                         InkCircleButton(
@@ -354,10 +354,19 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
                   child: InkTextField(
+                    controller: _searchController,
                     autofocus: true,
                     prefixIcon: InkIcon.search,
                     hintText: l10n.searchBooksHint,
                     onChanged: (v) => setState(() => _query = v.trim()),
+                    onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                    suffix: _searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: l10n.clear,
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: _clearSearch,
+                          ),
                   ),
                 ),
               Expanded(
@@ -379,16 +388,16 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                                     activeShelfId,
                               )
                               .toList();
-                    final filtered = _sortBooks(
-                      shelfBooks.where((b) {
-                        return _query.isEmpty ||
-                            b.title.toLowerCase().contains(
-                              _query.toLowerCase(),
-                            ) ||
-                            b.author.toLowerCase().contains(
-                              _query.toLowerCase(),
-                            );
-                      }).toList(),
+                    final query = _query.toLowerCase();
+                    final filtered = orderShelfBooks(
+                      shelfBooks.where(
+                        (book) =>
+                            query.isEmpty ||
+                            book.title.toLowerCase().contains(query) ||
+                            book.author.toLowerCase().contains(query),
+                      ),
+                      _sortMode,
+                      readingTimes: readingTimes,
                     );
 
                     final bottomPad = navBottomInset + 80;
@@ -423,6 +432,13 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                                       color: tokens.inkMuted,
                                     ),
                                   ),
+                                  if (shelfBooks.isNotEmpty) ...[
+                                    const SizedBox(height: 14),
+                                    OutlinedButton(
+                                      onPressed: _clearSearch,
+                                      child: Text(l10n.clear),
+                                    ),
+                                  ],
                                   if (shelfBooks.isEmpty) ...[
                                     const SizedBox(height: 14),
                                     Wrap(

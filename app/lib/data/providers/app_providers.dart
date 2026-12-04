@@ -67,6 +67,10 @@ final booksStreamProvider = StreamProvider<List<Book>>((ref) {
   return ref.watch(appDatabaseProvider).watchAllBooks();
 });
 
+final bookReadingTimesProvider = StreamProvider<Map<String, int>>((ref) {
+  return ref.watch(appDatabaseProvider).watchBookReadingTimes();
+});
+
 /// Full book import history (including items removed from Bookshelf).
 final bookHistoryStreamProvider = StreamProvider<List<Book>>((ref) {
   return ref.watch(appDatabaseProvider).watchBookImportHistory();

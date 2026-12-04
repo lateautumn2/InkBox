@@ -598,7 +598,6 @@ class ImportService {
           currentChapterTitle: dup.currentChapterTitle.trim().isEmpty
               ? firstChapter
               : null,
-          lastReadAtMs: now,
           isArchived: false,
         );
         if (oldManagedPath != storedPath &&
@@ -629,7 +628,7 @@ class ImportService {
           shelfGroup: const Value('在读'),
           currentChapterTitle: Value(firstChapter),
           addedAtMs: now,
-          lastReadAtMs: now,
+          lastReadAtMs: 0,
         ),
       );
       final inserted = await db.findBookByHash(hash);
