@@ -1324,6 +1324,12 @@ abstract class AppLocalizations {
   /// **'导入本地漫画'**
   String get importLocalManga;
 
+  /// No description provided for @shelfCouldNotLoad.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法加载书架'**
+  String get shelfCouldNotLoad;
+
   /// No description provided for @bookshelfLoadError.
   ///
   /// In zh, this message translates to:

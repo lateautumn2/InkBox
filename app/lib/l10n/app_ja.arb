@@ -215,6 +215,7 @@
   "emptyShelfManga": "「{shelfName}」にマンガがありません",
   "emptyGroupManga": "該当するマンガがありません",
   "importLocalManga": "マンガを取り込む",
+  "shelfCouldNotLoad": "本棚を読み込めませんでした",
   "bookshelfLoadError": "本棚の読み込みに失敗しました: {error}",
   "mangaShelfLoadError": "マンガ棚の読み込みに失敗しました: {error}",
   "moveShelf": "棚移動",

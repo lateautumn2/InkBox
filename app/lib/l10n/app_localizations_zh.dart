@@ -657,6 +657,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importLocalManga => '导入本地漫画';
 
   @override
+  String get shelfCouldNotLoad => '无法加载书架';
+
+  @override
   String bookshelfLoadError(String error) {
     return '书架加载失败：$error';
   }

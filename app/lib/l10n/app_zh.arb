@@ -244,6 +244,7 @@
   },
   "emptyGroupManga": "当前分组暂无漫画",
   "importLocalManga": "导入本地漫画",
+  "shelfCouldNotLoad": "无法加载书架",
   "bookshelfLoadError": "书架加载失败：{error}",
   "@bookshelfLoadError": {
     "placeholders": {

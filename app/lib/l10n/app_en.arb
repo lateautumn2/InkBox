@@ -218,6 +218,7 @@
   "emptyShelfManga": "No manga in \"{shelfName}\"",
   "emptyGroupManga": "No manga in this group",
   "importLocalManga": "Import Manga",
+  "shelfCouldNotLoad": "Could not load the shelf",
   "bookshelfLoadError": "Failed to load bookshelf: {error}",
   "mangaShelfLoadError": "Failed to load manga shelf: {error}",
   "moveShelf": "Move",

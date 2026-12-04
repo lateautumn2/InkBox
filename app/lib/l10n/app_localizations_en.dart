@@ -673,6 +673,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importLocalManga => 'Import Manga';
 
   @override
+  String get shelfCouldNotLoad => 'Could not load the shelf';
+
+  @override
   String bookshelfLoadError(String error) {
     return 'Failed to load bookshelf: $error';
   }

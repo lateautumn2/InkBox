@@ -660,6 +660,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get importLocalManga => 'マンガを取り込む';
 
   @override
+  String get shelfCouldNotLoad => '本棚を読み込めませんでした';
+
+  @override
   String bookshelfLoadError(String error) {
     return '本棚の読み込みに失敗しました: $error';
   }

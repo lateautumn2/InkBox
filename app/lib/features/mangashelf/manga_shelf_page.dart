@@ -9,6 +9,7 @@ import '../../core/l10n/l10n_helpers.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/ink_status_panel.dart';
 import '../../core/widgets/ink_wash.dart';
 import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
@@ -283,10 +284,16 @@ class _MangaShelfPageState extends ConsumerState<MangaShelfPage> {
                 ),
               Expanded(
                 child: mangasAsync.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) =>
-                      Center(child: Text(l10n.mangaShelfLoadError('$e'))),
+                  loading: () => InkStatusPanel(
+                    title: l10n.loading,
+                    loading: true,
+                  ),
+                  error: (_, _) => InkStatusPanel(
+                    title: l10n.shelfCouldNotLoad,
+                    error: true,
+                    actionLabel: l10n.retry,
+                    onAction: () => ref.invalidate(mangasStreamProvider),
+                  ),
                   data: (list) {
                     final shelfMangas = shelves.isEmpty
                         ? list

@@ -10,6 +10,7 @@ import '../../core/layout/responsive_layout.dart';
 import '../../core/navigation/book_opening_page.dart';
 import '../../core/theme/inkbox_theme.dart';
 import '../../core/widgets/ink_controls.dart';
+import '../../core/widgets/ink_status_panel.dart';
 import '../../core/widgets/ink_wash.dart';
 import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
@@ -371,10 +372,16 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                 ),
               Expanded(
                 child: booksAsync.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) =>
-                      Center(child: Text(l10n.bookshelfLoadError('$e'))),
+                  loading: () => InkStatusPanel(
+                    title: l10n.loading,
+                    loading: true,
+                  ),
+                  error: (_, _) => InkStatusPanel(
+                    title: l10n.shelfCouldNotLoad,
+                    error: true,
+                    actionLabel: l10n.retry,
+                    onAction: () => ref.invalidate(booksStreamProvider),
+                  ),
                   data: (allBooks) {
                     final shelfBooks = shelves.isEmpty
                         ? allBooks
