@@ -369,6 +369,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceUnavailable => '当前平台或书源不支持此能力';
 
   @override
+  String get sourceCheckEmpty => '检测无结果';
+
+  @override
+  String get sourceCheckCancel => '停止检测';
+
+  @override
+  String get sourceCheckError => '未能完成书源检测';
+
+  @override
   String get sourceHealthy => '可用';
 
   @override

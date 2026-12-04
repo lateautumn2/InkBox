@@ -458,12 +458,14 @@ class OnlineLibrary {
     var status = 'ok';
     try {
       if (source.searchable) {
-        await engine(source).search(source, 'InkBox', 1, cancel);
+        final books = await engine(source).search(source, 'InkBox', 1, cancel);
+        if (books.isEmpty) status = 'no_results';
       } else if (source.discoverable) {
         final entries = await engine(source).discoverEntries(source, cancel);
         final first = entries.where((entry) => entry.listsBooks).firstOrNull;
         if (first != null) {
-          await engine(source).discoverBooks(source, first, 1, cancel);
+          final books = await engine(source).discoverBooks(source, first, 1, cancel);
+          if (books.isEmpty) status = 'no_results';
         } else {
           status = SourceErrorKind.unsupported.name;
         }
@@ -488,6 +490,10 @@ class OnlineLibrary {
           ),
         );
   }
+
+  Future<OnlineSource?> findSourceById(int id) => (db.select(
+    db.onlineSources,
+  )..where((row) => row.id.equals(id))).getSingleOrNull();
 
   Future<OnlineSource> sourceById(int id) => (db.select(
     db.onlineSources,

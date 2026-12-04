@@ -59,6 +59,7 @@ class SourceBadge extends StatelessWidget {
 
 String sourceStatus(BuildContext context, String? status) => switch (status) {
   'ok' => context.l10n.sourceHealthy,
+  'no_results' => context.l10n.sourceCheckEmpty,
   'timeout' => context.l10n.sourceTimeout,
   'network' => context.l10n.sourceNetwork,
   'verification' => context.l10n.sourceVerification,
@@ -97,13 +98,16 @@ enum _SourceStatusFilter { all, enabled, disabled, failed }
 class _SourceSettingsState extends ConsumerState<SourceSettings> {
   final _checks = <int, SearchCancellation>{};
   final _changingGroups = <String>{};
+  SearchCancellation? _batchCheck;
   final _searchController = TextEditingController();
   _SourceCategoryFilter _categoryFilter = _SourceCategoryFilter.all;
   _SourceStatusFilter _statusFilter = _SourceStatusFilter.all;
   String _query = '';
 
   bool _hasFailed(OnlineSource source) =>
-      source.health != null && source.health != 'ok';
+      source.health != null &&
+      source.health != 'ok' &&
+      source.health != 'no_results';
 
   bool _includes(OnlineSource source) {
     final matchesCategory = switch (_categoryFilter) {
@@ -125,6 +129,7 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
   @override
   void dispose() {
     _searchController.dispose();
+    _batchCheck?.cancel();
     for (final cancel in _checks.values) {
       cancel.cancel();
     }
@@ -186,28 +191,56 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
     }
   }
 
-  Future<void> _check(OnlineSource source) async {
-    if (!mounted || _checks.containsKey(source.id)) return;
+  Future<void> _check(OnlineSource source, {SearchCancellation? batch}) async {
+    if (!mounted || _checks.containsKey(source.id) || batch?.cancelled == true) {
+      return;
+    }
     final cancel = SearchCancellation();
+    final unlink = batch?.listen(cancel.cancel);
     setState(() => _checks[source.id] = cancel);
     try {
       await ref.read(onlineLibraryProvider).check(source, cancel);
+    } catch (_) {
+      if (batch != null) rethrow;
+      _showCheckError();
     } finally {
+      unlink?.call();
       if (mounted) setState(() => _checks.remove(source.id));
     }
   }
 
+  void _showCheckError() {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(context.l10n.sourceCheckError)),
+    );
+  }
+
   Future<void> _checkAll(List<OnlineSource> sources) async {
+    if (_batchCheck != null) return;
     final library = ref.read(onlineLibraryProvider);
     final queue = sources.where((source) => source.enabled).iterator;
+    final batch = SearchCancellation();
+    setState(() => _batchCheck = batch);
     Future<void> run() async {
-      while (mounted && queue.moveNext()) {
-        final source = await library.sourceById(queue.current.id);
-        if (source.enabled) await _check(source);
+      try {
+        while (mounted && !batch.cancelled && queue.moveNext()) {
+          final source = await library.findSourceById(queue.current.id);
+          if (source != null && source.enabled) {
+            await _check(source, batch: batch);
+          }
+        }
+      } catch (_) {
+        if (!batch.cancelled) _showCheckError();
+        batch.cancel();
       }
     }
 
-    await Future.wait(List.generate(3, (_) => run()));
+    try {
+      await Future.wait(List.generate(3, (_) => run()));
+    } finally {
+      if (mounted) setState(() => _batchCheck = null);
+    }
   }
 
   @override
@@ -215,6 +248,7 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
     final l10n = context.l10n;
     final library = ref.watch(onlineLibraryProvider);
     final tokens = InkBoxTokens.of(context);
+    final batch = _batchCheck;
     return ResponsiveConstrainedBody(
       child: ref
           .watch(onlineSourcesProvider)
@@ -274,13 +308,23 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed:
-                              _checks.isEmpty &&
-                                  all.any((source) => source.enabled)
-                              ? () => _checkAll(all)
-                              : null,
-                          icon: const InkIconWidget(InkIcon.refresh, size: 15),
-                          label: Text(l10n.sourceCheckAll),
+                          onPressed: batch != null
+                              ? (batch.cancelled
+                                    ? null
+                                    : () => setState(batch.cancel))
+                              : (_checks.isEmpty &&
+                                        all.any((source) => source.enabled)
+                                    ? () => _checkAll(all)
+                                    : null),
+                          icon: InkIconWidget(
+                            _batchCheck == null ? InkIcon.refresh : InkIcon.close,
+                            size: 15,
+                          ),
+                          label: Text(
+                            _batchCheck == null
+                                ? l10n.sourceCheckAll
+                                : l10n.sourceCheckCancel,
+                          ),
                         ),
                       ),
                     ],

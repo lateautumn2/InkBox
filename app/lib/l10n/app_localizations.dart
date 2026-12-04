@@ -772,6 +772,24 @@ abstract class AppLocalizations {
   /// **'当前平台或书源不支持此能力'**
   String get sourceUnavailable;
 
+  /// No description provided for @sourceCheckEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测无结果'**
+  String get sourceCheckEmpty;
+
+  /// No description provided for @sourceCheckCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止检测'**
+  String get sourceCheckCancel;
+
+  /// No description provided for @sourceCheckError.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能完成书源检测'**
+  String get sourceCheckError;
+
   /// No description provided for @sourceHealthy.
   ///
   /// In zh, this message translates to:

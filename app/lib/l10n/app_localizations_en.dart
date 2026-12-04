@@ -383,6 +383,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'This operation is unavailable for this source or platform';
 
   @override
+  String get sourceCheckEmpty => 'Check returned no books';
+
+  @override
+  String get sourceCheckCancel => 'Cancel checks';
+
+  @override
+  String get sourceCheckError => 'Could not finish checking sources';
+
+  @override
   String get sourceHealthy => 'Available';
 
   @override

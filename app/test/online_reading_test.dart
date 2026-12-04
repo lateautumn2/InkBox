@@ -211,6 +211,45 @@ test('a pasted Reader R book-source link preserves its encoded target', () async
     expect(transport.requests, [uri]);
   });
 
+  test('health check distinguishes empty output from a network failure', () async {
+    final source = await _add(library, legadoFixture);
+    await library.check(source, SearchCancellation());
+    expect((await library.sourceById(source.id)).health, 'ok');
+
+    final url = Uri.parse('https://legado.example/search?q=InkBox&p=1');
+    transport.overrides[url.toString()] = SourceResponse(url, '<main></main>');
+    await library.check(source, SearchCancellation());
+    final empty = await library.sourceById(source.id);
+    expect(empty.health, 'no_results');
+    expect(empty.checkedAt, isNotNull);
+
+    transport.offline = true;
+    await library.check(source, SearchCancellation());
+    expect((await library.sourceById(source.id)).health, 'network');
+  });
+
+  test('cancelled source checks do not overwrite the last health state', () async {
+    final source = await _add(library, legadoFixture);
+    await library.check(source, SearchCancellation());
+    final healthy = await library.sourceById(source.id);
+    final requested = Completer<void>();
+    final release = Completer<void>();
+    const url = 'https://legado.example/search?q=InkBox&p=1';
+    transport.pauses[url] = () {
+      requested.complete();
+      return release.future;
+    };
+    final cancel = SearchCancellation();
+    final pending = library.check(source, cancel);
+    await requested.future.timeout(const Duration(seconds: 2));
+    cancel.cancel();
+    release.complete();
+    await pending;
+    final after = await library.sourceById(source.id);
+    expect(after.health, healthy.health);
+    expect(after.checkedAt, healthy.checkedAt);
+  });
+
   test('source update is transactional, idempotent and retains local toggles and editions', () async {
     final original = await _add(library, legadoFixture);
     final sibling = await _add(library, qingyueIndex(url: original.sourceUrl));

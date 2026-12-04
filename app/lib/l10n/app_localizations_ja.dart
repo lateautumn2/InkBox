@@ -372,6 +372,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceUnavailable => 'このソースまたは端末では利用できません';
 
   @override
+  String get sourceCheckEmpty => '検査で作品が見つかりませんでした';
+
+  @override
+  String get sourceCheckCancel => '検査を中止';
+
+  @override
+  String get sourceCheckError => 'ソースの検査を完了できませんでした';
+
+  @override
   String get sourceHealthy => '利用可能';
 
   @override
