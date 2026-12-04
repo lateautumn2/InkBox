@@ -5,10 +5,12 @@ import 'package:html/parser.dart' as html;
 
 import '../../data/db/app_database.dart';
 import 'source_bundled_script.dart';
+import 'source_comic.dart';
 import 'source_engine.dart';
 import 'source_script.dart';
+import 'source_transport.dart';
 
-class QingyueEngine implements SourceEngine {
+class QingyueEngine implements SourceEngine, SourceComicEngine {
   QingyueEngine(this.runtime, this.bridge);
   final SourceScriptRuntime runtime;
   final QingyueBridge bridge;
@@ -388,6 +390,31 @@ class QingyueEngine implements SourceEngine {
                     chapter.id.isNotEmpty && seen.add(chapter.id)))
           chapter,
     ];
+  }
+
+  @override
+  Future<SourceComicChapter> comicChapter(
+    OnlineSource source,
+    SourceBook book,
+    SourceChapter chapter,
+    SourceChapter? next,
+    SearchCancellation cancel,
+  ) async {
+    requireComicChapter(book, chapter);
+    final base = publicSourceUri(source.sourceUrl);
+    final locator = Uri.tryParse(chapter.id);
+    final chapterBase =
+        locator != null &&
+            (locator.hasAuthority || chapter.id.startsWith('/'))
+        ? publicSourceUri(base.resolveUri(locator).toString())
+        : base;
+    final raw = await _call(source, 'content', [
+      chapter.id,
+      book.nativeId,
+      chapter.index,
+    ], cancel);
+    final pages = SourceComicPages()..add(raw, chapterBase, cancel);
+    return pages.finish();
   }
 
   @override
