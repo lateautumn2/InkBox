@@ -338,6 +338,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceNoSearch => '検索に対応したソースが有効になっていません';
 
   @override
+  String get sourceImportNew => '新規';
+
+  @override
+  String get sourceImportUpdate => '更新';
+
+  @override
+  String get sourceImportUnchanged => '変更なし';
+
+  @override
+  String get sourceImportConflict => '既存のソースが変更されました。プレビューをやり直してください。';
+
+  @override
   String get sourceReplace => '上書き';
 
   @override

@@ -712,6 +712,30 @@ abstract class AppLocalizations {
   /// **'没有已启用且支持搜索的书源'**
   String get sourceNoSearch;
 
+  /// No description provided for @sourceImportNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增'**
+  String get sourceImportNew;
+
+  /// No description provided for @sourceImportUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get sourceImportUpdate;
+
+  /// No description provided for @sourceImportUnchanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'无需改动'**
+  String get sourceImportUnchanged;
+
+  /// No description provided for @sourceImportConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有书源已变化，请重新预览再导入。'**
+  String get sourceImportConflict;
+
   /// No description provided for @sourceReplace.
   ///
   /// In zh, this message translates to:

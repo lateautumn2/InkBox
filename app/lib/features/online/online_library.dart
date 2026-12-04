@@ -150,57 +150,84 @@ class OnlineLibrary {
     );
   }
 
-  Future<void> importSources(Iterable<SourceDraft> selected) =>
-      db.transaction(() async {
-        for (final draft in selected) {
-          final existing =
-              await (db.select(db.onlineSources)..where(
-                    (row) =>
-                        row.identity.equals(draft.identity) &
-                        row.engine.equals(draft.engine.name),
-                  ))
-                  .getSingleOrNull();
-          if (existing == null) {
-            await db
-                .into(db.onlineSources)
-                .insert(
-                  OnlineSourcesCompanion.insert(
-                    engine: draft.engine.name,
-                    identity: draft.identity,
-                    name: draft.name,
-                    sourceUrl: draft.url,
-                    sourceGroup: draft.group,
-                    original: draft.original,
-                    sourceHtml: Value(draft.scriptHtml),
-                    enabled: draft.enabled,
-                    discoverEnabled: draft.discoverEnabled,
-                    searchable: draft.searchable,
-                    discoverable: draft.discoverable,
-                  ),
-                );
-          } else if (existing.original != draft.original ||
-              existing.sourceHtml != draft.scriptHtml) {
-            await (db.update(
-              db.onlineSources,
-            )..where((row) => row.id.equals(existing.id))).write(
-              OnlineSourcesCompanion(
-                name: Value(draft.name),
-                sourceUrl: Value(draft.url),
-                sourceGroup: Value(draft.group),
-                original: Value(draft.original),
-                sourceHtml: Value(draft.scriptHtml),
-                revision: Value(existing.revision + 1),
-                searchable: Value(draft.searchable),
-                discoverable: Value(draft.discoverable),
-                health: const Value(null),
-                checkedAt: const Value(null),
-                latency: const Value(null),
-              ),
-            );
-            _cancelAutomatic(existing.id);
-          }
+  Future<Map<SourceDraft, SourceImportEntry>> planSourceImport(
+    Iterable<SourceDraft> drafts,
+  ) async {
+    final existing = {
+      for (final source in await db.select(db.onlineSources).get())
+        (source.engine, source.identity): source,
+    };
+    return {
+      for (final draft in drafts)
+        draft: compareSourceImport(
+          draft,
+          existing[(draft.engine.name, draft.identity)],
+        ),
+    };
+  }
+
+  Future<void> importSources(
+    Iterable<SourceDraft> selected, {
+    Map<SourceDraft, SourceImportEntry>? plan,
+  }) async {
+    final updated = <int>[];
+    await db.transaction(() async {
+      for (final draft in selected) {
+        final existing =
+            await (db.select(db.onlineSources)..where(
+                  (row) =>
+                      row.identity.equals(draft.identity) &
+                      row.engine.equals(draft.engine.name),
+                ))
+                .getSingleOrNull();
+        final actual = compareSourceImport(draft, existing);
+        if (plan != null && plan[draft] != actual) {
+          throw const SourceImportConflict();
         }
-      });
+        if (existing == null) {
+          await db
+              .into(db.onlineSources)
+              .insert(
+                OnlineSourcesCompanion.insert(
+                  engine: draft.engine.name,
+                  identity: draft.identity,
+                  name: draft.name,
+                  sourceUrl: draft.url,
+                  sourceGroup: draft.group,
+                  original: draft.original,
+                  sourceHtml: Value(draft.scriptHtml),
+                  enabled: draft.enabled,
+                  discoverEnabled: draft.discoverEnabled,
+                  searchable: draft.searchable,
+                  discoverable: draft.discoverable,
+                ),
+              );
+        } else if (actual.change == SourceImportChange.update) {
+          await (db.update(
+            db.onlineSources,
+          )..where((row) => row.id.equals(existing.id))).write(
+            OnlineSourcesCompanion(
+              name: Value(draft.name),
+              sourceUrl: Value(draft.url),
+              sourceGroup: Value(draft.group),
+              original: Value(draft.original),
+              sourceHtml: Value(draft.scriptHtml),
+              revision: Value(existing.revision + 1),
+              searchable: Value(draft.searchable),
+              discoverable: Value(draft.discoverable),
+              health: const Value(null),
+              checkedAt: const Value(null),
+              latency: const Value(null),
+            ),
+          );
+          updated.add(existing.id);
+        }
+      }
+    });
+    for (final id in updated) {
+      _cancelAutomatic(id);
+    }
+  }
 
   void _cancelAutomatic(int id) {
     for (final operation in _automatic.remove(id) ?? <SearchCancellation>{}) {

@@ -347,6 +347,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceNoSearch => 'No enabled sources support search';
 
   @override
+  String get sourceImportNew => 'New';
+
+  @override
+  String get sourceImportUpdate => 'Update';
+
+  @override
+  String get sourceImportUnchanged => 'Unchanged';
+
+  @override
+  String get sourceImportConflict =>
+      'The existing sources changed. Preview again before importing.';
+
+  @override
   String get sourceReplace => 'Replace';
 
   @override

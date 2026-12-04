@@ -335,6 +335,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceNoSearch => '没有已启用且支持搜索的书源';
 
   @override
+  String get sourceImportNew => '新增';
+
+  @override
+  String get sourceImportUpdate => '更新';
+
+  @override
+  String get sourceImportUnchanged => '无需改动';
+
+  @override
+  String get sourceImportConflict => '已有书源已变化，请重新预览再导入。';
+
+  @override
   String get sourceReplace => '覆盖';
 
   @override

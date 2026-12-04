@@ -562,6 +562,7 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
   final _checked = <SourceDraft>{};
   final _cancel = SearchCancellation();
   SourcePreview? _preview;
+  Map<SourceDraft, SourceImportEntry> _plan = const {};
   String? _error;
   bool _busy = false;
 
@@ -605,11 +606,18 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
       }
       final preview = await library.importer.preview(text, _cancel);
       if (!mounted) return;
+      final plan = await library.planSourceImport(preview.sources);
+      if (!mounted) return;
       setState(() {
         _preview = preview;
+        _plan = plan;
         _checked
           ..clear()
-          ..addAll(preview.sources);
+          ..addAll(
+            plan.keys.where(
+              (draft) => plan[draft]!.change == SourceImportChange.add,
+            ),
+          );
       });
     } catch (error) {
       if (mounted) {
@@ -659,12 +667,20 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
   Future<void> _import() async {
     setState(() => _busy = true);
     try {
-      await ref.read(onlineLibraryProvider).importSources(_checked.toList());
+      await ref
+          .read(onlineLibraryProvider)
+          .importSources(_checked.toList(), plan: _plan);
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = error.toString();
+          if (error is SourceImportConflict) {
+            _preview = null;
+            _checked.clear();
+            _error = context.l10n.sourceImportConflict;
+          } else {
+            _error = error.toString();
+          }
           _busy = false;
         });
       }
@@ -675,16 +691,16 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final tokens = InkBoxTokens.of(context);
-    final existing =
-        ref.watch(onlineSourcesProvider).valueOrNull ?? const <OnlineSource>[];
     final preview = _preview;
-    bool replaces(SourceDraft draft) => existing.any(
-      (source) =>
-          source.engine == draft.engine.name &&
-          source.identity == draft.identity,
-    );
     final sources = preview?.sources ?? const <SourceDraft>[];
-    final duplicateCount = sources.where(replaces).length;
+    SourceImportChange change(SourceDraft draft) => _plan[draft]!.change;
+    bool unchanged(SourceDraft draft) =>
+        change(draft) == SourceImportChange.unchanged;
+    String label(SourceImportChange change) => switch (change) {
+      SourceImportChange.add => l10n.sourceImportNew,
+      SourceImportChange.update => l10n.sourceImportUpdate,
+      SourceImportChange.unchanged => l10n.sourceImportUnchanged,
+    };
     final inputs = [
       (
         InkIcon.online,
@@ -780,10 +796,7 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
                             child: Tooltip(
                               message: l10n.sourceUnavailable,
                               child: _ImportMethod(
-                                icon: const Icon(
-                                  Icons.qr_code_scanner,
-                                  size: 16,
-                                ),
+                                icon: const Icon(Icons.qr_code_scanner, size: 16),
                                 label: l10n.sourceScan,
                               ),
                             ),
@@ -851,11 +864,12 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
                                 style: const TextStyle(fontSize: 11),
                               ),
                             ],
-                            if (duplicateCount > 0)
-                              InkTag(
-                                '${l10n.sourceReplace} $duplicateCount',
-                                warning: true,
-                              ),
+                            for (final kind in SourceImportChange.values)
+                              if (sources.any((draft) => change(draft) == kind))
+                                InkTag(
+                                  '${label(kind)} ${sources.where((draft) => change(draft) == kind).length}',
+                                  warning: kind == SourceImportChange.update,
+                                ),
                           ],
                         ),
                         const SizedBox(height: 5),
@@ -867,7 +881,7 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
                         for (final draft in sources) ...[
                           const Divider(height: 1),
                           InkWell(
-                            onTap: _busy
+                            onTap: _busy || unchanged(draft)
                                 ? null
                                 : () => setState(() {
                                     if (!_checked.remove(draft)) {
@@ -882,7 +896,7 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   visualDensity: VisualDensity.compact,
-                                  onChanged: _busy
+                                  onChanged: _busy || unchanged(draft)
                                       ? null
                                       : (checked) => setState(() {
                                           if (checked == true) {
@@ -916,10 +930,13 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
-                                            if (replaces(draft))
+                                            if (change(draft) !=
+                                                SourceImportChange.add)
                                               InkTag(
-                                                l10n.sourceReplace,
-                                                warning: true,
+                                                label(change(draft)),
+                                                warning:
+                                                    change(draft) ==
+                                                    SourceImportChange.update,
                                               ),
                                           ],
                                         ),
@@ -958,9 +975,7 @@ class _SourceImportSheetState extends ConsumerState<_SourceImportSheet> {
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 44),
                         ),
-                        child: Text(
-                          '${l10n.sourceImport} (${_checked.length})',
-                        ),
+                        child: Text('${l10n.sourceImport} (${_checked.length})'),
                       ),
                     ),
                   ),

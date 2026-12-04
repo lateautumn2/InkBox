@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:html/parser.dart' as html;
 
+import '../../data/db/app_database.dart';
 import 'source_engine.dart';
 import 'source_transport.dart';
 
@@ -25,6 +26,30 @@ class SourceDraft {
   final String identity, name, url, group, original;
   final bool enabled, discoverEnabled, searchable, discoverable;
   final String? scriptHtml;
+}
+
+enum SourceImportChange { add, update, unchanged }
+
+typedef SourceImportEntry = ({
+  SourceImportChange change,
+  int? id,
+  int? revision,
+});
+
+SourceImportEntry compareSourceImport(SourceDraft draft, OnlineSource? source) {
+  final change = switch (source) {
+    null => SourceImportChange.add,
+    final source
+        when source.original != draft.original ||
+            source.sourceHtml != draft.scriptHtml =>
+      SourceImportChange.update,
+    _ => SourceImportChange.unchanged,
+  };
+  return (change: change, id: source?.id, revision: source?.revision);
+}
+
+class SourceImportConflict implements Exception {
+  const SourceImportConflict();
 }
 
 class SourcePreview {
