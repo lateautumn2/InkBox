@@ -55,6 +55,14 @@ fn read_zip_text(archive: &mut ZipArchive<File>, entry_path: &str) -> Result<Str
 }
 
 fn read_zip_bytes(archive: &mut ZipArchive<File>, entry_path: &str) -> Result<Vec<u8>, EpubError> {
+    read_zip_bytes_bounded(archive, entry_path, usize::MAX as u64)
+}
+
+fn read_zip_bytes_bounded(
+    archive: &mut ZipArchive<File>,
+    entry_path: &str,
+    max_bytes: u64,
+) -> Result<Vec<u8>, EpubError> {
     let resolved_name = if archive.by_name(entry_path).is_ok() {
         entry_path.to_string()
     } else {
@@ -65,9 +73,18 @@ fn read_zip_bytes(archive: &mut ZipArchive<File>, entry_path: &str) -> Result<Ve
             entry_path.to_string()
         }
     };
-    let mut entry = archive.by_name(&resolved_name)?;
-    let mut buf = Vec::with_capacity(entry.size() as usize);
-    entry.read_to_end(&mut buf)?;
+    let entry = archive.by_name(&resolved_name)?;
+    let too_large = || EpubError::InvalidStructure("EPUB archive entry is too large".to_string());
+    if entry.size() > max_bytes {
+        return Err(too_large());
+    }
+    let mut buf = Vec::new();
+    entry
+        .take(max_bytes.saturating_add(1))
+        .read_to_end(&mut buf)?;
+    if buf.len() as u64 > max_bytes {
+        return Err(too_large());
+    }
     Ok(buf)
 }
 
@@ -265,10 +282,9 @@ pub fn parse_epub_metadata(path: &Path) -> Result<EpubMetadata, EpubError> {
                     if let (Some(h), Some(lbl)) = (cap.get(1), cap.get(2)) {
                         let resolved = resolve_relative(nav_dir, h.as_str());
                         let decoded = percent_decode_href(&resolved);
-                        let clean_lbl =
-                            decode_html_entities(&tag_re.replace_all(lbl.as_str(), ""))
-                                .trim()
-                                .to_string();
+                        let clean_lbl = decode_html_entities(&tag_re.replace_all(lbl.as_str(), ""))
+                            .trim()
+                            .to_string();
                         if !clean_lbl.is_empty() {
                             toc_titles
                                 .entry(resolved)
@@ -328,7 +344,10 @@ pub fn extract_epub_cover_bytes(path: &Path) -> Result<Option<Vec<u8>>, EpubErro
 pub fn read_epub_resource_bytes(path: &Path, resource_href: &str) -> Result<Vec<u8>, EpubError> {
     let file = File::open(path)?;
     let mut archive = ZipArchive::new(file)?;
-    read_zip_bytes(&mut archive, resource_href)
+    // The reader loads one preview at a time. Bound its decompressed bytes
+    // before they are copied through the native bridge as Base64.
+    const MAX_RESOURCE_BYTES: u64 = 12 * 1024 * 1024;
+    read_zip_bytes_bounded(&mut archive, resource_href, MAX_RESOURCE_BYTES)
 }
 
 /// Parses an EPUB XHTML chapter into structured blocks (headings, paragraphs, inline images, footnotes).
@@ -473,6 +492,18 @@ mod tests {
         )
         .unwrap();
         zw.finish().unwrap();
+
+        let mut archive = ZipArchive::new(File::open(&epub_path).unwrap()).unwrap();
+        let entry = "OEBPS/Text/第1章.xhtml";
+        let bytes = read_zip_bytes(&mut archive, entry).unwrap();
+        assert_eq!(
+            read_zip_bytes_bounded(&mut archive, entry, bytes.len() as u64).unwrap(),
+            bytes
+        );
+        assert!(matches!(
+            read_zip_bytes_bounded(&mut archive, entry, bytes.len() as u64 - 1),
+            Err(EpubError::InvalidStructure(_))
+        ));
 
         let meta = parse_epub_metadata(&epub_path).unwrap();
         assert_eq!(meta.title, "测试古籍");
