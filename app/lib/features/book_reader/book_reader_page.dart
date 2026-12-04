@@ -75,6 +75,7 @@ class BookReaderPage extends ConsumerStatefulWidget {
     this.catalogChapterEnabled,
     this.catalogChapterTrailing,
     this.sourceErrorActions,
+    this.onSourceError,
     this.shelfAction,
     this.headerBookActions,
   });
@@ -87,6 +88,7 @@ class BookReaderPage extends ConsumerStatefulWidget {
   final bool Function(int index)? catalogChapterEnabled;
   final Widget? Function(int index)? catalogChapterTrailing;
   final Widget? Function(Object error, VoidCallback? retry)? sourceErrorActions;
+  final void Function(Object error, VoidCallback? retry)? onSourceError;
   final Widget? shelfAction;
   final List<ReaderBookAction> Function(BuildContext context)? headerBookActions;
 
@@ -279,6 +281,14 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     }
   }
 
+  void _reportLoadError(Object error, VoidCallback? retry) {
+    if (widget.onSourceError == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onSourceError?.call(error, retry);
+    });
+  }
+
   Future<void> _initReader() async {
     try {
       await _initializeReader();
@@ -289,6 +299,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         _loadError = error;
         _retryLoad = _initReader;
       });
+      _reportLoadError(error, _retryLoad);
     }
   }
 
@@ -382,6 +393,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
           _loadError = error;
           _retryLoad = () => _reloadReader(reloadToc: true);
         });
+        _reportLoadError(error, _retryLoad);
       }
       return;
     }
@@ -553,6 +565,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         _retryLoad = () =>
             _loadChapter(idx, initialOffset: initialOffset, jumpEnd: jumpEnd);
       });
+      _reportLoadError(error, _retryLoad);
       return;
     }
     if (!mounted || gen != _preloadGeneration) return;
@@ -2604,7 +2617,7 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
                           Wrap(
                             spacing: 8,
                             children: [
-                              TextButton(
+                              OutlinedButton(
                                 onPressed: () => context.canPop()
                                     ? context.pop()
                                     : context.go('/online'),

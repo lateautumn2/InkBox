@@ -90,32 +90,73 @@ class SourceSettings extends ConsumerStatefulWidget {
   ConsumerState<SourceSettings> createState() => _SourceSettingsState();
 }
 
-enum _SourceFilter { all, legado, qingyue, enabled, failed }
+enum _SourceCategoryFilter { all, legado, qingyue }
+
+enum _SourceStatusFilter { all, enabled, disabled, failed }
 
 class _SourceSettingsState extends ConsumerState<SourceSettings> {
   final _checks = <int, SearchCancellation>{};
-  _SourceFilter _filter = _SourceFilter.all;
+  final _searchController = TextEditingController();
+  _SourceCategoryFilter _categoryFilter = _SourceCategoryFilter.all;
+  _SourceStatusFilter _statusFilter = _SourceStatusFilter.all;
   String _query = '';
 
   bool _hasFailed(OnlineSource source) =>
       source.health != null && source.health != 'ok';
 
-  bool _includes(OnlineSource source) => switch (_filter) {
-    _SourceFilter.all => true,
-    _SourceFilter.legado =>
-      SourceEngineKind.of(source) == SourceEngineKind.legado,
-    _SourceFilter.qingyue =>
-      SourceEngineKind.of(source) == SourceEngineKind.qingyue,
-    _SourceFilter.enabled => source.enabled,
-    _SourceFilter.failed => _hasFailed(source),
-  };
+  bool _includes(OnlineSource source) {
+    final matchesCategory = switch (_categoryFilter) {
+      _SourceCategoryFilter.all => true,
+      _SourceCategoryFilter.legado =>
+        SourceEngineKind.of(source) == SourceEngineKind.legado,
+      _SourceCategoryFilter.qingyue =>
+        SourceEngineKind.of(source) == SourceEngineKind.qingyue,
+    };
+    if (!matchesCategory) return false;
+    return switch (_statusFilter) {
+      _SourceStatusFilter.all => true,
+      _SourceStatusFilter.enabled => source.enabled,
+      _SourceStatusFilter.disabled => !source.enabled,
+      _SourceStatusFilter.failed => _hasFailed(source),
+    };
+  }
 
   @override
   void dispose() {
+    _searchController.dispose();
     for (final cancel in _checks.values) {
       cancel.cancel();
     }
     super.dispose();
+  }
+
+  Future<void> _confirmDelete(OnlineSource source) async {
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.delete),
+        content: Text(l10n.sourceDeleteConfirm(source.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    _checks.remove(source.id)?.cancel();
+    await ref.read(onlineLibraryProvider).deleteSource(source.id);
   }
 
   Future<void> _check(OnlineSource source) async {
@@ -167,20 +208,24 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
                       )) {
                 groups.putIfAbsent(source.sourceGroup, () => []).add(source);
               }
-              final filters = [
-                (_SourceFilter.all, l10n.shelfGroupAll, null),
+              final categoryFilters = [
+                (_SourceCategoryFilter.all, l10n.shelfGroupAll, null),
                 (
-                  _SourceFilter.legado,
+                  _SourceCategoryFilter.legado,
                   SourceEngineKind.legado.label,
                   SourceEngineKind.legado,
                 ),
                 (
-                  _SourceFilter.qingyue,
+                  _SourceCategoryFilter.qingyue,
                   SourceEngineKind.qingyue.label,
                   SourceEngineKind.qingyue,
                 ),
-                (_SourceFilter.enabled, l10n.sourceEnabledOnly, null),
-                (_SourceFilter.failed, l10n.sourceFailed, null),
+              ];
+              final statusFilters = [
+                (_SourceStatusFilter.all, l10n.shelfGroupAll),
+                (_SourceStatusFilter.enabled, l10n.sourceEnabledOnly),
+                (_SourceStatusFilter.disabled, l10n.sourceDisabledOnly),
+                (_SourceStatusFilter.failed, l10n.sourceFailed),
               ];
               return ListView(
                 padding: EdgeInsets.fromLTRB(
@@ -220,15 +265,29 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
                     )
                   else ...[
                     const SizedBox(height: 12),
-                    TextField(
-                      decoration: InputDecoration(
-                        hintText: l10n.sourcePickerHint,
-                        prefixIcon: const InkIconWidget(
-                          InkIcon.search,
-                          size: 18,
-                        ),
-                        isDense: true,
-                      ),
+                    InkTextField(
+                      controller: _searchController,
+                      hintText: l10n.sourcePickerHint,
+                      prefixIcon: InkIcon.search,
+                      suffix: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                              tooltip: l10n.cancel,
+                              constraints: const BoxConstraints.tightFor(
+                                width: 32,
+                                height: 32,
+                              ),
+                              padding: EdgeInsets.zero,
+                              icon: InkIconWidget(
+                                InkIcon.close,
+                                size: 16,
+                                color: tokens.inkMuted,
+                              ),
+                            ),
                       onChanged: (value) =>
                           setState(() => _query = value.trim().toLowerCase()),
                     ),
@@ -257,22 +316,36 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
                         ],
                       ),
                     ),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        spacing: 7,
-                        children: [
-                          for (final (filter, label, kind) in filters)
-                            InkFilterChip(
-                              label: label,
-                              leading: kind == null
-                                  ? null
-                                  : SourceBadge(kind, size: 14),
-                              selected: _filter == filter,
-                              onTap: () => setState(() => _filter = filter),
-                            ),
-                        ],
-                      ),
+                    _filterGroupRow(
+                      context,
+                      tokens: tokens,
+                      label: l10n.sourceFilterCategory,
+                      chips: [
+                        for (final (filter, label, kind) in categoryFilters)
+                          InkFilterChip(
+                            label: label,
+                            leading: kind == null
+                                ? null
+                                : SourceBadge(kind, size: 14),
+                            selected: _categoryFilter == filter,
+                            onTap: () =>
+                                setState(() => _categoryFilter = filter),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    _filterGroupRow(
+                      context,
+                      tokens: tokens,
+                      label: l10n.sourceFilterStatus,
+                      chips: [
+                        for (final (filter, label) in statusFilters)
+                          InkFilterChip(
+                            label: label,
+                            selected: _statusFilter == filter,
+                            onTap: () => setState(() => _statusFilter = filter),
+                          ),
+                      ],
                     ),
                   ],
                   if (all.isNotEmpty && groups.isEmpty)
@@ -427,10 +500,49 @@ class _SourceSettingsState extends ConsumerState<SourceSettings> {
                 label: Text(l10n.sourceCheck),
               ),
               SourceLoginActions(source: source),
+              TextButton.icon(
+                onPressed: () => _confirmDelete(source),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+                icon: InkIconWidget(
+                  InkIcon.trash,
+                  size: 14,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                label: Text(l10n.delete),
+              ),
             ],
           ),
         ],
       ),
+    );
+  }
+
+  Widget _filterGroupRow(
+    BuildContext context, {
+    required InkBoxTokens tokens,
+    required String label,
+    required List<Widget> chips,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: tokens.inkMuted,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(spacing: 7, children: chips),
+          ),
+        ),
+      ],
     );
   }
 }

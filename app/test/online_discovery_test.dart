@@ -487,20 +487,51 @@ void main() {
     transport.offline = true;
     await tester.tap(find.text(l10n.onlineMore));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.retry), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.widgetWithText(OutlinedButton, l10n.retry),
+      findsOneWidget,
+    );
     expect(find.text('第一本'), findsWidgets);
     transport.offline = false;
-    await tester.tap(find.text(l10n.retry));
+    await tester.tap(find.widgetWithText(OutlinedButton, l10n.retry));
     await tester.pumpAndSettle();
     expect(find.text('第二本'), findsWidgets);
     expect(find.text('第一本'), findsWidgets);
     await tester.tap(find.text('武侠仙侠'));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.sourceVerification), findsOneWidget);
+    final verificationDialog = find.byType(AlertDialog);
+    expect(verificationDialog, findsOneWidget);
+    expect(
+      find.descendant(
+        of: verificationDialog,
+        matching: find.text(l10n.sourceVerification),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: verificationDialog,
+        matching: find.widgetWithText(FilledButton, l10n.sourceOpenVerification),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: verificationDialog,
+        matching: find.widgetWithText(OutlinedButton, l10n.retry),
+      ),
+      findsOneWidget,
+    );
     expect(find.text(l10n.onlineNoResults), findsNothing);
-    await tester.tap(find.text(l10n.retry));
+    await tester.tap(
+      find.descendant(
+        of: verificationDialog,
+        matching: find.widgetWithText(OutlinedButton, l10n.retry),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text(l10n.sourceVerification), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
     var visits = 0;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       sourceSiteChannel,
@@ -522,17 +553,38 @@ void main() {
         };
       },
     );
-    await tester.tap(find.text(l10n.sourceOpenVerification));
+    await tester.tap(
+      find.descendant(
+        of: verificationDialog,
+        matching: find.widgetWithText(FilledButton, l10n.sourceOpenVerification),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text(l10n.sourceVerification), findsOneWidget);
-    await tester.tap(find.text(l10n.sourceOpenVerification));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.widgetWithText(FilledButton, l10n.sourceOpenVerification),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(OutlinedButton, l10n.retry),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.widgetWithText(FilledButton, l10n.sourceOpenVerification),
+    );
     await tester.pumpAndSettle();
     expect(visits, 2);
     expect(find.text('其他书'), findsWidgets);
     expect(find.text('第一本'), findsNothing);
     await tester.tap(find.byTooltip(l10n.refresh));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.sourceOpenVerification));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, l10n.sourceOpenVerification),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(visits, 3);
     expect(find.text('重试后书目'), findsOneWidget);

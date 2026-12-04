@@ -12,7 +12,6 @@ import '../../features/online/online_detail.dart';
 import '../../features/online/online_cache_page.dart';
 import '../../features/online/online_reader.dart';
 import '../../features/online/source_settings.dart';
-import '../../features/settings/local_backup_page.dart';
 import '../../features/settings/settings_page.dart';
 import '../../features/settings/tts_settings_page.dart';
 import '../../features/toc_rules/toc_rules_page.dart';
@@ -136,12 +135,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,
       path: '/mine/local-backup',
-      builder: (context, state) => const LocalBackupPage(),
+      builder: (context, state) => const WebDavSyncPage(initialTabIndex: 1),
     ),
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,
       path: '/mine/sync',
-      builder: (context, state) => const WebDavSyncPage(),
+      builder: (context, state) => WebDavSyncPage(
+        initialTabIndex: state.uri.queryParameters['tab'] == 'backup' ? 1 : 0,
+      ),
     ),
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,

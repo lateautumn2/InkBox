@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
@@ -13,6 +14,7 @@ import '../../core/widgets/md3_surface.dart';
 import '../../data/db/app_database.dart';
 import '../../data/ffi/rust_core_bridge.dart';
 import '../../data/platform/library_storage.dart';
+import '../../data/platform/platform_bridge.dart';
 import '../../data/providers/app_providers.dart';
 import 'file_import_actions.dart';
 import 'import_service.dart';
@@ -27,14 +29,17 @@ class ImportHubPage extends ConsumerStatefulWidget {
 }
 
 class _ImportHubPageState extends ConsumerState<ImportHubPage> {
+  static const _desktopWorkingUriKey = 'desktop_working_dir_uri';
+  static const _desktopWorkingNameKey = 'desktop_working_dir_name';
+
   bool _busy = false;
-  bool _foldersExpanded = false;
   String _selectedFormat = 'all';
   bool _showComicHistory = false;
   String _historyFilter = 'all'; // 'all' | 'archived' | 'on_shelf'
   List<ImportCandidate> _candidates = [];
   ImportBatchResult? _lastResult;
   String? _overwriteSource;
+  PickedDirectory? _desktopWorkingDir;
   final _historyAvailability = <String, Future<bool>>{};
   late final LibraryStorage _storage;
 
@@ -44,6 +49,39 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
   void initState() {
     super.initState();
     _storage = ref.read(libraryStorageProvider);
+    if (!_storage.requiresWorkingDirectory) {
+      unawaited(_loadDesktopWorkingDirectory());
+    }
+  }
+
+  Future<void> _loadDesktopWorkingDirectory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final uri = prefs.getString(_desktopWorkingUriKey);
+      if (uri == null || uri.isEmpty || !mounted) return;
+      final name = prefs.getString(_desktopWorkingNameKey) ?? uri;
+      setState(() {
+        _desktopWorkingDir = PickedDirectory(uri: uri, name: name);
+      });
+    } on Exception {
+      // Ignore storage initialization failures in widget tests.
+    }
+  }
+
+  Future<PickedDirectory?> _pickDesktopWorkingDirectory() async {
+    final picked = await ref.read(platformBridgeProvider).pickPersistentDirectory();
+    if (picked == null) return null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_desktopWorkingUriKey, picked.uri);
+      await prefs.setString(_desktopWorkingNameKey, picked.name);
+    } on Exception {
+      // Ignore persistence failures when SharedPreferences is unavailable.
+    }
+    if (mounted) {
+      setState(() => _desktopWorkingDir = picked);
+    }
+    return picked;
   }
 
   void _releaseDuplicates(ImportBatchResult? result) {
@@ -69,7 +107,11 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await ref.read(importServiceProvider).chooseWorkingDirectory();
+      if (_storage.requiresWorkingDirectory) {
+        await ref.read(importServiceProvider).chooseWorkingDirectory();
+      } else {
+        await _pickDesktopWorkingDirectory();
+      }
     } catch (error) {
       if (mounted) _showError(localizeError(context.l10n, error));
     } finally {
@@ -105,48 +147,37 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
     }
   }
 
-  Future<void> _scanFolders({bool chooseFolder = false}) async {
+  Future<void> _scanWorkingDirectory() async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final db = ref.read(appDatabaseProvider);
       final svc = ref.read(importServiceProvider);
-      if (chooseFolder || (await db.getWatchedFolders()).isEmpty) {
-        final folder = await svc.addWatchedDirectory();
-        if (folder == null || !mounted) return;
+      PickedDirectory? directory;
+      if (_storage.requiresWorkingDirectory) {
+        directory = await _storage.workingDirectory();
+        directory ??= await svc.chooseWorkingDirectory();
+      } else {
+        directory = _desktopWorkingDir ?? await _pickDesktopWorkingDirectory();
       }
-      final scanErrors = <String>[];
-      final scanned = await svc.scanWatchedFolders(
-        onFolderError: (folder, error) {
-          if (mounted) {
-            scanErrors.add(
-              '${folder.displayName} · ${localizeError(context.l10n, error)}',
-            );
-          }
-        },
-      );
+      if (directory == null || !mounted) return;
+      final scanned = await svc.scanDirectory(directory.uri);
       if (!mounted) return;
       setState(() {
         _candidates = scanned;
-        _foldersExpanded = true;
         _selectedFormat = 'all';
       });
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text(
-              scanErrors.isEmpty
-                  ? context.l10n.folderScanDoneToast(scanned.length)
-                  : context.l10n.folderScanFailed(scanErrors.join('\n')),
-            ),
+            content: Text(context.l10n.folderScanDoneToast(scanned.length)),
           ),
         );
     } catch (e) {
       if (!mounted) return;
       _showError(context.l10n.folderScanFailed(localizeError(context.l10n, e)));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _finishLibraryOperation();
     }
   }
 
@@ -399,7 +430,6 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
     final tokens = InkBoxTokens.of(context);
     final l10n = context.l10n;
     final health = ref.watch(coreHealthProvider);
-    final foldersAsync = ref.watch(watchedFoldersStreamProvider);
     final bookHistory = _showComicHistory
         ? const <Book>[]
         : ref.watch(bookHistoryStreamProvider).valueOrNull ?? const <Book>[];
@@ -457,10 +487,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
       return true;
     }).toList();
 
-    final actionWidgets = _buildActionsColumn(
-      tokens: tokens,
-      foldersAsync: foldersAsync,
-    );
+    final actionWidgets = _buildActionsColumn(tokens: tokens);
     final listWidgets = _buildListsColumn(
       tokens: tokens,
       visibleCandidates: visibleCandidates,
@@ -499,7 +526,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
                           color: tokens.inkPrimary,
                         ),
                         tooltip: l10n.rescanFolders,
-                        onPressed: _scanFolders,
+                        onPressed: _busy ? null : _scanWorkingDirectory,
                       ),
                     ],
                   ),
@@ -617,52 +644,47 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
     );
   }
 
-  List<Widget> _buildActionsColumn({
-    required InkBoxTokens tokens,
-    required AsyncValue<List<WatchedFolder>> foldersAsync,
-  }) {
+  List<Widget> _buildActionsColumn({required InkBoxTokens tokens}) {
     final loc = context.l10n;
     final storage = ref.watch(libraryStorageProvider);
     final workDirectory = storage.requiresWorkingDirectory
         ? ref.watch(workingDirectoryProvider).valueOrNull
-        : null;
+        : _desktopWorkingDir;
     return [
-      if (storage.requiresWorkingDirectory) ...[
-        InkCard(
-          onTap: _busy ? null : _chooseWorkingDirectory,
-          child: Row(
-            children: [
-              InkIconWidget(
-                InkIcon.folder,
-                size: 20,
-                color: tokens.accentPrimary,
+      InkCard(
+        onTap: _busy ? null : _chooseWorkingDirectory,
+        child: Row(
+          children: [
+            InkIconWidget(
+              InkIcon.folder,
+              size: 20,
+              color: tokens.accentPrimary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    loc.workingDirectoryTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    workDirectory?.name ?? loc.workingDirectoryChoose,
+                    style: TextStyle(fontSize: 12, color: tokens.inkMuted),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.workingDirectoryTitle,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      workDirectory?.name ?? loc.workingDirectoryChoose,
-                      style: TextStyle(fontSize: 12, color: tokens.inkMuted),
-                    ),
-                  ],
-                ),
-              ),
-              InkIconWidget(
-                InkIcon.chevronRight,
-                size: 15,
-                color: tokens.inkMuted,
-              ),
-            ],
-          ),
+            ),
+            InkIconWidget(
+              InkIcon.chevronRight,
+              size: 15,
+              color: tokens.inkMuted,
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
-      ],
+      ),
+      const SizedBox(height: 10),
       Row(
         children: [
           Expanded(
@@ -700,7 +722,7 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
               radius: 12,
               backgroundColor: tokens.inkMenu ? null : tokens.accentSoft,
               borderColor: tokens.inkMenu ? null : Colors.transparent,
-              onTap: () => _scanFolders(chooseFolder: true),
+              onTap: _busy ? null : _scanWorkingDirectory,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Row(
                 children: [
@@ -794,82 +816,6 @@ class _ImportHubPageState extends ConsumerState<ImportHubPage> {
             ),
           ],
         ),
-      ),
-      foldersAsync.when(
-        loading: () => const SizedBox.shrink(),
-        error: (_, _) => const SizedBox.shrink(),
-        data: (folders) {
-          if (folders.isEmpty) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: InkCard(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  InkWell(
-                    onTap: () =>
-                        setState(() => _foldersExpanded = !_foldersExpanded),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          InkIconWidget(
-                            InkIcon.folder,
-                            size: 15,
-                            color: tokens.accentPrimary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              loc.watchedFoldersTitle(folders.length),
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: tokens.inkPrimary,
-                              ),
-                            ),
-                          ),
-                          InkIconWidget(
-                            _foldersExpanded
-                                ? InkIcon.chevronDown
-                                : InkIcon.chevronRight,
-                            size: 14,
-                            color: tokens.inkMuted,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (_foldersExpanded) ...[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: folders.map((f) {
-                        return InkPillChip(
-                          label: f.displayName,
-                          leadingIcon: InkIcon.folder,
-                          onDelete: () async {
-                            try {
-                              await ref
-                                  .read(importServiceProvider)
-                                  .removeWatchedDirectory(f);
-                            } catch (error) {
-                              if (mounted) {
-                                _showError(localizeError(context.l10n, error));
-                              }
-                            }
-                          },
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
       ),
       if (_lastResult != null && !_lastResult!.isEmpty) ...[
         const SizedBox(height: 10),

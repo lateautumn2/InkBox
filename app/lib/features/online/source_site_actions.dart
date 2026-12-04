@@ -51,6 +51,134 @@ Future<SourceBrowserOutcome> _openWebsite(
   );
 }
 
+final _activeVerificationDialogs = Expando<bool>('activeVerificationDialog');
+
+enum _VerificationDialogAction { verify, retry }
+
+/// Opens the site verification browser flow for [verification] and runs
+/// [retry] on success.
+Future<void> verifySourceVerification(
+  BuildContext context,
+  OnlineSource source,
+  SourceVerificationRequired verification,
+  VoidCallback? retry,
+) async {
+  final canRead = verification.method.toUpperCase() == 'GET';
+  try {
+    final result = await _openWebsite(
+      context,
+      source,
+      verification.uri,
+      mode: canRead
+          ? SourceBrowserMode.verification
+          : SourceBrowserMode.browse,
+      doneLabel: context.l10n.sourceReturnRetry,
+      requestUri: verification.requestUri,
+      headers: verification.headers,
+    );
+    if (!context.mounted || retry == null) return;
+    if (result.hasSessionData) {
+      await syncCapturedWebViewCookies(
+        _resolveSessionStore(context, source),
+        source,
+        result.finalUrl ?? verification.uri.toString(),
+        result.cookies,
+        fallbackUrl: verification.uri.toString(),
+        fallbackCookies: result.urlCookies,
+        userAgent: result.userAgent,
+      );
+    }
+    if (!context.mounted) return;
+    if (result.html case final html?) {
+      final responseUrl = result.responseUrl;
+      final responseUri = responseUrl == null
+          ? verification.uri
+          : Uri.tryParse(responseUrl);
+      if (!canRead ||
+          responseUri == null ||
+          !responseUri.isScheme('https') ||
+          responseUri.userInfo.isNotEmpty ||
+          (responseUri.hasPort && responseUri.port != 443)) {
+        _notice(context, context.l10n.sourceVerificationPageNotReady);
+        return;
+      }
+      ManualSourcePage(
+        source,
+        responseUri,
+        html,
+        requestUri: verification.requestUri,
+      ).retry(retry, continuation: verification);
+    } else if (result.retry) {
+      retry();
+    }
+  } on PlatformException catch (error) {
+    if (context.mounted) _websiteError(context, error);
+  } on MissingPluginException {
+    if (context.mounted) {
+      _notice(context, context.l10n.sourceUnavailable);
+    }
+  }
+}
+
+/// Prompts the user in an MD3 dialog when [verification] is triggered.
+Future<void> showSourceVerificationDialog(
+  BuildContext context, {
+  required OnlineSource source,
+  required SourceVerificationRequired verification,
+  required VoidCallback? retry,
+}) async {
+  if (!context.mounted) return;
+  final navigator = Navigator.maybeOf(context);
+  if (navigator == null || _activeVerificationDialogs[navigator] == true) {
+    return;
+  }
+  _activeVerificationDialogs[navigator] = true;
+  final l10n = context.l10n;
+  final host = verification.uri.host;
+  final target = host.isNotEmpty ? host : verification.uri.toString();
+  _VerificationDialogAction? action;
+  try {
+    action = await showDialog<_VerificationDialogAction>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.sourceVerification),
+        content: Text('${source.name} · $target'),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: Text(l10n.cancel),
+          ),
+          OutlinedButton(
+            onPressed: retry == null
+                ? null
+                : () => Navigator.of(dialog).pop(
+                      _VerificationDialogAction.retry,
+                    ),
+            child: Text(l10n.retry),
+          ),
+          FilledButton(
+            onPressed: retry == null
+                ? null
+                : () => Navigator.of(dialog).pop(
+                      _VerificationDialogAction.verify,
+                    ),
+            child: Text(l10n.sourceOpenVerification),
+          ),
+        ],
+      ),
+    );
+  } finally {
+    _activeVerificationDialogs[navigator] = false;
+  }
+  if (!context.mounted || action == null) return;
+  switch (action) {
+    case _VerificationDialogAction.verify:
+      await verifySourceVerification(context, source, verification, retry);
+    case _VerificationDialogAction.retry:
+      retry?.call();
+  }
+}
+
 class SourceFailureActions extends StatelessWidget {
   const SourceFailureActions({
     super.key,
@@ -62,87 +190,34 @@ class SourceFailureActions extends StatelessWidget {
   final Object error;
   final VoidCallback? retry;
 
-  Future<void> _verify(
-    BuildContext context,
-    SourceVerificationRequired verification,
-  ) async {
-    final canRead = verification.method.toUpperCase() == 'GET';
-    try {
-      final result = await _openWebsite(
-        context,
-        source,
-        verification.uri,
-        mode: canRead
-            ? SourceBrowserMode.verification
-            : SourceBrowserMode.browse,
-        doneLabel: context.l10n.sourceReturnRetry,
-        requestUri: verification.requestUri,
-        headers: verification.headers,
-      );
-      if (!context.mounted || retry == null) return;
-      if (result.hasSessionData) {
-        await syncCapturedWebViewCookies(
-          _resolveSessionStore(context, source),
-          source,
-          result.finalUrl ?? verification.uri.toString(),
-          result.cookies,
-          fallbackUrl: verification.uri.toString(),
-          fallbackCookies: result.urlCookies,
-          userAgent: result.userAgent,
-        );
-      }
-      if (!context.mounted) return;
-      if (result.html case final html?) {
-        final responseUrl = result.responseUrl;
-        final responseUri = responseUrl == null
-            ? verification.uri
-            : Uri.tryParse(responseUrl);
-        if (!canRead ||
-            responseUri == null ||
-            !responseUri.isScheme('https') ||
-            responseUri.userInfo.isNotEmpty ||
-            (responseUri.hasPort && responseUri.port != 443)) {
-          _notice(context, context.l10n.sourceVerificationPageNotReady);
-          return;
-        }
-        ManualSourcePage(
-          source,
-          responseUri,
-          html,
-          requestUri: verification.requestUri,
-        ).retry(retry!, continuation: verification);
-      } else if (result.retry) {
-        retry!();
-      }
-    } on PlatformException catch (error) {
-      if (context.mounted) _websiteError(context, error);
-    } on MissingPluginException {
-      if (context.mounted) {
-        _notice(context, context.l10n.sourceUnavailable);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (error case final SourceVerificationRequired verification) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          TextButton(
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              minimumSize: const Size(40, 40),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
             onPressed: retry == null
                 ? null
-                : () => _verify(context, verification),
+                : () => verifySourceVerification(
+                      context,
+                      source,
+                      verification,
+                      retry,
+                    ),
             child: Text(context.l10n.sourceOpenVerification),
           ),
-          TextButton(
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              minimumSize: const Size(40, 40),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
             onPressed: retry,
             child: Text(context.l10n.retry),
@@ -150,7 +225,15 @@ class SourceFailureActions extends StatelessWidget {
         ],
       );
     }
-    return TextButton(onPressed: retry, child: Text(context.l10n.retry));
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        minimumSize: const Size(0, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+      ),
+      onPressed: retry,
+      child: Text(context.l10n.retry),
+    );
   }
 }
 

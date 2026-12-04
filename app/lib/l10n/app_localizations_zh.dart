@@ -10,6 +10,23 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get syncAndBackupTitle => '同步与备份';
+
+  @override
+  String get sourceFilterCategory => '书源类别';
+
+  @override
+  String get sourceFilterStatus => '书源状态';
+
+  @override
+  String get sourceDisabledOnly => '已停用';
+
+  @override
+  String sourceDeleteConfirm(Object name) {
+    return '确定删除书源「$name」？此书源的登录状态和缓存将清除。没有其他书源的书籍会从在线书架移除，并失去阅读进度。';
+  }
+
+  @override
   String get sourcePickerHint => '搜索书源、分组或网址';
 
   @override
@@ -1093,7 +1110,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pickLocalFiles => '选择本地文件';
 
   @override
-  String get addAndScanFolder => '选择并扫描目录';
+  String get addAndScanFolder => '扫描工作目录';
 
   @override
   String get importOptions => '导入选项';

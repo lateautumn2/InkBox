@@ -10,6 +10,23 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get syncAndBackupTitle => '同期とバックアップ';
+
+  @override
+  String get sourceFilterCategory => '種別';
+
+  @override
+  String get sourceFilterStatus => '状態';
+
+  @override
+  String get sourceDisabledOnly => '無効';
+
+  @override
+  String sourceDeleteConfirm(Object name) {
+    return '書源「$name」を削除しますか？この書源のログイン情報とキャッシュが削除されます。他の書源がない本はオンライン本棚から削除され、読書進捗も失われます。';
+  }
+
+  @override
   String get sourcePickerHint => '書籍ソース名・グループ・サイトを検索';
 
   @override
@@ -1096,7 +1113,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pickLocalFiles => 'ファイルを選択';
 
   @override
-  String get addAndScanFolder => 'フォルダを選んでスキャン';
+  String get addAndScanFolder => '作業フォルダをスキャン';
 
   @override
   String get importOptions => '取込オプション';

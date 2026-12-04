@@ -1,4 +1,14 @@
 {
+  "syncAndBackupTitle": "同期とバックアップ",
+  "sourceFilterCategory": "種別",
+  "sourceFilterStatus": "状態",
+  "sourceDisabledOnly": "無効",
+  "sourceDeleteConfirm": "書源「{name}」を削除しますか？この書源のログイン情報とキャッシュが削除されます。他の書源がない本はオンライン本棚から削除され、読書進捗も失われます。",
+  "@sourceDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "sourcePickerHint": "書籍ソース名・グループ・サイトを検索",
   "sourceOrderImported": "インポート順",
   "sourceOrderName": "ソース名順",
@@ -336,7 +346,7 @@
   "supportedFormatsManga": "マンガ：{formats}",
   "supportedFormatsImageFolder": "画像フォルダ",
   "pickLocalFiles": "ファイルを選択",
-  "addAndScanFolder": "フォルダを選んでスキャン",
+  "addAndScanFolder": "作業フォルダをスキャン",
   "importOptions": "取込オプション",
   "smartAutoClassify": "書籍・マンガを自動振分け",
   "overwriteDuplicates": "重複ファイルを上書き",

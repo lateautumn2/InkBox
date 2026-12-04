@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -11,14 +12,27 @@ import '../../data/platform/platform_bridge.dart';
 import '../../data/providers/app_providers.dart';
 import 'local_backup_service.dart';
 
-class LocalBackupPage extends ConsumerStatefulWidget {
+class LocalBackupPage extends StatelessWidget {
   const LocalBackupPage({super.key});
 
   @override
-  ConsumerState<LocalBackupPage> createState() => _LocalBackupPageState();
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.localBackupTitle)),
+      body: const LocalBackupBody(),
+    );
+  }
 }
 
-class _LocalBackupPageState extends ConsumerState<LocalBackupPage> {
+class LocalBackupBody extends ConsumerStatefulWidget {
+  const LocalBackupBody({super.key});
+
+  @override
+  ConsumerState<LocalBackupBody> createState() => _LocalBackupBodyState();
+}
+
+class _LocalBackupBodyState extends ConsumerState<LocalBackupBody> {
   bool _busy = false;
 
   Future<void> _transfer({required bool export}) async {
@@ -40,6 +54,35 @@ class _LocalBackupPageState extends ConsumerState<LocalBackupPage> {
           .split('.')
           .first;
       final name = 'InkBox_$stamp.zip';
+      if (!Platform.isAndroid) {
+        if (export) {
+          final save = await getSaveLocation(
+            suggestedName: name,
+            acceptedTypeGroups: const [
+              XTypeGroup(label: 'ZIP', extensions: ['zip']),
+            ],
+          );
+          if (save == null) return;
+          await service.exportTo(File(save.path));
+          _showMessage(l10n.localBackupExported);
+        } else {
+          final picked = await openFile(
+            acceptedTypeGroups: const [
+              XTypeGroup(label: 'ZIP', extensions: ['zip']),
+            ],
+          );
+          if (picked == null) return;
+          final result = await service.importFrom(File(picked.path));
+          _showMessage(
+            l10n.localBackupImported(
+              result.books,
+              result.comics,
+              result.skipped,
+            ),
+          );
+        }
+        return;
+      }
       if (export) {
         destination = await MethodChannelPlatformBridge.pickLocalBackupExport(
           name,
@@ -104,31 +147,28 @@ class _LocalBackupPageState extends ConsumerState<LocalBackupPage> {
     final l10n = context.l10n;
     return PopScope(
       canPop: !_busy,
-      child: Scaffold(
-        appBar: AppBar(title: Text(l10n.localBackupTitle)),
-        body: ResponsiveConstrainedBody(
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Text(l10n.localBackupDescription),
+      child: ResponsiveConstrainedBody(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(l10n.localBackupDescription),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _busy ? null : () => _transfer(export: true),
+              icon: const Icon(Icons.save_alt),
+              label: Text(l10n.localBackupExport),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => _transfer(export: false),
+              icon: const Icon(Icons.file_open_outlined),
+              label: Text(l10n.localBackupImport),
+            ),
+            if (_busy) ...[
               const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _busy ? null : () => _transfer(export: true),
-                icon: const Icon(Icons.save_alt),
-                label: Text(l10n.localBackupExport),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _transfer(export: false),
-                icon: const Icon(Icons.file_open_outlined),
-                label: Text(l10n.localBackupImport),
-              ),
-              if (_busy) ...[
-                const SizedBox(height: 16),
-                const LinearProgressIndicator(),
-              ],
+              const LinearProgressIndicator(),
             ],
-          ),
+          ],
         ),
       ),
     );

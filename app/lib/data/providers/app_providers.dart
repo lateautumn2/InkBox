@@ -98,10 +98,6 @@ final tocRulesStreamProvider = StreamProvider<List<TocRule>>((ref) {
   return ref.watch(appDatabaseProvider).watchTocRules();
 });
 
-final watchedFoldersStreamProvider = StreamProvider<List<WatchedFolder>>((ref) {
-  return ref.watch(appDatabaseProvider).watchWatchedFolders();
-});
-
 final mangaChaptersStreamProvider = StreamProvider.autoDispose
     .family<List<MangaChapter>, int>((ref, mangaId) {
       return ref.watch(appDatabaseProvider).watchChaptersForManga(mangaId);

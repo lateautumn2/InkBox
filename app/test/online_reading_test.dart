@@ -823,4 +823,106 @@ void main() {
       expect(decodeSourceText([0xc4, 0xe3, 0xba, 0xc3], charset: 'gbk'), '你好');
     },
   );
+
+  test('deleteSource cleans up catalogs, chapters, states, images and orphaned works', () async {
+    final source = await _add(library, qingyueHtml);
+    final workId = await db
+        .into(db.onlineWorks)
+        .insert(
+          OnlineWorksCompanion.insert(
+            title: 'Orphan Work',
+            author: 'Tester',
+            onShelf: const Value(true),
+          ),
+        );
+    final editionId = await db
+        .into(db.onlineEditions)
+        .insert(
+          OnlineEditionsCompanion.insert(
+            workId: workId,
+            sourceId: source.id,
+            nativeId: 'orphan-1',
+            metadata: '{}',
+          ),
+        );
+    await (db.update(db.onlineWorks)..where((row) => row.id.equals(workId)))
+        .write(OnlineWorksCompanion(currentEdition: Value(editionId)));
+    await db
+        .into(db.onlineCatalogs)
+        .insert(
+          OnlineCatalogsCompanion.insert(
+            editionId: editionId,
+            revision: 1,
+            chapters: '[]',
+          ),
+        );
+    await db
+        .into(db.onlineCachedChapters)
+        .insert(
+          OnlineCachedChaptersCompanion.insert(
+            editionId: editionId,
+            revision: 1,
+            nativeId: 'ch1',
+            content: 'Body',
+          ),
+        );
+    await db
+        .into(db.onlineSourceStates)
+        .insert(
+          OnlineSourceStatesCompanion.insert(
+            sourceKey: '${source.engine}:${source.identity}',
+            sourceId: source.id,
+            kind: 'auth',
+            itemKey: 'token',
+            value: 'secret',
+          ),
+        );
+
+    await library.deleteSource(source.id);
+
+    expect(await db.select(db.onlineSources).get(), isEmpty);
+    expect(await db.select(db.onlineEditions).get(), isEmpty);
+    expect(await db.select(db.onlineCatalogs).get(), isEmpty);
+    expect(await db.select(db.onlineCachedChapters).get(), isEmpty);
+    expect(await db.select(db.onlineWorks).get(), isEmpty);
+    expect(await db.select(db.onlineSourceStates).get(), isEmpty);
+  });
+
+  test('removing the active source does not transfer its text offset', () async {
+    final oldSource = await _add(library, legadoFixture);
+    final fallback = await _add(library, qingyueIndex());
+    final workId = await db.into(db.onlineWorks).insert(
+      OnlineWorksCompanion.insert(
+        title: 'Multi-source work',
+        author: 'Fixture',
+        onShelf: const Value(true),
+        chapterId: const Value('shared-native-id'),
+        charOffset: const Value(27),
+        locationRevision: Value(oldSource.revision),
+        progress: const Value(0.4),
+      ),
+    );
+    Future<int> edition(OnlineSource source) => db.into(db.onlineEditions).insert(
+      OnlineEditionsCompanion.insert(
+        workId: workId,
+        sourceId: source.id,
+        nativeId: 'book',
+        metadata: '{}',
+      ),
+    );
+    final oldEdition = await edition(oldSource);
+    final fallbackEdition = await edition(fallback);
+    await (db.update(db.onlineWorks)..where((row) => row.id.equals(workId)))
+        .write(OnlineWorksCompanion(currentEdition: Value(oldEdition)));
+
+    await library.deleteSource(oldSource.id);
+
+    final work = await library.workById(workId);
+    expect(work.onShelf, isTrue);
+    expect(work.currentEdition, fallbackEdition);
+    expect(work.chapterId, isNull);
+    expect(work.locationRevision, isNull);
+    expect(work.charOffset, 0);
+    expect(work.progress, 0.4);
+  });
 }

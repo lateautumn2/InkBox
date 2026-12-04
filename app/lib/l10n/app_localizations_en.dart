@@ -10,6 +10,23 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get syncAndBackupTitle => 'Sync & Backup';
+
+  @override
+  String get sourceFilterCategory => 'Category';
+
+  @override
+  String get sourceFilterStatus => 'Status';
+
+  @override
+  String get sourceDisabledOnly => 'Disabled';
+
+  @override
+  String sourceDeleteConfirm(Object name) {
+    return 'Delete source \"$name\"? Its login data and cache will be cleared. Books without another source will be removed from the online shelf along with their reading progress.';
+  }
+
+  @override
   String get sourcePickerHint => 'Search names, groups or sites';
 
   @override
@@ -1109,7 +1126,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickLocalFiles => 'Pick Files';
 
   @override
-  String get addAndScanFolder => 'Choose Scan Folder';
+  String get addAndScanFolder => 'Scan Working Folder';
 
   @override
   String get importOptions => 'Options';

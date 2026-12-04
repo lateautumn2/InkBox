@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,51 +124,6 @@ class _MinePageState extends ConsumerState<MinePage> {
             child: ListView(
               padding: EdgeInsets.fromLTRB(14, 6, 14, bottomPad),
               children: [
-                _SectionLabel(l10n.settingsLibraryManagement),
-                InkCard(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(
-                    children: [
-                      _MineMenuTile(
-                        icon: InkIcon.importTray,
-                        title: l10n.settingsImportManagement,
-                        onTap: () => context.push('/settings/import'),
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 54,
-                        color: tokens.subtleBorder,
-                      ),
-                      _MineMenuTile(
-                        icon: InkIcon.online,
-                        title: l10n.settingsSourceManagement,
-                        onTap: () => context.push('/settings/sources'),
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 54,
-                        color: tokens.subtleBorder,
-                      ),
-                      _MineMenuTile(
-                        icon: InkIcon.gear,
-                        title: l10n.onlineCacheSourceSettings,
-                        onTap: () =>
-                            context.push('/settings/source-preferences'),
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 54,
-                        color: tokens.subtleBorder,
-                      ),
-                      _MineMenuTile(
-                        icon: InkIcon.folder,
-                        title: l10n.onlineCacheTitle,
-                        onTap: () => context.push('/settings/cache'),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
                 _SectionLabel(l10n.sectionReadingSync),
                 InkCard(
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -235,28 +188,60 @@ class _MinePageState extends ConsumerState<MinePage> {
                       ),
                       _MineMenuTile(
                         icon: InkIcon.syncCloud,
-                        title: l10n.webdavMenuTitle,
+                        title: l10n.syncAndBackupTitle,
                         subtitle: _webdavCfg.isConfigured
                             ? '${_webdavCfg.presetName} · ${_webdavCfg.remoteRoot}'
-                            : l10n.webdavUnconfigured,
+                            : l10n.localBackupSummary,
                         onTap: () async {
                           await context.push('/mine/sync');
                           await _loadWebDavSummary();
                         },
                       ),
-                      if (Platform.isAndroid) ...[
-                        Divider(
-                          height: 1,
-                          indent: 54,
-                          color: tokens.subtleBorder,
-                        ),
-                        _MineMenuTile(
-                          icon: InkIcon.file,
-                          title: l10n.localBackupTitle,
-                          subtitle: l10n.localBackupSummary,
-                          onTap: () => context.push('/mine/local-backup'),
-                        ),
-                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _SectionLabel(l10n.settingsLibraryManagement),
+                InkCard(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      _MineMenuTile(
+                        icon: InkIcon.importTray,
+                        title: l10n.settingsImportManagement,
+                        onTap: () => context.push('/settings/import'),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 54,
+                        color: tokens.subtleBorder,
+                      ),
+                      _MineMenuTile(
+                        icon: InkIcon.online,
+                        title: l10n.settingsSourceManagement,
+                        onTap: () => context.push('/settings/sources'),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 54,
+                        color: tokens.subtleBorder,
+                      ),
+                      _MineMenuTile(
+                        icon: InkIcon.gear,
+                        title: l10n.onlineCacheSourceSettings,
+                        onTap: () =>
+                            context.push('/settings/source-preferences'),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 54,
+                        color: tokens.subtleBorder,
+                      ),
+                      _MineMenuTile(
+                        icon: InkIcon.folder,
+                        title: l10n.onlineCacheTitle,
+                        onTap: () => context.push('/settings/cache'),
+                      ),
                     ],
                   ),
                 ),

@@ -100,6 +100,36 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @syncAndBackupTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步与备份'**
+  String get syncAndBackupTitle;
+
+  /// No description provided for @sourceFilterCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源类别'**
+  String get sourceFilterCategory;
+
+  /// No description provided for @sourceFilterStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源状态'**
+  String get sourceFilterStatus;
+
+  /// No description provided for @sourceDisabledOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get sourceDisabledOnly;
+
+  /// No description provided for @sourceDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定删除书源「{name}」？此书源的登录状态和缓存将清除。没有其他书源的书籍会从在线书架移除，并失去阅读进度。'**
+  String sourceDeleteConfirm(Object name);
+
   /// No description provided for @sourcePickerHint.
   ///
   /// In zh, this message translates to:
@@ -2083,7 +2113,7 @@ abstract class AppLocalizations {
   /// No description provided for @addAndScanFolder.
   ///
   /// In zh, this message translates to:
-  /// **'选择并扫描目录'**
+  /// **'扫描工作目录'**
   String get addAndScanFolder;
 
   /// No description provided for @importOptions.

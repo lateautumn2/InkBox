@@ -142,6 +142,16 @@ class _OnlineReaderPageState extends ConsumerState<OnlineReaderPage> {
             retry: retry,
           )
         : null,
+    onSourceError: (error, retry) {
+      if (error is SourceVerificationRequired) {
+        showSourceVerificationDialog(
+          context,
+          source: _session._source,
+          verification: error,
+          retry: retry,
+        );
+      }
+    },
   );
 }
 

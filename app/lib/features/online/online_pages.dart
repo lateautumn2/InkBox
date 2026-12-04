@@ -438,6 +438,8 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
   var _query = '';
   bool? _hasImportedSources;
   SearchCancellation? _cancel;
+  Completer<void>? _searchBatchDone;
+  int _queryGeneration = 0;
   // null follows every enabled searchable source, including future imports.
   Set<int>? _sourceIds;
   int _total = 0, _done = 0;
@@ -478,6 +480,7 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
     final query = reset ? submittedQuery ?? _input.text.trim() : _query;
     if (query.isEmpty) return;
     if (reset) {
+      _queryGeneration++;
       _cancel?.cancel();
       _query = query;
       _hasImportedSources = null;
@@ -487,11 +490,22 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
       _done = 0;
       _total = 0;
     } else if (_cancel != null) {
+      final pending = _searchBatchDone;
+      if (retry == null || pending == null) return;
+      final generation = _queryGeneration;
+      await pending.future;
+      if (!mounted || generation != _queryGeneration || _cancel != null) {
+        return;
+      }
+      await _search(reset: false, retry: retry);
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
     final library = ref.read(onlineLibraryProvider);
     final cancel = SearchCancellation();
+    final done = Completer<void>();
+    final generation = _queryGeneration;
+    _searchBatchDone = done;
     setState(() => _cancel = cancel);
     try {
       final all = await library.sources();
@@ -546,14 +560,38 @@ class _OnlineSearchPageState extends ConsumerState<OnlineSearchPage> {
               _nextPage[result.source.id] = entry.key + 1;
             }
           });
+          if (result.error case final SourceVerificationRequired verification) {
+            final target = result.source;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted ||
+                  generation != _queryGeneration ||
+                  !identical(_statuses[target.id], result) ||
+                  ModalRoute.of(context)?.isCurrent == false) {
+                return;
+              }
+              showSourceVerificationDialog(
+                context,
+                source: target,
+                verification: verification,
+                retry: () {
+                  if (generation == _queryGeneration) {
+                    _search(reset: false, retry: target);
+                  }
+                },
+              );
+            });
+          }
         });
       }
     } finally {
+      if (identical(_searchBatchDone, done)) _searchBatchDone = null;
       if (mounted && identical(_cancel, cancel)) setState(() => _cancel = null);
+      done.complete();
     }
   }
 
   void _stop() {
+    _queryGeneration++;
     _cancel?.cancel();
     setState(() => _cancel = null);
   }
@@ -1325,14 +1363,33 @@ class _DiscoverResultsState extends ConsumerState<_DiscoverResults> {
       }
     } catch (error) {
       if (mounted && identical(_cancel, cancel)) {
+        void retry() => _applyControl(entry);
         setState(() {
           _error = error;
-          _retry = () => _applyControl(entry);
+          _retry = retry;
         });
+        if (error is SourceVerificationRequired) {
+          _promptVerification(error, retry);
+        }
       }
     } finally {
       if (mounted && identical(_cancel, cancel)) setState(() => _cancel = null);
     }
+  }
+
+  void _promptVerification(
+    SourceVerificationRequired verification,
+    VoidCallback? retry,
+  ) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showSourceVerificationDialog(
+        context,
+        source: widget.source,
+        verification: verification,
+        retry: retry,
+      );
+    });
   }
 
   Future<void> _load({
@@ -1443,10 +1500,14 @@ class _DiscoverResultsState extends ConsumerState<_DiscoverResults> {
       }
     } catch (err) {
       if (mounted && identical(cancel, _cancel)) {
+        void retry() => _load(value: value, next: next);
         setState(() {
           _error = err;
-          _retry = () => _load(value: value, next: next);
+          _retry = retry;
         });
+        if (err is SourceVerificationRequired) {
+          _promptVerification(err, retry);
+        }
       }
     } finally {
       if (mounted && identical(cancel, _cancel)) setState(() => _cancel = null);
@@ -1592,17 +1653,32 @@ class _DiscoverResultsState extends ConsumerState<_DiscoverResults> {
         ],
         if (_cancel != null) const LinearProgressIndicator(),
         if (_error case final error?)
-          ListTile(
-            title: Text(
-              error is SourceException
-                  ? sourceStatus(context, error.kind.name)
-                  : l10n.sourceInvalid,
-            ),
-            subtitle: Text(sourceErrorText(context, error)),
-            trailing: SourceFailureActions(
-              source: widget.source,
-              error: error,
-              retry: _retry,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: InkCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    error is SourceException
+                        ? sourceStatus(context, error.kind.name)
+                        : l10n.sourceInvalid,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    sourceErrorText(context, error),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 10),
+                  SourceFailureActions(
+                    source: widget.source,
+                    error: error,
+                    retry: _retry,
+                  ),
+                ],
+              ),
             ),
           ),
         if ((_current != null || _groups.isEmpty) &&

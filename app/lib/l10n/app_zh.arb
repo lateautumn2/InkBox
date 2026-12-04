@@ -1,4 +1,14 @@
 {
+  "syncAndBackupTitle": "同步与备份",
+  "sourceFilterCategory": "书源类别",
+  "sourceFilterStatus": "书源状态",
+  "sourceDisabledOnly": "已停用",
+  "sourceDeleteConfirm": "确定删除书源「{name}」？此书源的登录状态和缓存将清除。没有其他书源的书籍会从在线书架移除，并失去阅读进度。",
+  "@sourceDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "sourcePickerHint": "搜索书源、分组或网址",
   "sourceOrderImported": "导入顺序",
   "sourceOrderName": "书源名称",
@@ -534,7 +544,7 @@
   },
   "supportedFormatsImageFolder": "图片文件夹",
   "pickLocalFiles": "选择本地文件",
-  "addAndScanFolder": "选择并扫描目录",
+  "addAndScanFolder": "扫描工作目录",
   "importOptions": "导入选项",
   "smartAutoClassify": "智能分拣书漫",
   "overwriteDuplicates": "覆盖已存在文件",

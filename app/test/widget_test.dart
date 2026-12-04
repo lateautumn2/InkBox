@@ -565,6 +565,9 @@ void main() {
         expect(find.text('导入管理'), findsOneWidget);
         expect(find.text('导入中心'), findsNothing);
         expect(find.text('导入历史 (0)'), findsOneWidget);
+        expect(find.text('工作目录'), findsOneWidget);
+        expect(find.text('扫描工作目录'), findsOneWidget);
+        expect(find.textContaining('监听目录'), findsNothing);
         expect(find.byTooltip('支持格式'), findsOneWidget);
         expect(find.textContaining('解析内核已就绪'), findsNothing);
         expect(find.textContaining('特性：'), findsNothing);
@@ -576,8 +579,8 @@ void main() {
         expect(appRouter.routeInformationProvider.value.uri.path, '/settings');
         expect(find.text('通用'), findsNothing);
         expect(find.text('书架管理'), findsOneWidget);
-        expect(tester.getTopLeft(find.text('书架管理')).dy,
-            lessThan(tester.getTopLeft(find.text('阅读与同步')).dy));
+        expect(tester.getTopLeft(find.text('阅读与同步')).dy,
+            lessThan(tester.getTopLeft(find.text('书架管理')).dy));
         expect(find.text('缓存管理'), findsOneWidget);
         expect(find.text('书源设置'), findsOneWidget);
         await tester.tap(find.text('书源设置'));
@@ -597,7 +600,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('多书架管理'), findsNothing);
         expect(find.text('TTS 语音朗读'), findsOneWidget);
-        expect(find.text('WebDAV 同步'), findsOneWidget);
+        expect(find.text('同步与备份'), findsOneWidget);
         expect(find.text('TXT 目录规则'), findsOneWidget);
         expect(find.text('琉璃'), findsNothing);
         expect(find.text('自定义书架分类'), findsNothing);
@@ -722,22 +725,88 @@ void main() {
         await tester.tap(find.text('取消'));
         await tester.pumpAndSettle();
 
-        // Navigate back to Mine and enter WebDAV Sync.
+        // Navigate back to Mine and enter merged Sync & Backup.
         await tester.tap(find.byType(InkCircleButton).first);
         await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('WebDAV 同步'));
+        await tester.ensureVisible(find.text('同步与备份'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('WebDAV 同步'));
+        await tester.tap(find.text('同步与备份'));
         await tester.pumpAndSettle();
+        expect(find.text('同步与备份'), findsWidgets);
+        expect(find.text('WebDAV 同步'), findsOneWidget);
+        expect(find.text('本地备份'), findsOneWidget);
         expect(find.text('WebDAV 同步中心'), findsOneWidget);
         expect(find.textContaining('体验多端进度冲突决策弹窗'), findsNothing);
         expect(find.byTooltip('主题预设'), findsNothing);
+        await tester.tap(find.text('本地备份'));
+        await tester.pumpAndSettle();
+        expect(find.text('导出备份'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(seconds: 1));
         await tester.runAsync(() => db.close());
       },
     );
+
+    testWidgets('source management splits category/status filters and deletes sources', (tester) async {
+      final db = AppDatabase.inMemory();
+      final transport = OnlineFixtureTransport();
+      final library = OnlineLibrary(db, SourceImporter(transport), {
+        SourceEngineKind.legado: LegadoEngine(transport, AndroidSourceScriptRuntime()),
+      });
+      await tester.runAsync(() async {
+        final cancel = SearchCancellation();
+        final legadoPreview = await library.importer.preview(legadoFixture, cancel);
+        final qingyuePreview = await library.importer.preview(qingyueHtml, cancel);
+        await library.importSources([
+          ...legadoPreview.sources,
+          ...qingyuePreview.sources,
+        ]);
+        final sources = await library.sources();
+        await library.setEnabled(sources.last.id, false);
+      });
+
+      appRouter.go('/settings/sources');
+      await tester.pumpWidget(ProviderScope(overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        sourceTransportProvider.overrideWithValue(transport),
+        platformBridgeProvider.overrideWithValue(_WidgetTestPlatformBridge()),
+        rustCoreProvider.overrideWithValue(null),
+        onlineLibraryProvider.overrideWithValue(library),
+      ], child: const InkBoxApp()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('书源类别'), findsOneWidget);
+      expect(find.text('书源状态'), findsOneWidget);
+      expect(find.text('已停用'), findsOneWidget);
+      expect(find.text('Fixture Legado'), findsOneWidget);
+      expect(find.text('Fixture Qingyue'), findsOneWidget);
+
+      await tester.tap(find.text('Legado').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Fixture Legado'), findsOneWidget);
+      expect(find.text('Fixture Qingyue'), findsNothing);
+
+      await tester.tap(find.text('全部').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('已停用'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fixture Legado'), findsNothing);
+      expect(find.text('Fixture Qingyue'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('删除'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('删除'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.descendant(of: find.byType(FilledButton), matching: find.text('删除')));
+      await tester.pumpAndSettle();
+      expect(find.text('Fixture Qingyue'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(() => db.close());
+    });
   });
 }

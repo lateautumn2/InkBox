@@ -307,13 +307,12 @@ class ImportService {
     final books = await db.getAllBooks(includeArchived: true);
     final mangas = await db.getAllMangas(includeArchived: true);
     final chapters = await db.select(db.mangaChapters).get();
-    final watched = await db.getWatchedFolders();
     try {
       await storage.pruneWorkingDirectories([
         ...books.map((book) => book.filePath),
         ...mangas.map((manga) => manga.rootPath),
         ...chapters.map((chapter) => chapter.sourcePath),
-      ], watched.map((folder) => folder.uriOrPath).toList());
+      ], const []);
     } on Exception {
       // Retain access if the provider cannot release an unused permission.
     }
@@ -900,86 +899,54 @@ class ImportService {
     );
   }
 
-  Future<WatchedFolder?> addWatchedDirectory() async {
-    final picked = await platform.pickPersistentDirectory();
-    if (picked == null) return null;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final id = await db.upsertWatchedFolder(
-      WatchedFoldersCompanion.insert(
-        uriOrPath: picked.uri,
-        displayName: picked.name,
-        lastScannedAtMs: Value(now),
-      ),
-    );
-    return WatchedFolder(
-      id: id,
-      uriOrPath: picked.uri,
-      displayName: picked.name,
-      defaultKind: 'auto',
-      lastScannedAtMs: now,
-    );
-  }
-
-  Future<void> removeWatchedDirectory(WatchedFolder folder) async {
-    await db.deleteWatchedFolder(folder.id);
-    await storage.releaseWatchedDirectory(folder.uriOrPath);
-  }
-
-  Future<List<ImportCandidate>> scanWatchedFolders({
-    void Function(WatchedFolder, Object)? onFolderError,
-  }) async {
-    final folders = await db.getWatchedFolders();
+  /// Scans the given working directory URI or filesystem path for importable
+  /// books and comics, skipping files already managed in the active library.
+  Future<List<ImportCandidate>> scanDirectory(String uriOrPath) async {
+    final activePaths = <String>{
+      for (final book in await db.getAllBooks()) book.filePath,
+      for (final manga in await db.getAllMangas()) manga.rootPath,
+      for (final ch in await db.select(db.mangaChapters).get()) ch.sourcePath,
+    };
     final found = <ImportCandidate>[];
 
-    for (final folder in folders) {
-      if (folder.uriOrPath.startsWith('content://')) {
-        final List<ScannedTreeFile> items;
-        try {
-          items = await platform.scanPersistentDirectory(folder.uriOrPath);
-        } catch (error) {
-          if (onFolderError == null) rethrow;
-          onFolderError(folder, error);
-          continue;
-        }
-        for (final item in items) {
-          final kind = classifyExtension(item.name);
-          if (kind == 'unknown') continue;
-          found.add(
-            ImportCandidate(
-              uriOrPath: item.uri,
-              name: item.name,
-              ext: item.ext.toUpperCase(),
-              sizeBytes: item.size,
-              targetKind: kind,
-              isSafUri: true,
-            ),
-          );
-        }
-      } else if (await Directory(folder.uriOrPath).exists()) {
-        try {
-          await for (final ent in Directory(
-            folder.uriOrPath,
-          ).list(recursive: true, followLinks: false)) {
-            if (ent is! File) continue;
-            final name = p.basename(ent.path);
-            final kind = classifyExtension(name);
-            if (kind == 'unknown') continue;
-            found.add(
-              ImportCandidate(
-                uriOrPath: ent.path,
-                name: name,
-                ext: p.extension(name).replaceFirst('.', '').toUpperCase(),
-                sizeBytes: await ent.length(),
-                targetKind: kind,
-                isSafUri: false,
-              ),
-            );
-          }
-        } on FileSystemException catch (error) {
-          if (onFolderError == null) rethrow;
-          onFolderError(folder, error);
-        }
+    if (uriOrPath.startsWith('content://')) {
+      final items = await platform.scanPersistentDirectory(uriOrPath);
+      for (final item in items) {
+        if (activePaths.contains(item.uri)) continue;
+        final kind = classifyExtension(item.name);
+        if (kind == 'unknown') continue;
+        found.add(
+          ImportCandidate(
+            uriOrPath: item.uri,
+            name: item.name,
+            ext: item.ext.toUpperCase(),
+            sizeBytes: item.size,
+            targetKind: kind,
+            isSafUri: true,
+          ),
+        );
       }
+      return found;
+    }
+
+    final dir = Directory(uriOrPath);
+    if (!await dir.exists()) return found;
+    await for (final ent in dir.list(recursive: true, followLinks: false)) {
+      if (ent is! File) continue;
+      if (activePaths.contains(ent.path)) continue;
+      final name = p.basename(ent.path);
+      final kind = classifyExtension(name);
+      if (kind == 'unknown') continue;
+      found.add(
+        ImportCandidate(
+          uriOrPath: ent.path,
+          name: name,
+          ext: p.extension(name).replaceFirst('.', '').toUpperCase(),
+          sizeBytes: await ent.length(),
+          targetKind: kind,
+          isSafUri: false,
+        ),
+      );
     }
     return found;
   }

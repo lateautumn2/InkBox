@@ -11,11 +11,14 @@ import '../../core/widgets/md3_surface.dart';
 import '../../data/providers/app_providers.dart';
 import '../book_reader/book_reader_settings.dart';
 import '../manga_reader/manga_reader_settings.dart';
+import '../settings/local_backup_page.dart';
 import 'webdav_client.dart';
 import 'webdav_sync_service.dart';
 
 class WebDavSyncPage extends ConsumerStatefulWidget {
-  const WebDavSyncPage({super.key});
+  const WebDavSyncPage({super.key, this.initialTabIndex = 0});
+
+  final int initialTabIndex;
 
   @override
   ConsumerState<WebDavSyncPage> createState() => _WebDavSyncPageState();
@@ -392,53 +395,80 @@ class _WebDavSyncPageState extends ConsumerState<WebDavSyncPage> {
     final l10n = context.l10n;
     final statusText = _statusOverride ?? l10n.webdavUnconfigured;
 
-    return Scaffold(
-      backgroundColor: tokens.canvasBg,
-      appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.all(8),
-          child: InkCircleButton(
-            bare: true,
-            icon: InkIconWidget(
-              InkIcon.back,
-              size: 18,
-              color: tokens.inkPrimary,
+    return DefaultTabController(
+      length: 2,
+      initialIndex: widget.initialTabIndex.clamp(0, 1),
+      child: Scaffold(
+        backgroundColor: tokens.canvasBg,
+        appBar: AppBar(
+          leading: Padding(
+            padding: const EdgeInsets.all(8),
+            child: InkCircleButton(
+              bare: true,
+              icon: InkIconWidget(
+                InkIcon.back,
+                size: 18,
+                color: tokens.inkPrimary,
+              ),
+              onPressed: () => context.pop(),
             ),
-            onPressed: () => context.pop(),
+          ),
+          title: Text(l10n.syncAndBackupTitle),
+          actions: [
+            Builder(
+              builder: (ctx) {
+                final controller = DefaultTabController.of(ctx);
+                return AnimatedBuilder(
+                  animation: controller,
+                  builder: (_, _) => controller.index == 0
+                      ? Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: InkCircleButton(
+                            bare: true,
+                            icon: InkIconWidget(
+                              InkIcon.gear,
+                              size: 17,
+                              color: tokens.inkPrimary,
+                            ),
+                            tooltip: l10n.webdavConfigureTooltip,
+                            onPressed: () => _openConfigDialog(),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                );
+              },
+            ),
+          ],
+          bottom: TabBar(
+            labelColor: tokens.accentPrimary,
+            unselectedLabelColor: tokens.inkMuted,
+            indicatorColor: tokens.accentPrimary,
+            dividerColor: tokens.subtleBorder,
+            tabs: [
+              Tab(text: l10n.webdavMenuTitle),
+              Tab(text: l10n.localBackupTitle),
+            ],
           ),
         ),
-        title: Text(l10n.webdavTitle),
-        actions: [
-          InkCircleButton(
-            bare: true,
-            icon: InkIconWidget(
-              InkIcon.gear,
-              size: 17,
-              color: tokens.inkPrimary,
-            ),
-            tooltip: l10n.webdavConfigureTooltip,
-            onPressed: () => _openConfigDialog(),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: ResponsiveConstrainedBody(
-          child: Column(
+        body: SafeArea(
+          top: false,
+          child: TabBarView(
             children: [
-              if (_busy)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: LinearProgressIndicator(
-                    minHeight: 2.5,
-                    color: tokens.accentPrimary,
-                  ),
-                ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
+              ResponsiveConstrainedBody(
+                child: Column(
                   children: [
+                    if (_busy)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: LinearProgressIndicator(
+                          minHeight: 2.5,
+                          color: tokens.accentPrimary,
+                        ),
+                      ),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+                        children: [
                     InkCard(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -694,6 +724,10 @@ class _WebDavSyncPageState extends ConsumerState<WebDavSyncPage> {
                   ],
                 ),
               ),
+            ],
+          ),
+        ),
+              const LocalBackupBody(),
             ],
           ),
         ),

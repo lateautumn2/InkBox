@@ -220,6 +220,71 @@ class OnlineLibrary {
     if (!enabled) _cancelAutomatic(id);
   }
 
+  /// Removes a source and cleans up its editions, cached catalogs/chapters,
+  /// images, states, and any works that no longer have editions.
+  Future<void> deleteSource(int id) async {
+    _cancelAutomatic(id);
+    await db.transaction(() async {
+      final editions = await (db.select(
+        db.onlineEditions,
+      )..where((row) => row.sourceId.equals(id))).get();
+      if (editions.isNotEmpty) {
+        final editionIds = [for (final edition in editions) edition.id];
+        final workIds = {for (final edition in editions) edition.workId};
+        await (db.delete(
+          db.onlineCachedChapters,
+        )..where((row) => row.editionId.isIn(editionIds))).go();
+        await (db.delete(
+          db.onlineCatalogs,
+        )..where((row) => row.editionId.isIn(editionIds))).go();
+
+        final orphanedWorkIds = <int>[];
+        for (final workId in workIds) {
+          final remaining =
+              await (db.select(db.onlineEditions)..where(
+                    (row) => row.workId.equals(workId) & row.sourceId.equals(id).not(),
+                  ))
+                  .get();
+          final fallbackEditionId = remaining.isEmpty ? null : remaining.first.id;
+          await (db.update(db.onlineWorks)..where(
+                (row) =>
+                    row.id.equals(workId) & row.currentEdition.isIn(editionIds),
+              ))
+              .write(
+                OnlineWorksCompanion(
+                  currentEdition: Value(fallbackEditionId),
+                  chapterId: const Value(null),
+                  locationRevision: const Value(null),
+                  charOffset: const Value(0),
+                ),
+              );
+          if (remaining.isEmpty) {
+            orphanedWorkIds.add(workId);
+          }
+        }
+
+        await (db.delete(
+          db.onlineEditions,
+        )..where((row) => row.sourceId.equals(id))).go();
+        if (orphanedWorkIds.isNotEmpty) {
+          await (db.delete(
+            db.onlineWorks,
+          )..where((row) => row.id.isIn(orphanedWorkIds))).go();
+        }
+      }
+
+      await (db.delete(
+        db.onlineCachedImages,
+      )..where((row) => row.sourceId.equals(id))).go();
+      await (db.delete(
+        db.onlineSourceStates,
+      )..where((row) => row.sourceId.equals(id))).go();
+      await (db.delete(
+        db.onlineSources,
+      )..where((row) => row.id.equals(id))).go();
+    });
+  }
+
   SourceEngine engine(OnlineSource source) =>
       engines[SourceEngineKind.of(source)]!;
 

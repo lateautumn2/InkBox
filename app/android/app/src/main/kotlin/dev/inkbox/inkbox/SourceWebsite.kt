@@ -7,8 +7,15 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
@@ -60,6 +67,85 @@ private fun goBackSkippingDuplicates(web: WebView): Boolean {
     }
 }
 
+private enum class WebsiteHeaderIcon { CLOSE, BACK, FORWARD, REFRESH, DONE }
+
+private class HeaderIconDrawable(
+    private val kind: WebsiteHeaderIcon,
+    private val color: Int,
+) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = this@HeaderIconDrawable.color
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val size = minOf(b.width(), b.height()).toFloat()
+        if (size <= 0f) return
+        val scale = size / 24f
+        paint.strokeWidth = 2.0f
+        canvas.save()
+        canvas.translate(b.left + (b.width() - size) / 2f, b.top + (b.height() - size) / 2f)
+        canvas.scale(scale, scale)
+        when (kind) {
+            WebsiteHeaderIcon.CLOSE -> {
+                canvas.drawLine(6.5f, 6.5f, 17.5f, 17.5f, paint)
+                canvas.drawLine(17.5f, 6.5f, 6.5f, 17.5f, paint)
+            }
+            WebsiteHeaderIcon.BACK -> {
+                val p = Path().apply {
+                    moveTo(14.5f, 6.5f)
+                    lineTo(9.0f, 12.0f)
+                    lineTo(14.5f, 17.5f)
+                }
+                canvas.drawPath(p, paint)
+            }
+            WebsiteHeaderIcon.FORWARD -> {
+                val p = Path().apply {
+                    moveTo(9.5f, 6.5f)
+                    lineTo(15.0f, 12.0f)
+                    lineTo(9.5f, 17.5f)
+                }
+                canvas.drawPath(p, paint)
+            }
+            WebsiteHeaderIcon.REFRESH -> {
+                val arc = RectF(5.75f, 5.75f, 18.25f, 18.25f)
+                canvas.drawArc(arc, -42f, 294f, false, paint)
+                val arrow = Path().apply {
+                    moveTo(14.5f, 4.75f)
+                    lineTo(17.6f, 7.6f)
+                    lineTo(14.1f, 8.7f)
+                }
+                canvas.drawPath(arrow, paint)
+            }
+            WebsiteHeaderIcon.DONE -> {
+                val p = Path().apply {
+                    moveTo(5.5f, 12.5f)
+                    lineTo(10.0f, 17.0f)
+                    lineTo(18.5f, 7.5f)
+                }
+                canvas.drawPath(p, paint)
+            }
+        }
+        canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) {
+        paint.alpha = alpha
+        invalidateSelf()
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        paint.colorFilter = colorFilter
+        invalidateSelf()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
+
 /** The visible site has normal web storage and navigation, with no app/source-script JS bridge. */
 @SuppressLint("SetJavaScriptEnabled")
 internal fun showSourceWebsite(
@@ -109,8 +195,9 @@ internal fun showSourceWebsite(
         clipToOutline = true
     }
     val header = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(4), dp(5), dp(10), dp(5))
+        setPadding(dp(8), dp(6), dp(8), dp(6))
     }
     fun textLine(size: Float, shade: Int) = TextView(context).apply {
         textSize = size
@@ -118,37 +205,53 @@ internal fun showSourceWebsite(
         isSingleLine = true
         ellipsize = TextUtils.TruncateAt.END
     }
-    fun button(symbol: String, description: String, action: () -> Unit) = TextView(context).apply {
-        text = symbol
-        textSize = 24f
-        gravity = Gravity.CENTER
-        setTextColor(ink)
+    fun button(
+        icon: WebsiteHeaderIcon,
+        description: String,
+        tint: Int = ink,
+        action: () -> Unit,
+    ) = ImageView(context).apply {
+        setImageDrawable(HeaderIconDrawable(icon, tint))
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        val iconPad = dp(10)
+        setPadding(iconPad, iconPad, iconPad, iconPad)
         contentDescription = description
         isFocusable = true
         val surface = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(if (dark) Color.rgb(52,53,50) else Color.WHITE)
-            setStroke(dp(1), if (dark) Color.rgb(77,77,72) else Color.rgb(225,223,216))
+            setColor(if (dark) Color.rgb(52, 53, 50) else Color.WHITE)
+            setStroke(dp(1), if (dark) Color.rgb(77, 77, 72) else Color.rgb(225, 223, 216))
         }
-        background = InsetDrawable(RippleDrawable(ColorStateList.valueOf(0x33000000), surface, null), dp(3))
+        background = InsetDrawable(RippleDrawable(ColorStateList.valueOf(0x33000000), surface, null), dp(2))
         setOnClickListener { action() }
-        layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            marginStart = dp(2)
+            marginEnd = dp(2)
+        }
     }
     val site = args.getString("name").orEmpty().ifBlank { websiteOrigin(url).orEmpty() }
     val title = textLine(16f, ink).apply { text = site; setTypeface(null, Typeface.BOLD) }
     fun siteLabel(current: String): String = listOf(site, websiteOrigin(current)?.removePrefix("https://"))
         .filterNotNull().distinct().joinToString(" · ")
     val address = textLine(12f, muted).apply { text = siteLabel(url) }
-    header.addView(button("×", args.getString("close").orEmpty()) { dialog.dismiss() })
+    header.addView(button(WebsiteHeaderIcon.CLOSE, args.getString("close").orEmpty()) { dialog.dismiss() })
     header.addView(LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(6), 0, dp(6), 0)
         addView(title); addView(address)
-    }, LinearLayout.LayoutParams(0, -2, 1f))
-    val done = button("✓", args.getString("done").orEmpty()) {}.apply { setTextColor(accent); isEnabled = false }
+    }, LinearLayout.LayoutParams(0, -2, 1f).apply { gravity = Gravity.CENTER_VERTICAL })
+    val done = button(WebsiteHeaderIcon.DONE, args.getString("done").orEmpty(), tint = accent) {}
+    fun setDoneEnabled(enabled: Boolean) {
+        done.isEnabled = enabled
+        done.alpha = if (enabled) 1f else .35f
+    }
+    setDoneEnabled(false)
     val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-    val back = button("‹", args.getString("back").orEmpty()) { goBackSkippingDuplicates(web) }
-    val forward = button("›", args.getString("forward").orEmpty()) { if (web.canGoForward()) web.goForward() }
-    val refresh = button("↻", args.getString("refresh").orEmpty()) { web.reload() }
+    val back = button(WebsiteHeaderIcon.BACK, args.getString("back").orEmpty()) { goBackSkippingDuplicates(web) }
+    val forward = button(WebsiteHeaderIcon.FORWARD, args.getString("forward").orEmpty()) { if (web.canGoForward()) web.goForward() }
+    val refresh = button(WebsiteHeaderIcon.REFRESH, args.getString("refresh").orEmpty()) { web.reload() }
     header.addView(back); header.addView(forward); header.addView(refresh); header.addView(done)
     root.addView(header); root.addView(progress, LinearLayout.LayoutParams(-1, dp(2)))
     val tip = TextView(context).apply {
@@ -246,7 +349,7 @@ internal fun showSourceWebsite(
         if (!shouldCaptureHtml) {
             returnToRequest()
         } else {
-            done.isEnabled = false
+            setDoneEnabled(false)
             web.evaluateJavascript(
                 "(() => document.documentElement ? document.documentElement.outerHTML : '')()",
             ) { json ->
@@ -261,7 +364,7 @@ internal fun showSourceWebsite(
     fun pageNotReady() {
         returningAfter = null
         collecting = false
-        done.isEnabled = websiteOrigin(web.url.orEmpty()) != null
+        setDoneEnabled(websiteOrigin(web.url.orEmpty()) != null)
         showTip("verificationPageNotReady")
     }
     val returnTimeout = Runnable {
@@ -274,7 +377,7 @@ internal fun showSourceWebsite(
         web.loadUrl(requestUrl)
     }
     fun collectRequestPage(reopen: Boolean) {
-        done.isEnabled = false
+        setDoneEnabled(false)
         val displayedUrl = web.url
         val currentOrigin = displayedUrl?.let(::websiteOrigin)
         if (displayedUrl == null || currentOrigin == null || failed) {
@@ -385,7 +488,7 @@ internal fun showSourceWebsite(
             httpError = false
             cfCheckRunnable?.let { view.removeCallbacks(it) }
             tip.visibility = View.GONE
-            done.isEnabled = false
+            setDoneEnabled(false)
             address.text = siteLabel(next)
             navigation(view)
         }
@@ -408,7 +511,7 @@ internal fun showSourceWebsite(
                 web.removeCallbacks(returnTimeout)
                 collectRequestPage(reopen = false)
             } else {
-                done.isEnabled = !collecting && !failed && (isBrowseMode || websiteOrigin(next) != null)
+                setDoneEnabled(!collecting && !failed && (isBrowseMode || websiteOrigin(next) != null))
                 if (!collecting && !failed && websiteOrigin(next) != null) {
                     scheduleCfAutoFinish(view)
                 }
@@ -417,7 +520,7 @@ internal fun showSourceWebsite(
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (request.isForMainFrame) {
                 failed = true
-                done.isEnabled = false
+                setDoneEnabled(false)
                 if (returningAfter != null) pageNotReady()
             }
         }

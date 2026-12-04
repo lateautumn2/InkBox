@@ -196,6 +196,19 @@ class _OnlineDetailPageState extends ConsumerState<OnlineDetailPage> {
       edition = await library.editionById(edition.id);
     } catch (failure) {
       error = failure;
+      if (mounted &&
+          !widget.openSourcePicker &&
+          failure is SourceVerificationRequired) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          showSourceVerificationDialog(
+            context,
+            source: source,
+            verification: failure,
+            retry: _reload,
+          );
+        });
+      }
     }
     final cached = await library.cachedChapters(edition, source);
     final editions = await library.editionsFor(work.id);
@@ -495,16 +508,27 @@ class _OnlineDetailPageState extends ConsumerState<OnlineDetailPage> {
                         ),
                       ),
                       if (data.error != null)
-                        ListTile(
-                          title: Text(
-                            data.error is SourceVerificationRequired
-                                ? l10n.sourceVerification
-                                : data.error.toString(),
-                          ),
-                          trailing: SourceFailureActions(
-                            source: data.source,
-                            error: data.error!,
-                            retry: _reload,
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: InkCard(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  data.error is SourceVerificationRequired
+                                      ? l10n.sourceVerification
+                                      : data.error.toString(),
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                                const SizedBox(height: 10),
+                                SourceFailureActions(
+                                  source: data.source,
+                                  error: data.error!,
+                                  retry: _reload,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       if (data.book.latest.isNotEmpty) ...[

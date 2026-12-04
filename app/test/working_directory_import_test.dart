@@ -190,6 +190,46 @@ void main() {
       expect(await first, same(await second));
     },
   );
+
+  test(
+    'scanDirectory discovers unimported files and skips active managed copies',
+    () async {
+      final temp = await Directory.systemTemp.createTemp('inkbox-scan-test-');
+      final db = AppDatabase.inMemory();
+      addTearDown(() async {
+        await db.close();
+        if (await temp.exists()) await temp.delete(recursive: true);
+      });
+      final managed = await File(
+        p.join(temp.path, 'managed.txt'),
+      ).writeAsString('already imported');
+      final fresh = await File(
+        p.join(temp.path, 'fresh.epub'),
+      ).writeAsString('new book');
+      await File(p.join(temp.path, 'ignored.bin')).writeAsString('skip');
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await db.upsertBook(
+        BooksCompanion.insert(
+          contentHash: 'scan-skip-hash',
+          title: 'Managed Book',
+          format: 'txt',
+          filePath: managed.path,
+          addedAtMs: now,
+          lastReadAtMs: now,
+        ),
+      );
+
+      final service = ImportService(
+        db: db,
+        platform: MethodChannelPlatformBridge(),
+        storage: LibraryStorage(),
+      );
+      final candidates = await service.scanDirectory(temp.path);
+      expect(candidates.map((c) => c.uriOrPath).toList(), [fresh.path]);
+      expect(candidates.single.ext, 'EPUB');
+    },
+  );
 }
 
 class _AndroidDocumentStorage extends LibraryStorage {
