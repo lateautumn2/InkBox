@@ -349,17 +349,27 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
     if (!mounted) return;
     final chapters = tocResult.chapters;
 
-    final hasExplicitStart =
-        chapterOverride != null || widget.initialChapterIndex != null;
-    final startCh =
-        (chapterOverride ??
-                widget.initialChapterIndex ??
-                book.currentChapterIndex)
-            .clamp(0, chapters.isEmpty ? 0 : chapters.length - 1);
+    var requestedChapter = chapterOverride ?? widget.initialChapterIndex;
+    var requestedOffset = offsetOverride ?? widget.initialCharOffset;
+    if (online != null && chapterOverride != null) {
+      final oldChapter = chapterOverride >= 0 && chapterOverride < _chapters.length
+          ? _chapters[chapterOverride]
+          : null;
+      final aligned = resolveOnlineReloadPosition(
+        sameEdition: _book?.contentHash == book.contentHash,
+        previousChapterId: oldChapter?.href,
+        previousOffset: offsetOverride ?? 0,
+        newChapters: chapters,
+        savedChapterIndex: book.currentChapterIndex,
+        savedOffset: book.currentCharOffset,
+      );
+      requestedChapter = aligned.chapter;
+      requestedOffset = aligned.offset;
+    }
+    final startCh = (requestedChapter ?? book.currentChapterIndex)
+        .clamp(0, chapters.isEmpty ? 0 : chapters.length - 1);
     final startOffset =
-        offsetOverride ??
-        widget.initialCharOffset ??
-        (hasExplicitStart ? 0 : book.currentCharOffset);
+        requestedOffset ?? (requestedChapter == null ? book.currentCharOffset : 0);
     _book = book;
     _chapters = chapters;
     _chapterIdx = startCh;
