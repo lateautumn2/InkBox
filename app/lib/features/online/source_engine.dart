@@ -36,12 +36,13 @@ enum SourceMediaKind {
     _ => unknown,
   };
 
-  // Qingyue reports type per title. The documented types stop at comic.
+  // Qingyue reports type per title; type 4 denotes short-form video.
   static SourceMediaKind qingyue(Object? value) => switch (sourceString(value)) {
     _ when value == null => text,
     '0' => text,
     '1' => audio,
     '2' => comic,
+    '4' => video,
     _ => unknown,
   };
 

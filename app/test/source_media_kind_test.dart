@@ -14,7 +14,7 @@ void main() {
     expect(SourceMediaKind.qingyue('1'), SourceMediaKind.audio);
     expect(SourceMediaKind.qingyue(2), SourceMediaKind.comic);
     expect(SourceMediaKind.qingyue(3), SourceMediaKind.unknown);
-    expect(SourceMediaKind.qingyue(4), SourceMediaKind.unknown);
+    expect(SourceMediaKind.qingyue(4), SourceMediaKind.video);
   });
 
   test('does not treat malformed or future type values as novels', () {
