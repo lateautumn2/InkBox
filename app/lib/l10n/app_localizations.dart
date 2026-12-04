@@ -1648,6 +1648,36 @@ abstract class AppLocalizations {
   /// **'指纹：{hash}'**
   String fingerprintLabel(String hash);
 
+  /// No description provided for @readerEpubExtras.
+  ///
+  /// In zh, this message translates to:
+  /// **'插图与脚注'**
+  String get readerEpubExtras;
+
+  /// No description provided for @readerEpubIllustrations.
+  ///
+  /// In zh, this message translates to:
+  /// **'插图'**
+  String get readerEpubIllustrations;
+
+  /// No description provided for @readerEpubIllustration.
+  ///
+  /// In zh, this message translates to:
+  /// **'插图 {number}'**
+  String readerEpubIllustration(int number);
+
+  /// No description provided for @readerEpubIllustrationUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开这张插图'**
+  String get readerEpubIllustrationUnavailable;
+
+  /// No description provided for @readerEpubFootnotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'脚注'**
+  String get readerEpubFootnotes;
+
   /// No description provided for @readerSearchBody.
   ///
   /// In zh, this message translates to:

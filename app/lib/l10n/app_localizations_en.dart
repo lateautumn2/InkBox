@@ -871,6 +871,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get readerEpubExtras => 'Illustrations and footnotes';
+
+  @override
+  String get readerEpubIllustrations => 'Illustrations';
+
+  @override
+  String readerEpubIllustration(int number) {
+    return 'Illustration $number';
+  }
+
+  @override
+  String get readerEpubIllustrationUnavailable =>
+      'This illustration could not be opened';
+
+  @override
+  String get readerEpubFootnotes => 'Footnotes';
+
+  @override
   String get readerSearchBody => 'Search in book';
 
   @override

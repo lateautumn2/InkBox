@@ -858,6 +858,23 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get readerEpubExtras => '挿絵と脚注';
+
+  @override
+  String get readerEpubIllustrations => '挿絵';
+
+  @override
+  String readerEpubIllustration(int number) {
+    return '挿絵 $number';
+  }
+
+  @override
+  String get readerEpubIllustrationUnavailable => 'この挿絵を開けませんでした';
+
+  @override
+  String get readerEpubFootnotes => '脚注';
+
+  @override
   String get readerSearchBody => '本文を検索';
 
   @override

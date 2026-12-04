@@ -35,6 +35,7 @@ import 'reader_highlight_canvas.dart';
 import 'reader_data.dart';
 import 'reader_catalog_panel.dart';
 import 'reader_highlight_editor.dart';
+import 'reader_epub_extras_sheet.dart';
 import 'reader_text_search.dart';
 import 'reader_text_search_sheet.dart';
 
@@ -3626,7 +3627,30 @@ class _BookReaderPageState extends ConsumerState<BookReaderPage> {
         (localFormat == 'TXT' ||
             localFormat == 'MD' ||
             (localFormat == 'EPUB' && ref.read(rustCoreProvider) != null));
+    final chapter = _loadedChapter;
+    final core = localFormat == 'EPUB' ? ref.read(rustCoreProvider) : null;
+    final bookPath = _book?.filePath;
     final bookActions = [
+      if (!_loading &&
+          widget.data == null &&
+          core != null &&
+          bookPath != null &&
+          chapter != null &&
+          (chapter.inlineImageHrefs.isNotEmpty || chapter.footnotes.isNotEmpty))
+        ReaderBookAction(
+          label: l10n.readerEpubExtras,
+          icon: InkIcon.note,
+          onSelected: (context, _, _) => showInkBottomSheet<void>(
+            context: context,
+            builder: (_) => ReaderEpubExtrasSheet(
+              chapterTitle: chapter.title,
+              illustrations: chapter.inlineImageHrefs,
+              footnotes: chapter.footnotes,
+              loadIllustration: (href) =>
+                  Future(() => core.readEpubResourceBytes(bookPath, href)),
+            ),
+          ),
+        ),
       if (canSearch)
         ReaderBookAction(
           label: l10n.readerSearchBody,

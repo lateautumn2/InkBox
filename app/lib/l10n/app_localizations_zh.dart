@@ -855,6 +855,23 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get readerEpubExtras => '插图与脚注';
+
+  @override
+  String get readerEpubIllustrations => '插图';
+
+  @override
+  String readerEpubIllustration(int number) {
+    return '插图 $number';
+  }
+
+  @override
+  String get readerEpubIllustrationUnavailable => '无法打开这张插图';
+
+  @override
+  String get readerEpubFootnotes => '脚注';
+
+  @override
   String get readerSearchBody => '搜索正文';
 
   @override

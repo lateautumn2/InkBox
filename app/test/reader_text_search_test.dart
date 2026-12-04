@@ -33,7 +33,10 @@ void main() {
             '<manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>'
             '<item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/></manifest>'
             '<spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>',
-        'c1.xhtml': '<html><head><title>First</title></head><body><p>Opening.</p></body></html>',
+        'c1.xhtml':
+            '<html><head><title>First</title></head><body><p>Opening.'
+            '<img src="images/illustration.png"/></p>'
+            '<aside><p>Original footnote.</p></aside></body></html>',
         'c2.xhtml': '<html><head><title>Second</title></head><body><p>🌙 这里有墨匣锚点。</p></body></html>',
       };
       final archive = Archive();
@@ -41,6 +44,12 @@ void main() {
         final bytes = utf8.encode(entry.value);
         archive.addFile(ArchiveFile(entry.key, bytes.length, bytes));
       }
+      final image = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/X2sAAAAASUVORK5CYII=',
+      );
+      archive.addFile(
+        ArchiveFile('images/illustration.png', image.length, image),
+      );
       epub.writeAsBytesSync(ZipEncoder().encode(archive));
       final db = AppDatabase.inMemory();
       addTearDown(db.close);
@@ -58,6 +67,19 @@ void main() {
       final loader = BookContentLoader(rustCore: rust);
       final chapters = await loader.loadChapterList(book);
       expect(chapters, hasLength(2));
+      final extras = await loader.loadChapterContent(
+        book,
+        chapters.first,
+        const BookReaderSettings(),
+        requireReadable: true,
+      );
+      expect(extras.inlineImageHrefs, ['images/illustration.png']);
+      expect(extras.footnotes, ['Original footnote.']);
+      expect(extras.text.trim(), 'Opening.');
+      expect(
+        rust!.readEpubResourceBytes(epub.path, extras.inlineImageHrefs.single),
+        orderedEquals(image),
+      );
       Future<String> load(int index) async {
         final chapter = await loader.loadChapterContent(
           book,

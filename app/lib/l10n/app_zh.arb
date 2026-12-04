@@ -403,6 +403,12 @@
       "hash": { "type": "String" }
     }
   },
+  "readerEpubExtras": "插图与脚注",
+  "readerEpubIllustrations": "插图",
+  "readerEpubIllustration": "插图 {number}",
+  "@readerEpubIllustration": {"placeholders": {"number": {"type": "int"}}},
+  "readerEpubIllustrationUnavailable": "无法打开这张插图",
+  "readerEpubFootnotes": "脚注",
   "readerSearchBody": "搜索正文",
   "readerSearchBodyHint": "输入正文关键词",
   "readerSearchBodyEmpty": "没有找到匹配的正文",
