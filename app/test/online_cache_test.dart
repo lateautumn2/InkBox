@@ -25,6 +25,8 @@ class _Engine implements SourceEngine {
   var active = 0, peak = 0;
   final calls = <String>[];
   final failures = <String, SourceException>{};
+  final replacementBodies = <String, String>{};
+  SourceException? catalogFailure;
   Future<void> Function()? pause;
   Future<void> _visit(String key) async {
     calls.add(key);
@@ -61,10 +63,13 @@ class _Engine implements SourceEngine {
     OnlineSource source,
     SourceBook book,
     SearchCancellation cancel,
-  ) async => List.generate(
-    6,
-    (i) => SourceChapter('ch$i', 'Chapter $i', i, locked: i == 5),
-  );
+  ) async {
+    if (catalogFailure case final failure?) throw failure;
+    return List.generate(
+      6,
+      (i) => SourceChapter('ch$i', 'Chapter $i', i, locked: i == 5),
+    );
+  }
   @override
   Future<String> content(
     OnlineSource source,
@@ -76,6 +81,7 @@ class _Engine implements SourceEngine {
     await _visit(chapter.id);
     cancel.check();
     if (failures[chapter.id] case final failure?) throw failure;
+    if (replacementBodies[chapter.id] case final body?) return body;
     return '正文 · ${chapter.title}';
   }
 
@@ -282,6 +288,35 @@ void main() {
     expect(await lib.cachedChapters(edition, source), isEmpty);
     expect(await lib.cachedCatalog(edition, source), isNull);
     expect(await lib.cachedChapters(otherEdition, source), hasLength(5));
+  });
+
+  test('reader refresh retains offline copy until a valid replacement arrives', () async {
+    final reader = OnlineReaderSession(lib, edition.workId);
+    addTearDown(reader.dispose);
+    final initial = await reader.initialize();
+    final chapter = initial.toc.chapters.first;
+    final saved = await reader.content(chapter);
+    const offline = SourceException(SourceErrorKind.network, 'Offline fixture');
+    engine.failures[chapter.href] = offline;
+    engine.catalogFailure = offline;
+    await expectLater(reader.refreshChapter(0), throwsA(same(offline)));
+    await expectLater(reader.refreshCatalog(), throwsA(same(offline)));
+
+    final reopened = OnlineReaderSession(lib, edition.workId);
+    addTearDown(reopened.dispose);
+    final model = await reopened.initialize();
+    expect(model.toc.chapters.length, initial.toc.chapters.length);
+    expect((await reopened.content(model.toc.chapters.first)).text, saved.text);
+
+    engine.failures.clear();
+    engine.catalogFailure = null;
+    engine.replacementBodies[chapter.href] = ' ';
+    await expectLater(reader.refreshChapter(0), throwsA(isA<SourceException>()));
+    expect((await reopened.content(chapter)).text, saved.text);
+
+    engine.replacementBodies[chapter.href] = 'Updated chapter body';
+    await reader.refreshChapter(0);
+    expect((await reopened.content(chapter)).text, 'Updated chapter body');
   });
 
   test('reader honors zero ahead, while foreground reading and cached neighbors remain available', () async {

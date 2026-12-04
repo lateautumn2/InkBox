@@ -40,6 +40,32 @@ class _OnlineReaderPageState extends ConsumerState<OnlineReaderPage> {
     widget.workId,
   );
 
+  Future<void> _refresh(
+    BuildContext context,
+    Future<void> Function() request,
+    Future<void> Function() reload,
+  ) async {
+    try {
+      await request();
+      if (context.mounted) await reload();
+    } catch (error) {
+      if (!context.mounted) return;
+      final source = _session._currentSource;
+      if (error is SourceVerificationRequired && source != null) {
+        await showSourceVerificationDialog(
+          context,
+          source: source,
+          verification: error,
+          retry: () => unawaited(_refresh(context, request, reload)),
+        );
+        return;
+      }
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(localizeError(context.l10n, error))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => BookReaderPage(
     bookId: widget.workId,
@@ -53,18 +79,20 @@ class _OnlineReaderPageState extends ConsumerState<OnlineReaderPage> {
         ReaderBookAction(
           label: l10n.readerRefreshChapter,
           icon: InkIcon.refresh,
-          onSelected: (_, chapterIndex, reload) async {
-            await _session.invalidateChapter(chapterIndex);
-            await reload(reloadChapter: true);
-          },
+          onSelected: (context, chapterIndex, reload) => _refresh(
+            context,
+            () => _session.refreshChapter(chapterIndex),
+            () => reload(reloadChapter: true),
+          ),
         ),
         ReaderBookAction(
           label: l10n.readerRefreshCatalog,
           icon: InkIcon.toc,
-          onSelected: (_, _, reload) async {
-            await _session.invalidateCatalog();
-            await reload(reloadToc: true);
-          },
+          onSelected: (context, _, reload) => _refresh(
+            context,
+            _session.refreshCatalog,
+            () => reload(reloadToc: true),
+          ),
         ),
         ReaderBookAction(
           label: l10n.sourceWebsiteLogin,
@@ -79,9 +107,14 @@ class _OnlineReaderPageState extends ConsumerState<OnlineReaderPage> {
               library: library,
             );
             if (changed && ctx.mounted) {
-              await _session.invalidateChapter(chapterIndex);
-              await _session.invalidateCatalog();
-              await reload(reloadToc: true);
+              await _refresh(
+                ctx,
+                () async {
+                  await _session.refreshCatalog();
+                  await _session.refreshChapter(chapterIndex);
+                },
+                () => reload(reloadToc: true),
+              );
             }
           },
         ),
@@ -230,22 +263,31 @@ class OnlineReaderSession implements ReaderData {
     return source;
   }
 
-  Future<void> invalidateCatalog() async {
+  Future<void> refreshCatalog() async {
     final work = await library.workById(id);
-    final edition =
-        _currentEdition ?? await library.editionById(work.currentEdition!);
-    final source = _currentSource ?? await library.sourceById(edition.sourceId);
-    await library.invalidateCatalogCache(edition, source);
+    final edition = await library.editionById(work.currentEdition!);
+    final source = await library.sourceById(edition.sourceId);
+    await library.catalog(edition, source, _cancel, refresh: true);
   }
 
-  Future<void> invalidateChapter(int chapterIndex) async {
+  Future<void> refreshChapter(int chapterIndex) async {
     if (chapterIndex < 0 || chapterIndex >= _readable.length) return;
     final edition = _currentEdition;
     final source = _currentSource;
     if (edition == null || source == null) return;
-    final chapterId = _readable[chapterIndex].id;
-    _cached.remove(chapterId);
-    await library.invalidateChapterCache(edition, source, chapterId);
+    final chapters = _readable;
+    await library.chapter(
+      edition,
+      source,
+      chapters,
+      chapterIndex,
+      _cancel,
+      refresh: true,
+    );
+    if (_currentEdition?.id == edition.id &&
+        _currentSource?.revision == source.revision) {
+      _cached.add(chapters[chapterIndex].id);
+    }
   }
 
   @override

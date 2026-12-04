@@ -137,6 +137,12 @@ void main() {
       tester.widget<OnlineCachedCover>(find.byType(OnlineCachedCover)).url,
       cover,
     );
+    // A failed manual refresh must not erase the locally saved catalog.
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('刷新目录'));
+    await tester.pumpAndSettle();
+    expect(find.text('章节目录 (3)'), findsOneWidget);
     final catalog = find.text('章节目录 (3)');
     final cacheCenter = tester.getCenter(find.text('缓存书籍'));
     final catalogCenter = tester.getCenter(catalog);

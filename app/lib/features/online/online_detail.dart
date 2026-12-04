@@ -182,7 +182,7 @@ class _OnlineDetailPageState extends ConsumerState<OnlineDetailPage> {
     super.dispose();
   }
 
-  Future<_Detail> _load() async {
+  Future<_Detail> _load({bool refreshCatalog = false}) async {
     _cancel?.cancel();
     final cancel = _cancel = SearchCancellation();
     final library = _library;
@@ -192,20 +192,26 @@ class _OnlineDetailPageState extends ConsumerState<OnlineDetailPage> {
     List<SourceChapter> catalog = const [];
     Object? error;
     try {
-      catalog = await library.catalog(edition, source, cancel);
+      catalog = await library.catalog(
+        edition, source, cancel, refresh: refreshCatalog,
+      );
       edition = await library.editionById(edition.id);
     } catch (failure) {
+      if (cancel.cancelled) rethrow;
       error = failure;
+      if (refreshCatalog) {
+        catalog = await library.cachedCatalog(edition, source) ?? const [];
+      }
       if (mounted &&
           !widget.openSourcePicker &&
           failure is SourceVerificationRequired) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
+          if (!mounted || cancel.cancelled) return;
           showSourceVerificationDialog(
             context,
             source: source,
             verification: failure,
-            retry: _reload,
+            retry: () => _reload(refreshCatalog: refreshCatalog),
           );
         });
       }
@@ -224,8 +230,8 @@ class _OnlineDetailPageState extends ConsumerState<OnlineDetailPage> {
     );
   }
 
-  void _reload() {
-    final pending = _load();
+  void _reload({bool refreshCatalog = false}) {
+    final pending = _load(refreshCatalog: refreshCatalog);
     setState(() {
       _details = pending;
     });
@@ -366,24 +372,14 @@ class _OnlineDetailPageState extends ConsumerState<OnlineDetailPage> {
                   onSelected: (value) async {
                     switch (value) {
                       case 'refresh':
-                        await _library.invalidateCatalogCache(
-                          data.edition,
-                          data.source,
-                        );
-                        if (mounted) _reload();
+                        if (mounted) _reload(refreshCatalog: true);
                       case 'login':
                         final changed = await openSourceLoginAction(
                           context,
                           data.source,
                           library: _library,
                         );
-                        if (changed && mounted) {
-                          await _library.invalidateCatalogCache(
-                            data.edition,
-                            data.source,
-                          );
-                          if (mounted) _reload();
-                        }
+                        if (changed && mounted) _reload(refreshCatalog: true);
                       case 'switch':
                         if (!_switching) await _switch(data);
                     }
@@ -525,7 +521,7 @@ class _OnlineDetailPageState extends ConsumerState<OnlineDetailPage> {
                                 SourceFailureActions(
                                   source: data.source,
                                   error: data.error!,
-                                  retry: _reload,
+                                  retry: () => _reload(refreshCatalog: true),
                                 ),
                               ],
                             ),

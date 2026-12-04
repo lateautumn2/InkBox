@@ -749,6 +749,7 @@ class OnlineLibrary {
     int index,
     SearchCancellation cancel, {
     bool prefetch = false,
+    bool refresh = false,
   }) async {
     final epoch = _epoch(edition.id);
     final target = readable[index];
@@ -759,9 +760,12 @@ class OnlineLibrary {
       );
     }
     final next = index + 1 < readable.length ? readable[index + 1] : null;
-    final local = await _cachedContent(edition, source, target.id);
     cancel.check();
-    if (local != null) return local;
+    if (!refresh) {
+      final local = await _cachedContent(edition, source, target.id);
+      cancel.check();
+      if (local != null) return local;
+    }
     if (prefetch) {
       return _withAutomatic(source, cancel, (fresh, operation) {
         if (fresh.revision != source.revision) {
@@ -770,7 +774,9 @@ class OnlineLibrary {
             'Source definition changed',
           );
         }
-        return chapter(edition, fresh, readable, index, operation);
+        return chapter(
+          edition, fresh, readable, index, operation, refresh: refresh,
+        );
       });
     }
     final key = (edition.id, source.revision, target.id);
@@ -784,7 +790,9 @@ class OnlineLibrary {
         if (error.kind != SourceErrorKind.cancelled || cancel.cancelled) {
           rethrow;
         }
-        return chapter(edition, source, readable, index, cancel);
+        return chapter(
+          edition, source, readable, index, cancel, refresh: refresh,
+        );
       }
     }
     final fetch = () async {
@@ -792,6 +800,9 @@ class OnlineLibrary {
       final body = await engine(source)
           .content(source, editionBook(fresh), target, next, cancel);
       cancel.check();
+      if (body.trim().isEmpty) {
+        throw const SourceException(SourceErrorKind.invalid, 'Empty chapter');
+      }
       await db.transaction(() async {
         cancel.check();
         if (_epoch(edition.id) != epoch) throw _cacheCleared;
