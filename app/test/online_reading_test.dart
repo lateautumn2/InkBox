@@ -360,6 +360,28 @@ test('a pasted Reader R book-source link preserves its encoded target', () async
     expect((await library.checkForUpdates(entry, cancel)).added, isEmpty);
   });
 
+  test('online catalog append detection survives removal of the former last chapter', () async {
+    final source = await _add(library, legadoFixture);
+    final cancel = SearchCancellation();
+    final books = await library.engine(source).search(source, 'Alpha', 1, cancel);
+    await library.open(books, addToShelf: true);
+    final entry = (await library.watchShelf().first).single;
+    await library.checkForUpdates(entry, cancel);
+
+    final url = Uri.parse('https://legado.example/toc/second');
+    transport.overrides[url.toString()] = SourceResponse(
+      url,
+      '<li class="chapter"><a href="../text/three">Chapter Three</a></li>',
+    );
+    final updated = await library.checkForUpdates(entry, cancel);
+    expect(updated.chapters.map((chapter) => chapter.title), [
+      'Chapter One',
+      'Chapter Three',
+    ]);
+    expect(updated.added, {'https://legado.example/text/three'});
+    expect((await library.checkForUpdates(entry, cancel)).added, isEmpty);
+  });
+
   test('aggregate search keeps successful results and never posts a cancelled batch', () async {
     final original = await _add(library, legadoFixture);
     final qingyue = await _add(library, qingyueIndex());

@@ -590,7 +590,10 @@ class OnlineLibrary {
     SearchCancellation cancel,
   ) => _withAutomatic(entry.source, cancel, (source, operation) async {
     final before = await cachedCatalog(entry.edition, source);
-    final latest = before?.where((chapter) => !chapter.volume).lastOrNull;
+    final known = {
+      for (final chapter in before ?? const <SourceChapter>[])
+        if (!chapter.volume) chapter.id,
+    };
     final refreshed = await catalog(
       entry.edition,
       source,
@@ -598,15 +601,18 @@ class OnlineLibrary {
       refresh: true,
     );
     final chapters = refreshed.where((chapter) => !chapter.volume).toList();
-    final previousEnd = latest == null
-        ? -1
-        : chapters.lastIndexWhere((chapter) => chapter.id == latest.id);
+    // A source may delete its former last chapter. Find the last surviving
+    // anchor in the refreshed catalog rather than losing this update entirely.
+    final previousEnd = chapters.lastIndexWhere(
+      (chapter) => known.contains(chapter.id),
+    );
     return (
       revision: source.revision,
       chapters: chapters,
       added: {
         if (previousEnd >= 0)
-          for (final chapter in chapters.skip(previousEnd + 1)) chapter.id,
+          for (final chapter in chapters.skip(previousEnd + 1))
+            if (!known.contains(chapter.id)) chapter.id,
       },
     );
   });
