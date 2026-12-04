@@ -48,7 +48,13 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
   Future<void> _checkUpdates(List<OnlineShelfEntry> entries) async {
     final library = ref.read(onlineLibraryProvider);
     final cancel = SearchCancellation();
-    final items = entries.where((entry) => entry.source.enabled).iterator;
+    final items = entries
+        .where(
+          (entry) =>
+              entry.source.enabled &&
+              library.editionBook(entry.edition).mediaKind == SourceMediaKind.text,
+        )
+        .iterator;
     var failed = 0;
     setState(() => _checking = cancel);
     Future<void> check() async {
@@ -105,6 +111,10 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
   void _openActions(OnlineShelfEntry entry, SourceBook book) {
     final l10n = context.l10n;
     final detail = '/online/book/${entry.work.id}';
+    final comic = book.mediaKind == SourceMediaKind.comic;
+    final reader = comic
+        ? '/reader/comic/${entry.work.id}'
+        : '/reader/online/${entry.work.id}';
     showWorkActions(
       context,
       identity: WorkIdentity(
@@ -119,32 +129,38 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
         ),
         metadata: [
           entry.source.name,
-          l10n.readProgressShort(
-            (entry.work.progress * 100).round().toString(),
-          ),
+          if (comic)
+            l10n.formatComicArchive
+          else
+            l10n.readProgressShort(
+              (entry.work.progress * 100).round().toString(),
+            ),
         ],
       ),
       actions: [
         ShelfAction(
           l10n.continueReading,
           Icons.menu_book_outlined,
-          () => context.push('/reader/online/${entry.work.id}'),
+          () => context.push(reader),
         ),
-        ShelfAction(
-          l10n.details,
-          Icons.info_outline,
-          () => context.push(detail),
-        ),
-        ShelfAction(
-          l10n.onlineSwitch,
-          Icons.swap_horiz,
-          () => context.push('$detail?switch=1'),
-        ),
-        ShelfAction(
-          l10n.shelfDetailCache,
-          Icons.download_outlined,
-          () => showOnlineBookCache(context, editionId: entry.edition.id),
-        ),
+        if (!comic)
+          ShelfAction(
+            l10n.details,
+            Icons.info_outline,
+            () => context.push(detail),
+          ),
+        if (!comic)
+          ShelfAction(
+            l10n.onlineSwitch,
+            Icons.swap_horiz,
+            () => context.push('$detail?switch=1'),
+          ),
+        if (!comic)
+          ShelfAction(
+            l10n.shelfDetailCache,
+            Icons.download_outlined,
+            () => showOnlineBookCache(context, editionId: entry.edition.id),
+          ),
       ],
       remove: ShelfAction(
         l10n.onlineRemove,
@@ -161,6 +177,12 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
     final shelf = ref.watch(onlineShelfProvider);
     final sources = ref.watch(onlineSourcesProvider).valueOrNull;
     final entries = shelf.valueOrNull ?? const <OnlineShelfEntry>[];
+    final library = ref.watch(onlineLibraryProvider);
+    final canCheckNovels = entries.any(
+      (entry) =>
+          entry.source.enabled &&
+          library.editionBook(entry.edition).mediaKind == SourceMediaKind.text,
+    );
     return _OnlineMenu(
       title: l10n.onlineShelfTitle,
       action: InkCircleButton(
@@ -209,8 +231,11 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
                           .read(onlineLibraryProvider)
                           .editionBook(item.edition);
                       return InkWell(
-                        onTap: () =>
-                            context.push('/reader/online/${item.work.id}'),
+                        onTap: () => context.push(
+                          book.mediaKind == SourceMediaKind.comic
+                              ? '/reader/comic/${item.work.id}'
+                              : '/reader/online/${item.work.id}',
+                        ),
                         onLongPress: () => _openActions(item, book),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,7 +337,7 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
                   else
                     InkFilterChip(
                       label: l10n.onlineCheckUpdates,
-                      onTap: entries.any((entry) => entry.source.enabled)
+                      onTap: canCheckNovels
                           ? () => _checkUpdates(entries)
                           : null,
                     ),
@@ -962,7 +987,11 @@ class _OnlineResultTileState extends ConsumerState<OnlineResultTile> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(context.l10n.onlineAdded)));
       } else {
-        await context.push('/online/book/$id');
+        await context.push(
+          widget.group.first.mediaKind == SourceMediaKind.comic
+              ? '/reader/comic/$id'
+              : '/online/book/$id',
+        );
       }
     } catch (error) {
       if (mounted) {
@@ -1031,6 +1060,8 @@ class _OnlineResultTileState extends ConsumerState<OnlineResultTile> {
                       Text(
                         [
                           book.author,
+                          if (book.mediaKind == SourceMediaKind.comic)
+                            l10n.formatComicArchive,
                           book.kind,
                         ].where((value) => value.isNotEmpty).join(' · '),
                         maxLines: 1,

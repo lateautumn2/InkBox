@@ -88,7 +88,12 @@ OnlineSource _source(String engine) => OnlineSource(
   sourceUrl: 'https://reader.example',
   sourceGroup: '',
   original: jsonEncode({
+    'bookSourceName': 'Fixture',
+    'bookSourceUrl': 'https://reader.example',
     'bookSourceType': 2,
+    'searchUrl': '/search?q={{key}}',
+    'ruleSearch': {'bookList': 'article'},
+    'exploreUrl': 'Featured::/featured',
     'ruleContent': {
       'content': '@css:main@html',
       'nextContentUrl': '@css:.next@href',
@@ -328,6 +333,16 @@ void main() {
       final novel = (await library.editionsFor(novelId)).single;
       await (db.update(db.onlineWorks)..where((row) => row.id.equals(novelId)))
           .write(const OnlineWorksCompanion(charOffset: Value(123)));
+      await (db.update(
+        db.onlineSources,
+      )..where((row) => row.id.equals(source.id))).write(
+        const OnlineSourcesCompanion(
+          enabled: Value(false),
+          discoverEnabled: Value(false),
+          searchable: Value(false),
+          discoverable: Value(false),
+        ),
+      );
       await db.customStatement('DROP TABLE online_media_positions');
       await db.customStatement('PRAGMA user_version = 8');
       library.dispose();
@@ -335,6 +350,11 @@ void main() {
 
       db = AppDatabase(NativeDatabase(file));
       library = OnlineLibrary(db, SourceImporter(transport), {});
+      final upgraded = await library.sourceById(source.id);
+      expect(upgraded.searchable, isTrue);
+      expect(upgraded.discoverable, isTrue);
+      expect(upgraded.enabled, isFalse);
+      expect(upgraded.discoverEnabled, isFalse);
       expect(await library.mediaPosition(comic, SourceMediaKind.comic), isNull);
       await library.saveMediaPosition(
         comic,
@@ -434,6 +454,43 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
+    },
+  );
+
+  test(
+    'search accepts comic definitions and keeps unsupported media hidden',
+    () async {
+      final transport = _Transport();
+      final importer = SourceImporter(transport);
+      final source = _source('legado');
+      final draft = (await importer.preview(
+        source.original,
+        SearchCancellation(),
+      )).sources.single;
+      expect(draft.searchable, isTrue);
+      expect(draft.discoverable, isTrue);
+
+      final qingyue = QingyueEngine(
+        _Runtime(
+          jsonEncode([
+            {'bookUrl': '/novel', 'name': 'Novel', 'type': 0},
+            {'bookUrl': '/comic', 'name': 'Comic', 'type': '2'},
+            {'bookUrl': '/audio', 'name': 'Audio', 'type': 1},
+            {'bookUrl': '/drama', 'name': 'Drama', 'type': 4},
+          ]),
+        ),
+        QingyueBridge(transport),
+      );
+      final books = await qingyue.search(
+        _source('qingyue'),
+        'any',
+        1,
+        SearchCancellation(),
+      );
+      expect(books.map((b) => b.mediaKind), [
+        SourceMediaKind.text,
+        SourceMediaKind.comic,
+      ]);
     },
   );
 

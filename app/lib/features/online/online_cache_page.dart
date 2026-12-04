@@ -31,13 +31,16 @@ final _booksProvider = StreamProvider.autoDispose((ref) {
   final db = ref.watch(onlineLibraryProvider).db;
   return db
       .customSelect(
-        '''
+        r'''
     SELECT e.id, w.title, s.name,
       (SELECT count(*) FROM online_cached_chapters c WHERE c.edition_id=e.id) AS cnt
     FROM online_editions e
       JOIN online_works w ON w.id=e.work_id JOIN online_sources s ON s.id=e.source_id
-    WHERE EXISTS (SELECT 1 FROM online_catalogs t WHERE t.edition_id=e.id)
-       OR EXISTS (SELECT 1 FROM online_cached_chapters c WHERE c.edition_id=e.id)
+    WHERE (CASE WHEN json_valid(e.metadata)
+                THEN COALESCE(json_extract(e.metadata, '$.mediaKind'), 'text')
+                ELSE 'unknown' END) = 'text'
+      AND (EXISTS (SELECT 1 FROM online_catalogs t WHERE t.edition_id=e.id)
+       OR EXISTS (SELECT 1 FROM online_cached_chapters c WHERE c.edition_id=e.id))
     ORDER BY w.title, s.name
   ''',
         readsFrom: {

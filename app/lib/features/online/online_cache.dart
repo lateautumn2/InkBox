@@ -266,6 +266,12 @@ extension OnlineCaching on OnlineLibrary {
     jobs.add(cancel);
     try {
       final edition = await editionById(editionId);
+      if (editionBook(edition).mediaKind != SourceMediaKind.text) {
+        throw const SourceException(
+          SourceErrorKind.unsupported,
+          'Only text editions support this offline download',
+        );
+      }
       final source = await sourceById(edition.sourceId);
       cancel.check();
       final catalogRows = await catalog(edition, source, cancel);

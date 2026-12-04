@@ -156,8 +156,10 @@ class SourceImporter {
         ].any((key) => record.containsKey(key))) {
       throw const FormatException('Missing Legado name or native rules');
     }
-    final text =
-        SourceMediaKind.legado(record['bookSourceType']) == SourceMediaKind.text;
+    final kind = SourceMediaKind.legado(record['bookSourceType']);
+    final canRead = kind == SourceMediaKind.text ||
+        kind == SourceMediaKind.comic &&
+            sourceString(sourceMap(record['ruleContent'])['content']).trim().isNotEmpty;
     return SourceDraft(
       engine: SourceEngineKind.legado,
       identity: url,
@@ -168,11 +170,11 @@ class SourceImporter {
       enabled: record['enabled'] != false,
       discoverEnabled: record['enabledExplore'] == true,
       searchable:
-          text &&
+          canRead &&
           sourceString(record['searchUrl']).trim().isNotEmpty &&
           sourceMap(record['ruleSearch']).isNotEmpty,
       discoverable:
-          text &&
+          canRead &&
           sourceString(record['exploreUrl']).trim().isNotEmpty &&
           (sourceMap(record['ruleExplore']).isNotEmpty ||
               sourceString(sourceMap(record['ruleSearch'])['bookList'])

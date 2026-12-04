@@ -321,17 +321,18 @@ class QingyueEngine implements SourceEngine, SourceComicEngine {
     SearchCancellation cancel,
   ) async {
     final rows = _list(await _json(source, fn, args, cancel), fn);
-    final textRows = rows
+    final readableRows = rows
         .map(sourceMap)
-        .where(
-          (row) => SourceMediaKind.qingyue(row['type']) == SourceMediaKind.text,
-        )
+        .where((row) => const {
+          SourceMediaKind.text,
+          SourceMediaKind.comic,
+        }.contains(SourceMediaKind.qingyue(row['type'])))
         .toList();
-    final results = textRows
+    final results = readableRows
         .map((row) => _book(source.id, row))
         .where((book) => book.nativeId.isNotEmpty && book.title.isNotEmpty)
         .toList();
-    if (textRows.isNotEmpty && results.isEmpty) {
+    if (readableRows.isNotEmpty && results.isEmpty) {
       throw SourceException(
         SourceErrorKind.invalid,
         'Qingyue $fn returned invalid book records',

@@ -766,6 +766,12 @@ class OnlineLibrary {
     bool prefetch = false,
     bool refresh = false,
   }) async {
+    if (editionBook(edition).mediaKind != SourceMediaKind.text) {
+      throw const SourceException(
+        SourceErrorKind.unsupported,
+        'This edition is not a text work',
+      );
+    }
     final epoch = _epoch(edition.id);
     final target = readable[index];
     if (target.locked) {
