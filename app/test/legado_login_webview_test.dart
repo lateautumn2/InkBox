@@ -37,6 +37,13 @@ OnlineSource _legadoSource(
   discoverable: true,
 );
 
+// The entire native channel is mocked below, so the host OS must not
+// decide whether the test can exercise the Dart bridge.
+class _MockChannelSourceScriptRuntime extends AndroidSourceScriptRuntime {
+  @override
+  bool get available => true;
+}
+
 class _FakeTransport implements SourceTransport {
   final List<SourceRequest> requests = <SourceRequest>[];
   String nextBody = '{"items":[]}';
@@ -943,7 +950,7 @@ void main() {
         });
         addTearDown(() => messenger.setMockMethodCallHandler(scriptChannel, null));
 
-        final out = await AndroidSourceScriptRuntime().run(
+        final out = await _MockChannelSourceScriptRuntime().run(
           scripts: const <String>[],
           expression: '1',
           cancel: SearchCancellation(),
