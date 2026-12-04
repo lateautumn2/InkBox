@@ -274,6 +274,18 @@ abstract class AppLocalizations {
   /// **'缓存线程'**
   String get onlineCacheDownloadThreads;
 
+  /// No description provided for @onlineCachePartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存 {completed}/{total} 章，{failed} 章未能缓存。'**
+  String onlineCachePartial(int completed, int total, int failed);
+
+  /// No description provided for @onlineCacheRetryMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试未缓存章节'**
+  String get onlineCacheRetryMissing;
+
   /// No description provided for @onlineCacheDownload.
   ///
   /// In zh, this message translates to:

@@ -106,6 +106,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineCacheDownloadThreads => 'Concurrent downloads';
 
   @override
+  String onlineCachePartial(int completed, int total, int failed) {
+    return 'Saved $completed of $total chapters. Could not cache $failed.';
+  }
+
+  @override
+  String get onlineCacheRetryMissing => 'Retry missing chapters';
+
+  @override
   String get onlineCacheDownload => 'Download available chapters';
 
   @override

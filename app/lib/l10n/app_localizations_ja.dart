@@ -104,6 +104,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onlineCacheDownloadThreads => 'ダウンロードの同時実行数';
 
   @override
+  String onlineCachePartial(int completed, int total, int failed) {
+    return '$total 章中 $completed 章を保存しました。$failed 章は保存できませんでした。';
+  }
+
+  @override
+  String get onlineCacheRetryMissing => '未保存の章を再試行';
+
+  @override
   String get onlineCacheDownload => '読める章をすべて保存';
 
   @override

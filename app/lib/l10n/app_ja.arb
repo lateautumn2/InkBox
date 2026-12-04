@@ -35,6 +35,8 @@
   "onlineCachePrefetch": "先読みする章数",
   "onlineCacheSearchThreads": "検索の同時実行数",
   "onlineCacheDownloadThreads": "ダウンロードの同時実行数",
+  "onlineCachePartial": "{total} 章中 {completed} 章を保存しました。{failed} 章は保存できませんでした。",
+  "onlineCacheRetryMissing": "未保存の章を再試行",
   "onlineCacheDownload": "読める章をすべて保存",
   "onlineCacheRemove": "保存した章と目次を消去",
   "onlineCacheClearPrompt": "このキャッシュを消去しますか？",

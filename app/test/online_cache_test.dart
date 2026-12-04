@@ -24,6 +24,7 @@ import 'fixtures/online_sources.dart';
 class _Engine implements SourceEngine {
   var active = 0, peak = 0;
   final calls = <String>[];
+  final failures = <String, SourceException>{};
   Future<void> Function()? pause;
   Future<void> _visit(String key) async {
     calls.add(key);
@@ -74,6 +75,7 @@ class _Engine implements SourceEngine {
   ) async {
     await _visit(chapter.id);
     cancel.check();
+    if (failures[chapter.id] case final failure?) throw failure;
     return '正文 · ${chapter.title}';
   }
 
@@ -216,6 +218,51 @@ void main() {
     expect((await lib.sourceOptions()).searchThreads, 2);
   });
 
+  test('a malformed chapter does not interrupt caching and retry skips saved chapters', () async {
+    await lib.saveSourceOptions(defaultSourceOptions.copyWith(cacheThreads: 1));
+    engine.failures['ch1'] = const SourceException(
+      SourceErrorKind.invalid,
+      'Fixture cannot parse chapter',
+    );
+    final progress = <DownloadProgress>[];
+    await expectLater(
+      lib.downloadBook(edition.id, SearchCancellation(), progress.add),
+      throwsA(
+        isA<DownloadPartialFailure>()
+            .having((error) => error.completed, 'completed', 4)
+            .having((error) => error.total, 'total', 5)
+            .having((error) => error.failed, 'failed', 1),
+      ),
+    );
+    expect(engine.calls, ['ch0', 'ch1', 'ch2', 'ch3', 'ch4']);
+    expect(progress.last, (completed: 4, total: 5));
+    expect(await lib.cachedChapters(edition, source), hasLength(4));
+
+    engine.failures.clear();
+    engine.calls.clear();
+    await lib.downloadBook(edition.id, SearchCancellation(), progress.add);
+    expect(engine.calls, ['ch1']);
+    expect(progress.last, (completed: 5, total: 5));
+  });
+
+  test('a network failure stops the remaining download queue', () async {
+    await lib.saveSourceOptions(defaultSourceOptions.copyWith(cacheThreads: 1));
+    engine.failures['ch1'] = const SourceException(
+      SourceErrorKind.network,
+      'Fixture network unavailable',
+    );
+    await expectLater(
+      lib.downloadBook(edition.id, SearchCancellation(), (_) {}),
+      throwsA(isA<SourceException>().having(
+        (error) => error.kind,
+        'kind',
+        SourceErrorKind.network,
+      )),
+    );
+    expect(engine.calls, ['ch0', 'ch1']);
+    expect(await lib.cachedChapters(edition, source), hasLength(1));
+  });
+
   test('clearing a running download prevents late writes and leaves other editions intact', () async {
     final other = await lib.open([SourceBook(source.id, 'other', 'Other')]);
     final otherEdition = (await lib.editionsFor(other)).single;
@@ -342,6 +389,49 @@ void main() {
       await tester.pump(Duration.zero);
     },
   );
+
+  testWidgets('cache sheet shows partial results and retries missing chapters', (
+    tester,
+  ) async {
+    engine.failures['ch1'] = const SourceException(
+      SourceErrorKind.invalid,
+      'Fixture cannot parse chapter',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [onlineLibraryProvider.overrideWithValue(lib)],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: kInkBoxLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: InkBoxTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () =>
+                    showOnlineBookCache(context, editionId: edition.id),
+                child: const Text('Open cache'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open cache'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download available chapters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved 4 of 5 chapters. Could not cache 1.'), findsOneWidget);
+
+    engine.failures.clear();
+    engine.calls.clear();
+    await tester.tap(find.text('Retry missing chapters'));
+    await tester.pumpAndSettle();
+    expect(find.text('All available chapters are cached.'), findsOneWidget);
+    expect(engine.calls, ['ch1']);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(Duration.zero);
+  });
 
   testWidgets(
     'cache cards expose their actual counts and clear only the chosen category',

@@ -484,12 +484,25 @@ class _BookCacheSheetState extends ConsumerState<_BookCacheSheet> {
                   ),
                   if (p != null) Text('${p.completed} / ${p.total}'),
                 ],
-                if (task.error case final error?) Text(error.toString()),
+                if (task.error case final DownloadPartialFailure partial)
+                  Text(l.onlineCachePartial(
+                    partial.completed,
+                    partial.total,
+                    partial.failed,
+                  ))
+                else if (task.error case final error?)
+                  Text(error.toString()),
                 if (task.stopped) Text(l.onlineCacheStopped),
                 if (task.finished) Text(l.onlineCacheFinished),
                 FilledButton(
                   onPressed: task.running ? task.cancel : task.start,
-                  child: Text(task.running ? l.cancel : l.onlineCacheDownload),
+                  child: Text(
+                    task.running
+                        ? l.cancel
+                        : task.error is DownloadPartialFailure
+                        ? l.onlineCacheRetryMissing
+                        : l.onlineCacheDownload,
+                  ),
                 ),
                 TextButton(
                   onPressed: task.running || row.read<int>('has_cache') == 0

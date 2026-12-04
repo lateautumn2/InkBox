@@ -14,6 +14,16 @@ const _cacheCleared = SourceException(
 typedef OnlineCacheUsage = ({int images, int books, int covers, int catalogs});
 typedef DownloadProgress = ({int completed, int total});
 
+class DownloadPartialFailure implements Exception {
+  const DownloadPartialFailure({
+    required this.completed,
+    required this.total,
+    required this.failed,
+  });
+
+  final int completed, total, failed;
+}
+
 // All background downloads, including covers, share this queue across books.
 class _CacheWorkers {
   final _waiting = Queue<void Function()>();
@@ -268,11 +278,20 @@ extension OnlineCaching on OnlineLibrary {
       onProgress((completed: completed, total: total));
       final options = await sourceOptions();
       Object? failure;
+      var skipped = 0;
       Future<void> worker() async {
         while (!cancel.cancelled && failure == null && todo.moveNext()) {
           final index = todo.current.$1;
           try {
             await backgroundChapter(edition, source, readable, index, cancel);
+          } on SourceException catch (error) {
+            if (error.kind == SourceErrorKind.invalid ||
+                error.kind == SourceErrorKind.locked) {
+              skipped++;
+              continue;
+            }
+            failure ??= error;
+            return;
           } catch (error) {
             failure ??= error;
             return;
@@ -286,6 +305,13 @@ extension OnlineCaching on OnlineLibrary {
       await Future.wait(List.generate(options.cacheThreads, (_) => worker()));
       cancel.check();
       if (failure case final error?) throw error;
+      if (skipped > 0) {
+        throw DownloadPartialFailure(
+          completed: completed,
+          total: total,
+          failed: skipped,
+        );
+      }
     } finally {
       jobs.remove(cancel);
       if (jobs.isEmpty) _downloads.remove(editionId);

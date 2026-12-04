@@ -104,6 +104,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onlineCacheDownloadThreads => '缓存线程';
 
   @override
+  String onlineCachePartial(int completed, int total, int failed) {
+    return '已缓存 $completed/$total 章，$failed 章未能缓存。';
+  }
+
+  @override
+  String get onlineCacheRetryMissing => '重试未缓存章节';
+
+  @override
   String get onlineCacheDownload => '缓存全部可读章节';
 
   @override
