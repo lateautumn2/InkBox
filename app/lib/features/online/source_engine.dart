@@ -16,6 +16,41 @@ enum SourceEngineKind {
       values.byName(source.engine);
 }
 
+/// Format-specific media types, separate from the source's genre labels.
+enum SourceMediaKind {
+  text,
+  audio,
+  comic,
+  file,
+  video,
+  unknown;
+
+  // Reading R uses bookSourceType on the source, not on individual results.
+  static SourceMediaKind legado(Object? value) => switch (sourceString(value)) {
+    _ when value == null => text,
+    '0' => text,
+    '1' => audio,
+    '2' => comic,
+    '3' => file,
+    '4' => video,
+    _ => unknown,
+  };
+
+  // Qingyue reports type per title. The documented types stop at comic.
+  static SourceMediaKind qingyue(Object? value) => switch (sourceString(value)) {
+    _ when value == null => text,
+    '0' => text,
+    '1' => audio,
+    '2' => comic,
+    _ => unknown,
+  };
+
+  static SourceMediaKind stored(Object? value) {
+    if (value == null) return text; // Editions written before M5.
+    return values.where((kind) => kind.name == value).firstOrNull ?? unknown;
+  }
+}
+
 enum SourceErrorKind {
   unsupported,
   invalid,
@@ -103,9 +138,14 @@ class SourceBook {
     this.cover = '',
     this.latest = '',
     this.kind = '',
+    this.mediaKind = SourceMediaKind.text,
   });
 
-  factory SourceBook.fromJson(int sourceId, SourceMap json) => SourceBook(
+  factory SourceBook.fromJson(
+    int sourceId,
+    SourceMap json, {
+    SourceMediaKind? mediaKind,
+  }) => SourceBook(
     sourceId,
     sourceString(json['bookUrl']),
     sourceString(json['name']),
@@ -115,10 +155,12 @@ class SourceBook {
     cover: sourceString(json['coverUrl']),
     latest: sourceString(json['latestChapterTitle']),
     kind: sourceString(json['kind']),
+    mediaKind: mediaKind ?? SourceMediaKind.stored(json['mediaKind']),
   );
 
   final int sourceId;
   final String nativeId, title, author, tocUrl, intro, cover, latest, kind;
+  final SourceMediaKind mediaKind;
 
   SourceMap toJson() => {
     'bookUrl': nativeId,
@@ -129,6 +171,7 @@ class SourceBook {
     'coverUrl': cover,
     'latestChapterTitle': latest,
     'kind': kind,
+    if (mediaKind != SourceMediaKind.text) 'mediaKind': mediaKind.name,
   };
 
   SourceBook withNativeId(String id) => SourceBook(
@@ -141,6 +184,7 @@ class SourceBook {
     cover: cover,
     latest: latest,
     kind: kind,
+    mediaKind: mediaKind,
   );
 }
 

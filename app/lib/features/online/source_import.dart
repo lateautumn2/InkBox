@@ -157,8 +157,7 @@ class SourceImporter {
       throw const FormatException('Missing Legado name or native rules');
     }
     final text =
-        record['bookSourceType'] == null ||
-        sourceString(record['bookSourceType']) == '0';
+        SourceMediaKind.legado(record['bookSourceType']) == SourceMediaKind.text;
     return SourceDraft(
       engine: SourceEngineKind.legado,
       identity: url,

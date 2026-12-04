@@ -608,11 +608,12 @@ $loginDefs
     final parser = _LegadoRules(response, _script(source), cancel);
     final selected = await parser.values(sourceString(rules['bookList']));
     final rows = selected.expand<Object?>((row) => row is List ? row : [row]);
+    final mediaKind = SourceMediaKind.legado(_config(source)['bookSourceType']);
     final books = <SourceBook>[];
     final seen = <String>{};
     for (final row in rows) {
       final fields = await _bookFields(parser, rules, row);
-      final book = SourceBook.fromJson(source.id, fields);
+      final book = SourceBook.fromJson(source.id, fields, mediaKind: mediaKind);
       if (book.nativeId.isNotEmpty &&
           book.title.isNotEmpty &&
           seen.add(book.nativeId)) {

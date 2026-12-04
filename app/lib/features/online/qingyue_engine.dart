@@ -295,13 +295,21 @@ class QingyueEngine implements SourceEngine {
     );
   }
 
-  SourceBook _book(int id, SourceMap row) {
+  SourceBook _book(
+    int id,
+    SourceMap row, {
+    SourceMediaKind? mediaKind,
+  }) {
     final data = Map<String, dynamic>.of(row);
     final intro = sourceString(data['intro']);
     if (intro.startsWith('@html:')) {
       data['intro'] = htmlReadingText(intro.substring(6));
     }
-    return SourceBook.fromJson(id, data);
+    return SourceBook.fromJson(
+      id,
+      data,
+      mediaKind: mediaKind ?? SourceMediaKind.qingyue(row['type']),
+    );
   }
 
   Future<List<SourceBook>> _books(
@@ -313,7 +321,9 @@ class QingyueEngine implements SourceEngine {
     final rows = _list(await _json(source, fn, args, cancel), fn);
     final textRows = rows
         .map(sourceMap)
-        .where((row) => row['type'] == null || sourceString(row['type']) == '0')
+        .where(
+          (row) => SourceMediaKind.qingyue(row['type']) == SourceMediaKind.text,
+        )
         .toList();
     final results = textRows
         .map((row) => _book(source.id, row))
@@ -345,6 +355,7 @@ class QingyueEngine implements SourceEngine {
     final candidate = _book(
       source.id,
       sourceMap(await _json(source, 'info', [book.nativeId], cancel)),
+      mediaKind: book.mediaKind,
     );
     if (candidate.title.isEmpty) {
       throw const SourceException(
