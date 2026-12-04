@@ -92,8 +92,9 @@ void main() {
           pageCount: 1,
           loadPage: (page, cancel) async {
             expect(page, 0);
-            if (++attempts == 1)
+            if (++attempts == 1) {
               throw const SourceException(SourceErrorKind.network, 'offline');
+            }
             return _pixel;
           },
           onPageChanged: changed.add,

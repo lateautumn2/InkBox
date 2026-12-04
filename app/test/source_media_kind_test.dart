@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkbox/features/online/online_library.dart';
 import 'package:inkbox/features/online/source_engine.dart';
 
 void main() {
@@ -23,6 +24,33 @@ void main() {
       expect(SourceMediaKind.qingyue(value), SourceMediaKind.unknown);
     }
     expect(SourceMediaKind.stored('future'), SourceMediaKind.unknown);
+  });
+
+  test('search grouping never mixes a novel and its same-title adaptation', () {
+    const books = [
+      SourceBook(1, 'a', 'One', author: 'Author'),
+      SourceBook(
+        2,
+        'b',
+        'One',
+        author: 'Author',
+        mediaKind: SourceMediaKind.comic,
+      ),
+      SourceBook(3, 'c', 'One', author: 'Author'),
+      SourceBook(
+        4,
+        'd',
+        'One',
+        author: 'Author',
+        mediaKind: SourceMediaKind.audio,
+      ),
+    ];
+    final groups = groupSearchBooks(books);
+    expect(groups.map((group) => group.map((book) => book.nativeId)), [
+      ['a', 'c'],
+      ['b'],
+      ['d'],
+    ]);
   });
 
   test('old editions remain novels; media and genres survive round trips', () {
