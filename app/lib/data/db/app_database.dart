@@ -355,7 +355,7 @@ class AppDatabase extends _$AppDatabase {
                 ), 0)
             WHERE engine = 'legado'
               AND json_valid(original)
-              AND json_extract(original, '$.bookSourceType') IN (2, '2')
+              AND json_extract(original, '$.bookSourceType') IN (1, 2, 4, '1', '2', '4')
               AND json_type(original, '$.ruleContent.content') = 'text'
               AND TRIM(json_extract(original, '$.ruleContent.content'), char(9,10,13,32)) <> ''
           ''');

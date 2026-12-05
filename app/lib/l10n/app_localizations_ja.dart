@@ -10,6 +10,33 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get onlinePlaybackTitle => 'プレーヤー';
+
+  @override
+  String get onlinePlaybackPreparing => 'エピソードを準備中…';
+
+  @override
+  String get onlinePlaybackAndroidOnly => 'オンライン音声と動画の再生は Android のみ対応しています。';
+
+  @override
+  String get onlinePlaybackFailed => 'このエピソードを再生できませんでした。';
+
+  @override
+  String get onlinePlaybackPlay => '再生';
+
+  @override
+  String get onlinePlaybackPause => '一時停止';
+
+  @override
+  String get onlinePlaybackChapters => 'エピソード一覧';
+
+  @override
+  String get onlinePlaybackAudio => 'オーディオブック';
+
+  @override
+  String get onlinePlaybackVideo => '動画';
+
+  @override
   String get syncAndBackupTitle => '同期とバックアップ';
 
   @override

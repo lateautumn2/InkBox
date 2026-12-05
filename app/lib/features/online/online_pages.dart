@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/icons/ink_icons.dart';
 import '../../core/l10n/l10n_helpers.dart';
+import '../../l10n/app_localizations.dart';
 import '../../core/layout/responsive_layout.dart';
 import '../../core/navigation/book_opening_page.dart';
 import '../../core/theme/inkbox_theme.dart';
@@ -22,10 +23,20 @@ import '../bookshelf/work_presentation.dart';
 import 'online_cached_cover.dart';
 import 'online_cache_page.dart';
 import 'online_library.dart';
+import 'online_playback_reader.dart';
 import 'source_engine.dart';
 import 'source_settings.dart';
 import 'source_site_actions.dart';
 import 'source_transport.dart';
+
+String _onlineReaderRoute(SourceMediaKind kind, int workId) => switch (kind) {
+  SourceMediaKind.comic => '/reader/comic/$workId',
+  SourceMediaKind.audio || SourceMediaKind.video => '/reader/media/$workId',
+  _ => '/reader/online/$workId',
+};
+
+String _playbackLabel(AppLocalizations l10n, SourceMediaKind kind) =>
+    kind == SourceMediaKind.audio ? l10n.onlinePlaybackAudio : l10n.onlinePlaybackVideo;
 
 class OnlineShelfPage extends ConsumerStatefulWidget {
   const OnlineShelfPage({super.key});
@@ -113,9 +124,8 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
     final l10n = context.l10n;
     final detail = '/online/book/${entry.work.id}';
     final comic = book.mediaKind == SourceMediaKind.comic;
-    final reader = comic
-        ? '/reader/comic/${entry.work.id}'
-        : '/reader/online/${entry.work.id}';
+    final playback = isPlaybackKind(book.mediaKind);
+    final reader = _onlineReaderRoute(book.mediaKind, entry.work.id);
     showWorkActions(
       context,
       identity: WorkIdentity(
@@ -132,6 +142,8 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
           entry.source.name,
           if (comic)
             l10n.formatComicArchive
+          else if (playback)
+            _playbackLabel(l10n, book.mediaKind)
           else
             l10n.readProgressShort(
               (entry.work.progress * 100).round().toString(),
@@ -140,23 +152,23 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
       ),
       actions: [
         ShelfAction(
-          l10n.continueReading,
-          Icons.menu_book_outlined,
+          playback ? l10n.onlinePlaybackTitle : l10n.continueReading,
+          playback ? Icons.play_circle_outline : Icons.menu_book_outlined,
           () => context.push(reader),
         ),
-        if (!comic)
+        if (!comic && !playback)
           ShelfAction(
             l10n.details,
             Icons.info_outline,
             () => context.push(detail),
           ),
-        if (!comic)
+        if (!comic && !playback)
           ShelfAction(
             l10n.onlineSwitch,
             Icons.swap_horiz,
             () => context.push('$detail?switch=1'),
           ),
-        if (!comic)
+        if (!comic && !playback)
           ShelfAction(
             l10n.shelfDetailCache,
             Icons.download_outlined,
@@ -243,9 +255,7 @@ class _OnlineShelfPageState extends ConsumerState<OnlineShelfPage> {
                           .editionBook(item.edition);
                       return InkWell(
                         onTap: () => context.push(
-                          book.mediaKind == SourceMediaKind.comic
-                              ? '/reader/comic/${item.work.id}'
-                              : '/reader/online/${item.work.id}',
+                          _onlineReaderRoute(book.mediaKind, item.work.id),
                         ),
                         onLongPress: () => _openActions(item, book),
                         child: Column(
@@ -999,9 +1009,9 @@ class _OnlineResultTileState extends ConsumerState<OnlineResultTile> {
             .showSnackBar(SnackBar(content: Text(context.l10n.onlineAdded)));
       } else {
         await context.push(
-          widget.group.first.mediaKind == SourceMediaKind.comic
-              ? '/reader/comic/$id'
-              : '/online/book/$id',
+          widget.group.first.mediaKind == SourceMediaKind.text
+              ? '/online/book/$id'
+              : _onlineReaderRoute(widget.group.first.mediaKind, id),
         );
       }
     } catch (error) {
@@ -1073,6 +1083,8 @@ class _OnlineResultTileState extends ConsumerState<OnlineResultTile> {
                           book.author,
                           if (book.mediaKind == SourceMediaKind.comic)
                             l10n.formatComicArchive,
+                          if (isPlaybackKind(book.mediaKind))
+                            _playbackLabel(l10n, book.mediaKind),
                           book.kind,
                         ].where((value) => value.isNotEmpty).join(' · '),
                         maxLines: 1,

@@ -10,6 +10,33 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get onlinePlaybackTitle => '播放器';
+
+  @override
+  String get onlinePlaybackPreparing => '正在准备本集…';
+
+  @override
+  String get onlinePlaybackAndroidOnly => '在线听书和视频播放目前仅支持 Android。';
+
+  @override
+  String get onlinePlaybackFailed => '无法播放本集。';
+
+  @override
+  String get onlinePlaybackPlay => '播放';
+
+  @override
+  String get onlinePlaybackPause => '暂停';
+
+  @override
+  String get onlinePlaybackChapters => '剧集目录';
+
+  @override
+  String get onlinePlaybackAudio => '听书';
+
+  @override
+  String get onlinePlaybackVideo => '视频';
+
+  @override
   String get syncAndBackupTitle => '同步与备份';
 
   @override

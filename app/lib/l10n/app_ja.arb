@@ -1,4 +1,13 @@
 {
+  "onlinePlaybackTitle": "プレーヤー",
+  "onlinePlaybackPreparing": "エピソードを準備中…",
+  "onlinePlaybackAndroidOnly": "オンライン音声と動画の再生は Android のみ対応しています。",
+  "onlinePlaybackFailed": "このエピソードを再生できませんでした。",
+  "onlinePlaybackPlay": "再生",
+  "onlinePlaybackPause": "一時停止",
+  "onlinePlaybackChapters": "エピソード一覧",
+  "onlinePlaybackAudio": "オーディオブック",
+  "onlinePlaybackVideo": "動画",
   "syncAndBackupTitle": "同期とバックアップ",
   "sourceFilterCategory": "種別",
   "sourceFilterStatus": "状態",

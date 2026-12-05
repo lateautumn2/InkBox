@@ -100,6 +100,60 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @onlinePlaybackTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放器'**
+  String get onlinePlaybackTitle;
+
+  /// No description provided for @onlinePlaybackPreparing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备本集…'**
+  String get onlinePlaybackPreparing;
+
+  /// No description provided for @onlinePlaybackAndroidOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线听书和视频播放目前仅支持 Android。'**
+  String get onlinePlaybackAndroidOnly;
+
+  /// No description provided for @onlinePlaybackFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法播放本集。'**
+  String get onlinePlaybackFailed;
+
+  /// No description provided for @onlinePlaybackPlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放'**
+  String get onlinePlaybackPlay;
+
+  /// No description provided for @onlinePlaybackPause.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get onlinePlaybackPause;
+
+  /// No description provided for @onlinePlaybackChapters.
+  ///
+  /// In zh, this message translates to:
+  /// **'剧集目录'**
+  String get onlinePlaybackChapters;
+
+  /// No description provided for @onlinePlaybackAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'听书'**
+  String get onlinePlaybackAudio;
+
+  /// No description provided for @onlinePlaybackVideo.
+  ///
+  /// In zh, this message translates to:
+  /// **'视频'**
+  String get onlinePlaybackVideo;
+
   /// No description provided for @syncAndBackupTitle.
   ///
   /// In zh, this message translates to:

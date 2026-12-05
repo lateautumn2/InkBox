@@ -158,7 +158,7 @@ class SourceImporter {
     }
     final kind = SourceMediaKind.legado(record['bookSourceType']);
     final canRead = kind == SourceMediaKind.text ||
-        kind == SourceMediaKind.comic &&
+        (kind == SourceMediaKind.comic || kind == SourceMediaKind.audio || kind == SourceMediaKind.video) &&
             sourceString(sourceMap(record['ruleContent'])['content']).trim().isNotEmpty;
     return SourceDraft(
       engine: SourceEngineKind.legado,

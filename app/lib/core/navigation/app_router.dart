@@ -11,6 +11,7 @@ import '../../features/online/online_pages.dart';
 import '../../features/online/online_detail.dart';
 import '../../features/online/online_cache_page.dart';
 import '../../features/online/online_comic_reader.dart';
+import '../../features/online/online_playback_reader.dart';
 import '../../features/online/online_reader.dart';
 import '../../features/online/source_settings.dart';
 import '../../features/settings/settings_page.dart';
@@ -119,6 +120,13 @@ final GoRouter appRouter = GoRouter(
       builder: (_, state) => OnlineDetailPage(
         workId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
         openSourcePicker: state.uri.queryParameters['switch'] == '1',
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/reader/media/:id',
+      builder: (_, state) => OnlinePlaybackReaderPage(
+        workId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
       ),
     ),
     GoRoute(

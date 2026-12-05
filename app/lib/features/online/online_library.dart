@@ -13,6 +13,7 @@ import 'qingyue_engine.dart';
 import 'source_comic.dart';
 import 'source_engine.dart';
 import 'source_import.dart';
+import 'source_playback.dart';
 import 'source_script.dart';
 import 'source_session_store.dart';
 import 'source_site_session.dart';
@@ -20,6 +21,7 @@ import 'source_transport.dart';
 
 part 'online_cache.dart';
 part 'online_comic.dart';
+part 'online_playback_library.dart';
 
 final sourceSessionStoreProvider = Provider<SourceSessionStore>(
   (ref) => SourceSessionStore(

@@ -269,19 +269,58 @@ class PublicSourceTransport implements SourceTransport {
     SourceRequest request,
     SearchCancellation cancel, {
     SourceCookieSession? cookieSession,
+  }) => _perform(
+    request,
+    cancel,
+    (uri, response, cancel, hasAccount) =>
+        _bufferedResponse(uri, response, cancel, hasAccount, request),
+    cookieSession: cookieSession,
+    maxDuration: _timeout,
+  );
+
+  /// Consumes a direct, anonymous media response through the same checked
+  /// sockets and redirect handling as source requests. Never passes cookies
+  /// or login headers to the media server.
+  Future<T> readAnonymousMedia<T>(
+    Uri uri,
+    SearchCancellation cancel,
+    Future<T> Function(HttpClientResponse response, SearchCancellation cancel)
+    consume,
+  ) => _perform(
+    SourceRequest(
+      uri,
+      binary: true,
+      headers: const {
+        'Accept': 'audio/*, video/*, application/octet-stream',
+        'Accept-Encoding': 'identity',
+      },
+    ),
+    cancel,
+    (_, response, operation, _) => consume(response, operation),
+    maxDuration: const Duration(minutes: 4),
+  );
+
+  Future<T> _perform<T>(
+    SourceRequest request,
+    SearchCancellation cancel,
+    Future<T> Function(Uri, HttpClientResponse, SearchCancellation, bool)
+    consume, {
+    SourceCookieSession? cookieSession,
+    required Duration maxDuration,
   }) async {
+    cancel.check();
     final operation = SearchCancellation();
     final remove = cancel.listen(operation.cancel);
     final client = HttpClient()..connectionTimeout = _timeout;
     client.findProxy = (_) => 'DIRECT';
     client.connectionFactory = (uri, _, _) async {
       publicSourceUri(uri.toString());
-      var addresses = await lookup(uri.host);
+      var addresses = await lookup(uri.host).timeout(_timeout);
       operation.check();
       if (addresses.isNotEmpty &&
           addresses.every(_proxyAddress) &&
           _publicDnsName(uri.host)) {
-        addresses = await lookupPublic(uri.host, operation);
+        addresses = await lookupPublic(uri.host, operation).timeout(_timeout);
         operation.check();
       }
       if (addresses.isEmpty) {
@@ -305,14 +344,29 @@ class PublicSourceTransport implements SourceTransport {
       );
     };
     operation.listen(() => client.close(force: true));
+    var expired = false;
+    final deadline = Timer(maxDuration, () {
+      expired = true;
+      operation.cancel();
+    });
     try {
-      return await _send(
+      final result = await _send(
         client,
         request,
         operation,
         cookieSession,
-      ).timeout(_timeout);
+        consume,
+      );
+      operation.check();
+      return result;
     } on SourceException {
+      cancel.check();
+      if (expired) {
+        throw const SourceException(
+          SourceErrorKind.timeout,
+          'Request timed out',
+        );
+      }
       rethrow;
     } on TimeoutException {
       throw const SourceException(SourceErrorKind.timeout, 'Request timed out');
@@ -323,21 +377,30 @@ class PublicSourceTransport implements SourceTransport {
       );
     } catch (_) {
       cancel.check();
+      if (expired) {
+        throw const SourceException(
+          SourceErrorKind.timeout,
+          'Request timed out',
+        );
+      }
       throw const SourceException(
         SourceErrorKind.network,
         'Cannot reach the source',
       );
     } finally {
+      deadline.cancel();
       remove();
       operation.cancel();
     }
   }
 
-  Future<SourceResponse> _send(
+  Future<T> _send<T>(
     HttpClient client,
     SourceRequest request,
     SearchCancellation cancel,
     SourceCookieSession? cookieSession,
+    Future<T> Function(Uri, HttpClientResponse, SearchCancellation, bool)
+    consume,
   ) async {
     var uri = publicSourceUri(request.uri.toString());
     void checkOrigin(Uri next) {
@@ -372,7 +435,7 @@ class PublicSourceTransport implements SourceTransport {
       cancel.check();
       final accountHeaders = await cookieSession?.headersFor(uri, headers);
       cancel.check();
-      final pending = await client.openUrl(method, uri);
+      final pending = await client.openUrl(method, uri).timeout(_timeout);
       pending.followRedirects = false;
       (accountHeaders ?? headers).forEach((key, value) {
         if (!const {
@@ -389,7 +452,7 @@ class PublicSourceTransport implements SourceTransport {
         }
       });
       if (body != null) pending.add(utf8.encode(body));
-      final response = await pending.close();
+      final response = await pending.close().timeout(_timeout);
       cancel.check();
       final setCookies = response.headers[HttpHeaders.setCookieHeader];
       if (accountHeaders != null &&
@@ -434,41 +497,50 @@ class PublicSourceTransport implements SourceTransport {
       if (!request.allowHttpErrors && (status < 200 || status >= 300)) {
         throw SourceException(SourceErrorKind.network, 'HTTP $status');
       }
-      final bytes = BytesBuilder(copy: false);
-      await for (final chunk in response) {
-        cancel.check();
-        if (bytes.length + chunk.length > _limit) {
-          throw const SourceException(
-            SourceErrorKind.unsupported,
-            'Source response exceeds 6 MiB',
-          );
-        }
-        bytes.add(chunk);
-      }
-      final data = bytes.takeBytes();
-      final allHeaders = <String, List<String>>{};
-      response.headers.forEach((key, values) {
-        if (accountHeaders == null ||
-            key.toLowerCase() != HttpHeaders.setCookieHeader) {
-          allHeaders[key] = values;
-        }
-      });
-      return SourceResponse(
-        uri,
-        request.binary
-            ? ''
-            : decodeSourceText(
-                data,
-                charset: response.headers.contentType?.charset,
-                fallbackCharset: request.charset,
-              ),
-        bytes: data,
-        status: status,
-        message: response.reasonPhrase,
-        headers: allHeaders,
-      );
+      return consume(uri, response, cancel, accountHeaders != null);
     }
     throw const SourceException(SourceErrorKind.network, 'Too many redirects');
+  }
+
+  Future<SourceResponse> _bufferedResponse(
+    Uri uri,
+    HttpClientResponse response,
+    SearchCancellation cancel,
+    bool hasAccount,
+    SourceRequest request,
+  ) async {
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in response) {
+      cancel.check();
+      if (bytes.length + chunk.length > _limit) {
+        throw const SourceException(
+          SourceErrorKind.unsupported,
+          'Source response exceeds 6 MiB',
+        );
+      }
+      bytes.add(chunk);
+    }
+    final data = bytes.takeBytes();
+    final allHeaders = <String, List<String>>{};
+    response.headers.forEach((key, values) {
+      if (!hasAccount || key.toLowerCase() != HttpHeaders.setCookieHeader) {
+        allHeaders[key] = values;
+      }
+    });
+    return SourceResponse(
+      uri,
+      request.binary
+          ? ''
+          : decodeSourceText(
+              data,
+              charset: response.headers.contentType?.charset,
+              fallbackCharset: request.charset,
+            ),
+      bytes: data,
+      status: response.statusCode,
+      message: response.reasonPhrase,
+      headers: allHeaders,
+    );
   }
 }
 

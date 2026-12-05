@@ -1,4 +1,13 @@
 {
+  "onlinePlaybackTitle": "播放器",
+  "onlinePlaybackPreparing": "正在准备本集…",
+  "onlinePlaybackAndroidOnly": "在线听书和视频播放目前仅支持 Android。",
+  "onlinePlaybackFailed": "无法播放本集。",
+  "onlinePlaybackPlay": "播放",
+  "onlinePlaybackPause": "暂停",
+  "onlinePlaybackChapters": "剧集目录",
+  "onlinePlaybackAudio": "听书",
+  "onlinePlaybackVideo": "视频",
   "syncAndBackupTitle": "同步与备份",
   "sourceFilterCategory": "书源类别",
   "sourceFilterStatus": "书源状态",

@@ -327,6 +327,8 @@ class QingyueEngine implements SourceEngine, SourceComicEngine, SourcePlaybackEn
         .where((row) => const {
           SourceMediaKind.text,
           SourceMediaKind.comic,
+          SourceMediaKind.audio,
+          SourceMediaKind.video,
         }.contains(SourceMediaKind.qingyue(row['type'])))
         .toList();
     final results = readableRows

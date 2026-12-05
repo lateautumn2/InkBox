@@ -10,6 +10,34 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get onlinePlaybackTitle => 'Player';
+
+  @override
+  String get onlinePlaybackPreparing => 'Preparing this episode…';
+
+  @override
+  String get onlinePlaybackAndroidOnly =>
+      'Android is required for online audio and video playback.';
+
+  @override
+  String get onlinePlaybackFailed => 'This episode could not be played.';
+
+  @override
+  String get onlinePlaybackPlay => 'Play';
+
+  @override
+  String get onlinePlaybackPause => 'Pause';
+
+  @override
+  String get onlinePlaybackChapters => 'Episodes';
+
+  @override
+  String get onlinePlaybackAudio => 'Audiobook';
+
+  @override
+  String get onlinePlaybackVideo => 'Video';
+
+  @override
   String get syncAndBackupTitle => 'Sync & Backup';
 
   @override

@@ -310,7 +310,7 @@ void main() {
   });
 
   test(
-    'v8 upgrade persists comic pages by edition without touching novel offsets',
+    'v8 upgrade preserves novel offsets, comic pages and audio time separately',
     () async {
       final dir = await Directory.systemTemp.createTemp(
         'inkbox-comic-position',
@@ -326,6 +326,15 @@ void main() {
       final transport = _Transport();
       var library = OnlineLibrary(db, SourceImporter(transport), {});
       final comicId = await library.open([_comic]);
+      final audioId = await library.open([
+        const SourceBook(
+          9,
+          '/audio/1',
+          'Audio',
+          mediaKind: SourceMediaKind.audio,
+        ),
+      ]);
+      final audio = (await library.editionsFor(audioId)).single;
       final novelId = await library.open([
         const SourceBook(9, '/novel/1', 'Novel'),
       ]);
@@ -363,6 +372,12 @@ void main() {
         6,
       );
       expect(await library.mediaPosition(novel, SourceMediaKind.comic), isNull);
+      await library.saveMediaPosition(
+        audio,
+        SourceMediaKind.audio,
+        'episode-2',
+        21456,
+      );
       library.dispose();
       await db.close();
 
@@ -374,6 +389,13 @@ void main() {
       ))!;
       expect(saved.chapterId, 'stable-chapter');
       expect(saved.position, 6);
+      final playback = (await library.mediaPosition(
+        audio,
+        SourceMediaKind.audio,
+      ))!;
+      expect(playback.chapterId, 'episode-2');
+      expect(playback.position, 21456);
+      expect(await library.mediaPosition(audio, SourceMediaKind.comic), isNull);
       expect((await library.workById(novelId)).charOffset, 123);
 
       await library.deleteSource(source.id);
@@ -458,7 +480,7 @@ void main() {
   );
 
   test(
-    'search accepts comic definitions and keeps unsupported media hidden',
+    'search exposes readable and playable works but hides unknown media',
     () async {
       final transport = _Transport();
       final importer = SourceImporter(transport);
@@ -477,6 +499,7 @@ void main() {
             {'bookUrl': '/comic', 'name': 'Comic', 'type': '2'},
             {'bookUrl': '/audio', 'name': 'Audio', 'type': 1},
             {'bookUrl': '/drama', 'name': 'Drama', 'type': 4},
+            {'bookUrl': '/unknown', 'name': 'Unknown', 'type': 99},
           ]),
         ),
         QingyueBridge(transport),
@@ -490,6 +513,8 @@ void main() {
       expect(books.map((b) => b.mediaKind), [
         SourceMediaKind.text,
         SourceMediaKind.comic,
+        SourceMediaKind.audio,
+        SourceMediaKind.video,
       ]);
     },
   );

@@ -1,4 +1,13 @@
 {
+  "onlinePlaybackTitle": "Player",
+  "onlinePlaybackPreparing": "Preparing this episode…",
+  "onlinePlaybackAndroidOnly": "Android is required for online audio and video playback.",
+  "onlinePlaybackFailed": "This episode could not be played.",
+  "onlinePlaybackPlay": "Play",
+  "onlinePlaybackPause": "Pause",
+  "onlinePlaybackChapters": "Episodes",
+  "onlinePlaybackAudio": "Audiobook",
+  "onlinePlaybackVideo": "Video",
   "syncAndBackupTitle": "Sync & Backup",
   "sourceFilterCategory": "Category",
   "sourceFilterStatus": "Status",
