@@ -10,6 +10,7 @@ import '../../data/db/app_database.dart';
 import '../../data/providers/app_providers.dart';
 import 'legado_engine.dart';
 import 'qingyue_engine.dart';
+import 'source_comic.dart';
 import 'source_engine.dart';
 import 'source_import.dart';
 import 'source_script.dart';
@@ -18,6 +19,7 @@ import 'source_site_session.dart';
 import 'source_transport.dart';
 
 part 'online_cache.dart';
+part 'online_comic.dart';
 
 final sourceSessionStoreProvider = Provider<SourceSessionStore>(
   (ref) => SourceSessionStore(
@@ -516,6 +518,12 @@ class OnlineLibrary {
   Future<int> open(List<SourceBook> candidates, {bool addToShelf = false}) =>
       db.transaction(() async {
         final first = candidates.first;
+        if (candidates.any((book) => book.mediaKind != first.mediaKind)) {
+          throw const SourceException(
+            SourceErrorKind.invalid,
+            'Editions of different media types cannot share a work',
+          );
+        }
         final matches = <(SourceBook, OnlineEdition?)>[];
         final seen = <(int, String)>{};
         for (final book in candidates) {
@@ -527,6 +535,13 @@ class OnlineLibrary {
                         row.nativeId.equals(book.nativeId),
                   ))
                   .getSingleOrNull();
+          if (edition != null &&
+              editionBook(edition).mediaKind != first.mediaKind) {
+            throw const SourceException(
+              SourceErrorKind.unsupported,
+              'The source changed this work to a different media type',
+            );
+          }
           matches.add((book, edition));
         }
         final existing = matches.map((match) => match.$2).nonNulls.firstOrNull;
@@ -751,6 +766,12 @@ class OnlineLibrary {
     bool prefetch = false,
     bool refresh = false,
   }) async {
+    if (editionBook(edition).mediaKind != SourceMediaKind.text) {
+      throw const SourceException(
+        SourceErrorKind.unsupported,
+        'This edition is not a text work',
+      );
+    }
     final epoch = _epoch(edition.id);
     final target = readable[index];
     if (target.locked) {
@@ -999,7 +1020,7 @@ List<List<SourceBook>> groupSearchBooks(Iterable<SourceBook> matches) {
             author.isEmpty ||
             const {'未知作者', '佚名', 'unknown'}.contains(author)
         ? id
-        : (title, author);
+        : (match.mediaKind, title, author);
     grouped.putIfAbsent(key, () => []).add(match);
   }
   return grouped.values.toList();

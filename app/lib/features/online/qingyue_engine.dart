@@ -5,10 +5,12 @@ import 'package:html/parser.dart' as html;
 
 import '../../data/db/app_database.dart';
 import 'source_bundled_script.dart';
+import 'source_comic.dart';
 import 'source_engine.dart';
 import 'source_script.dart';
+import 'source_transport.dart';
 
-class QingyueEngine implements SourceEngine {
+class QingyueEngine implements SourceEngine, SourceComicEngine {
   QingyueEngine(this.runtime, this.bridge);
   final SourceScriptRuntime runtime;
   final QingyueBridge bridge;
@@ -295,13 +297,21 @@ class QingyueEngine implements SourceEngine {
     );
   }
 
-  SourceBook _book(int id, SourceMap row) {
+  SourceBook _book(
+    int id,
+    SourceMap row, {
+    SourceMediaKind? mediaKind,
+  }) {
     final data = Map<String, dynamic>.of(row);
     final intro = sourceString(data['intro']);
     if (intro.startsWith('@html:')) {
       data['intro'] = htmlReadingText(intro.substring(6));
     }
-    return SourceBook.fromJson(id, data);
+    return SourceBook.fromJson(
+      id,
+      data,
+      mediaKind: mediaKind ?? SourceMediaKind.qingyue(row['type']),
+    );
   }
 
   Future<List<SourceBook>> _books(
@@ -311,15 +321,18 @@ class QingyueEngine implements SourceEngine {
     SearchCancellation cancel,
   ) async {
     final rows = _list(await _json(source, fn, args, cancel), fn);
-    final textRows = rows
+    final readableRows = rows
         .map(sourceMap)
-        .where((row) => row['type'] == null || sourceString(row['type']) == '0')
+        .where((row) => const {
+          SourceMediaKind.text,
+          SourceMediaKind.comic,
+        }.contains(SourceMediaKind.qingyue(row['type'])))
         .toList();
-    final results = textRows
+    final results = readableRows
         .map((row) => _book(source.id, row))
         .where((book) => book.nativeId.isNotEmpty && book.title.isNotEmpty)
         .toList();
-    if (textRows.isNotEmpty && results.isEmpty) {
+    if (readableRows.isNotEmpty && results.isEmpty) {
       throw SourceException(
         SourceErrorKind.invalid,
         'Qingyue $fn returned invalid book records',
@@ -345,6 +358,7 @@ class QingyueEngine implements SourceEngine {
     final candidate = _book(
       source.id,
       sourceMap(await _json(source, 'info', [book.nativeId], cancel)),
+      mediaKind: book.mediaKind,
     );
     if (candidate.title.isEmpty) {
       throw const SourceException(
@@ -377,6 +391,31 @@ class QingyueEngine implements SourceEngine {
                     chapter.id.isNotEmpty && seen.add(chapter.id)))
           chapter,
     ];
+  }
+
+  @override
+  Future<SourceComicChapter> comicChapter(
+    OnlineSource source,
+    SourceBook book,
+    SourceChapter chapter,
+    SourceChapter? next,
+    SearchCancellation cancel,
+  ) async {
+    requireComicChapter(book, chapter);
+    final base = publicSourceUri(source.sourceUrl);
+    final locator = Uri.tryParse(chapter.id);
+    final chapterBase =
+        locator != null &&
+            (locator.hasAuthority || chapter.id.startsWith('/'))
+        ? publicSourceUri(base.resolveUri(locator).toString())
+        : base;
+    final raw = await _call(source, 'content', [
+      chapter.id,
+      book.nativeId,
+      chapter.index,
+    ], cancel);
+    final pages = SourceComicPages()..add(raw, chapterBase, cancel);
+    return pages.finish();
   }
 
   @override

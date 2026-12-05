@@ -8833,6 +8833,323 @@ class OnlineSourceStatesCompanion
   }
 }
 
+class $OnlineMediaPositionsTable extends OnlineMediaPositions
+    with TableInfo<$OnlineMediaPositionsTable, OnlineMediaPosition> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineMediaPositionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _editionIdMeta = const VerificationMeta(
+    'editionId',
+  );
+  @override
+  late final GeneratedColumn<int> editionId = GeneratedColumn<int>(
+    'edition_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL REFERENCES online_editions(id) ON DELETE CASCADE',
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chapterIdMeta = const VerificationMeta(
+    'chapterId',
+  );
+  @override
+  late final GeneratedColumn<String> chapterId = GeneratedColumn<String>(
+    'chapter_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [editionId, kind, chapterId, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_media_positions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineMediaPosition> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('edition_id')) {
+      context.handle(
+        _editionIdMeta,
+        editionId.isAcceptableOrUnknown(data['edition_id']!, _editionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editionIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('chapter_id')) {
+      context.handle(
+        _chapterIdMeta,
+        chapterId.isAcceptableOrUnknown(data['chapter_id']!, _chapterIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chapterIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {editionId, kind};
+  @override
+  OnlineMediaPosition map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineMediaPosition(
+      editionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}edition_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      chapterId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapter_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $OnlineMediaPositionsTable createAlias(String alias) {
+    return $OnlineMediaPositionsTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineMediaPosition extends DataClass
+    implements Insertable<OnlineMediaPosition> {
+  final int editionId;
+  final String kind;
+  final String chapterId;
+  final int position;
+  const OnlineMediaPosition({
+    required this.editionId,
+    required this.kind,
+    required this.chapterId,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['edition_id'] = Variable<int>(editionId);
+    map['kind'] = Variable<String>(kind);
+    map['chapter_id'] = Variable<String>(chapterId);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  OnlineMediaPositionsCompanion toCompanion(bool nullToAbsent) {
+    return OnlineMediaPositionsCompanion(
+      editionId: Value(editionId),
+      kind: Value(kind),
+      chapterId: Value(chapterId),
+      position: Value(position),
+    );
+  }
+
+  factory OnlineMediaPosition.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineMediaPosition(
+      editionId: serializer.fromJson<int>(json['editionId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      chapterId: serializer.fromJson<String>(json['chapterId']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'editionId': serializer.toJson<int>(editionId),
+      'kind': serializer.toJson<String>(kind),
+      'chapterId': serializer.toJson<String>(chapterId),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  OnlineMediaPosition copyWith({
+    int? editionId,
+    String? kind,
+    String? chapterId,
+    int? position,
+  }) => OnlineMediaPosition(
+    editionId: editionId ?? this.editionId,
+    kind: kind ?? this.kind,
+    chapterId: chapterId ?? this.chapterId,
+    position: position ?? this.position,
+  );
+  OnlineMediaPosition copyWithCompanion(OnlineMediaPositionsCompanion data) {
+    return OnlineMediaPosition(
+      editionId: data.editionId.present ? data.editionId.value : this.editionId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      chapterId: data.chapterId.present ? data.chapterId.value : this.chapterId,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineMediaPosition(')
+          ..write('editionId: $editionId, ')
+          ..write('kind: $kind, ')
+          ..write('chapterId: $chapterId, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(editionId, kind, chapterId, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineMediaPosition &&
+          other.editionId == this.editionId &&
+          other.kind == this.kind &&
+          other.chapterId == this.chapterId &&
+          other.position == this.position);
+}
+
+class OnlineMediaPositionsCompanion
+    extends UpdateCompanion<OnlineMediaPosition> {
+  final Value<int> editionId;
+  final Value<String> kind;
+  final Value<String> chapterId;
+  final Value<int> position;
+  final Value<int> rowid;
+  const OnlineMediaPositionsCompanion({
+    this.editionId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.chapterId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OnlineMediaPositionsCompanion.insert({
+    required int editionId,
+    required String kind,
+    required String chapterId,
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : editionId = Value(editionId),
+       kind = Value(kind),
+       chapterId = Value(chapterId),
+       position = Value(position);
+  static Insertable<OnlineMediaPosition> custom({
+    Expression<int>? editionId,
+    Expression<String>? kind,
+    Expression<String>? chapterId,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (editionId != null) 'edition_id': editionId,
+      if (kind != null) 'kind': kind,
+      if (chapterId != null) 'chapter_id': chapterId,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OnlineMediaPositionsCompanion copyWith({
+    Value<int>? editionId,
+    Value<String>? kind,
+    Value<String>? chapterId,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return OnlineMediaPositionsCompanion(
+      editionId: editionId ?? this.editionId,
+      kind: kind ?? this.kind,
+      chapterId: chapterId ?? this.chapterId,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (editionId.present) {
+      map['edition_id'] = Variable<int>(editionId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (chapterId.present) {
+      map['chapter_id'] = Variable<String>(chapterId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineMediaPositionsCompanion(')
+          ..write('editionId: $editionId, ')
+          ..write('kind: $kind, ')
+          ..write('chapterId: $chapterId, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8856,6 +9173,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $OnlineSourceSettingsTable(this);
   late final $OnlineSourceStatesTable onlineSourceStates =
       $OnlineSourceStatesTable(this);
+  late final $OnlineMediaPositionsTable onlineMediaPositions =
+      $OnlineMediaPositionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8877,6 +9196,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     onlineCachedImages,
     onlineSourceSettings,
     onlineSourceStates,
+    onlineMediaPositions,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -8893,6 +9213,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('online_source_states', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'online_editions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('online_media_positions', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -12666,6 +12993,34 @@ final class $$OnlineEditionsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $OnlineMediaPositionsTable,
+    List<OnlineMediaPosition>
+  >
+  _onlineMediaPositionsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.onlineMediaPositions,
+        aliasName: $_aliasNameGenerator(
+          db.onlineEditions.id,
+          db.onlineMediaPositions.editionId,
+        ),
+      );
+
+  $$OnlineMediaPositionsTableProcessedTableManager
+  get onlineMediaPositionsRefs {
+    final manager = $$OnlineMediaPositionsTableTableManager(
+      $_db,
+      $_db.onlineMediaPositions,
+    ).filter((f) => f.editionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _onlineMediaPositionsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$OnlineEditionsTableFilterComposer
@@ -12779,6 +13134,31 @@ class $$OnlineEditionsTableFilterComposer
           }) => $$OnlineCachedChaptersTableFilterComposer(
             $db: $db,
             $table: $db.onlineCachedChapters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> onlineMediaPositionsRefs(
+    Expression<bool> Function($$OnlineMediaPositionsTableFilterComposer f) f,
+  ) {
+    final $$OnlineMediaPositionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.onlineMediaPositions,
+      getReferencedColumn: (t) => t.editionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineMediaPositionsTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineMediaPositions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12974,6 +13354,32 @@ class $$OnlineEditionsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> onlineMediaPositionsRefs<T extends Object>(
+    Expression<T> Function($$OnlineMediaPositionsTableAnnotationComposer a) f,
+  ) {
+    final $$OnlineMediaPositionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.onlineMediaPositions,
+          getReferencedColumn: (t) => t.editionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OnlineMediaPositionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.onlineMediaPositions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$OnlineEditionsTableTableManager
@@ -12994,6 +13400,7 @@ class $$OnlineEditionsTableTableManager
             bool sourceId,
             bool onlineCatalogsRefs,
             bool onlineCachedChaptersRefs,
+            bool onlineMediaPositionsRefs,
           })
         > {
   $$OnlineEditionsTableTableManager(
@@ -13051,12 +13458,14 @@ class $$OnlineEditionsTableTableManager
                 sourceId = false,
                 onlineCatalogsRefs = false,
                 onlineCachedChaptersRefs = false,
+                onlineMediaPositionsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (onlineCatalogsRefs) db.onlineCatalogs,
                     if (onlineCachedChaptersRefs) db.onlineCachedChapters,
+                    if (onlineMediaPositionsRefs) db.onlineMediaPositions,
                   ],
                   addJoins:
                       <
@@ -13151,6 +13560,27 @@ class $$OnlineEditionsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (onlineMediaPositionsRefs)
+                        await $_getPrefetchedData<
+                          OnlineEdition,
+                          $OnlineEditionsTable,
+                          OnlineMediaPosition
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OnlineEditionsTableReferences
+                              ._onlineMediaPositionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OnlineEditionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).onlineMediaPositionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.editionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -13176,6 +13606,7 @@ typedef $$OnlineEditionsTableProcessedTableManager =
         bool sourceId,
         bool onlineCatalogsRefs,
         bool onlineCachedChaptersRefs,
+        bool onlineMediaPositionsRefs,
       })
     >;
 typedef $$OnlineCatalogsTableCreateCompanionBuilder =
@@ -14661,6 +15092,328 @@ typedef $$OnlineSourceStatesTableProcessedTableManager =
       OnlineSourceStateEntry,
       PrefetchHooks Function({bool sourceId})
     >;
+typedef $$OnlineMediaPositionsTableCreateCompanionBuilder =
+    OnlineMediaPositionsCompanion Function({
+      required int editionId,
+      required String kind,
+      required String chapterId,
+      required int position,
+      Value<int> rowid,
+    });
+typedef $$OnlineMediaPositionsTableUpdateCompanionBuilder =
+    OnlineMediaPositionsCompanion Function({
+      Value<int> editionId,
+      Value<String> kind,
+      Value<String> chapterId,
+      Value<int> position,
+      Value<int> rowid,
+    });
+
+final class $$OnlineMediaPositionsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $OnlineMediaPositionsTable,
+          OnlineMediaPosition
+        > {
+  $$OnlineMediaPositionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OnlineEditionsTable _editionIdTable(_$AppDatabase db) =>
+      db.onlineEditions.createAlias(
+        $_aliasNameGenerator(
+          db.onlineMediaPositions.editionId,
+          db.onlineEditions.id,
+        ),
+      );
+
+  $$OnlineEditionsTableProcessedTableManager get editionId {
+    final $_column = $_itemColumn<int>('edition_id')!;
+
+    final manager = $$OnlineEditionsTableTableManager(
+      $_db,
+      $_db.onlineEditions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_editionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OnlineMediaPositionsTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineMediaPositionsTable> {
+  $$OnlineMediaPositionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chapterId => $composableBuilder(
+    column: $table.chapterId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OnlineEditionsTableFilterComposer get editionId {
+    final $$OnlineEditionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.editionId,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableFilterComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineMediaPositionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineMediaPositionsTable> {
+  $$OnlineMediaPositionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chapterId => $composableBuilder(
+    column: $table.chapterId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OnlineEditionsTableOrderingComposer get editionId {
+    final $$OnlineEditionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.editionId,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineMediaPositionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineMediaPositionsTable> {
+  $$OnlineMediaPositionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get chapterId =>
+      $composableBuilder(column: $table.chapterId, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  $$OnlineEditionsTableAnnotationComposer get editionId {
+    final $$OnlineEditionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.editionId,
+      referencedTable: $db.onlineEditions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OnlineEditionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.onlineEditions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OnlineMediaPositionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineMediaPositionsTable,
+          OnlineMediaPosition,
+          $$OnlineMediaPositionsTableFilterComposer,
+          $$OnlineMediaPositionsTableOrderingComposer,
+          $$OnlineMediaPositionsTableAnnotationComposer,
+          $$OnlineMediaPositionsTableCreateCompanionBuilder,
+          $$OnlineMediaPositionsTableUpdateCompanionBuilder,
+          (OnlineMediaPosition, $$OnlineMediaPositionsTableReferences),
+          OnlineMediaPosition,
+          PrefetchHooks Function({bool editionId})
+        > {
+  $$OnlineMediaPositionsTableTableManager(
+    _$AppDatabase db,
+    $OnlineMediaPositionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineMediaPositionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineMediaPositionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$OnlineMediaPositionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> editionId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> chapterId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineMediaPositionsCompanion(
+                editionId: editionId,
+                kind: kind,
+                chapterId: chapterId,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int editionId,
+                required String kind,
+                required String chapterId,
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineMediaPositionsCompanion.insert(
+                editionId: editionId,
+                kind: kind,
+                chapterId: chapterId,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OnlineMediaPositionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({editionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (editionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.editionId,
+                                referencedTable:
+                                    $$OnlineMediaPositionsTableReferences
+                                        ._editionIdTable(db),
+                                referencedColumn:
+                                    $$OnlineMediaPositionsTableReferences
+                                        ._editionIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OnlineMediaPositionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineMediaPositionsTable,
+      OnlineMediaPosition,
+      $$OnlineMediaPositionsTableFilterComposer,
+      $$OnlineMediaPositionsTableOrderingComposer,
+      $$OnlineMediaPositionsTableAnnotationComposer,
+      $$OnlineMediaPositionsTableCreateCompanionBuilder,
+      $$OnlineMediaPositionsTableUpdateCompanionBuilder,
+      (OnlineMediaPosition, $$OnlineMediaPositionsTableReferences),
+      OnlineMediaPosition,
+      PrefetchHooks Function({bool editionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -14697,4 +15450,6 @@ class $AppDatabaseManager {
       $$OnlineSourceSettingsTableTableManager(_db, _db.onlineSourceSettings);
   $$OnlineSourceStatesTableTableManager get onlineSourceStates =>
       $$OnlineSourceStatesTableTableManager(_db, _db.onlineSourceStates);
+  $$OnlineMediaPositionsTableTableManager get onlineMediaPositions =>
+      $$OnlineMediaPositionsTableTableManager(_db, _db.onlineMediaPositions);
 }

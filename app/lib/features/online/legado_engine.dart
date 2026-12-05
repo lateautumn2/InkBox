@@ -9,6 +9,7 @@ import 'package:json_path/json_path.dart';
 import 'package:xpath_selector_html_parser/xpath_selector_html_parser.dart';
 
 import '../../data/db/app_database.dart';
+import 'source_comic.dart';
 import 'source_engine.dart';
 import 'source_login.dart';
 import 'source_script.dart';
@@ -21,7 +22,7 @@ typedef LegadoBrowserDelegate =
 
 typedef LegadoCaptchaDelegate = Future<String?> Function(String imageSource);
 
-class LegadoEngine implements SourceEngine {
+class LegadoEngine implements SourceEngine, SourceComicEngine {
   LegadoEngine(
     this.transport,
     this.runtime, {
@@ -608,11 +609,12 @@ $loginDefs
     final parser = _LegadoRules(response, _script(source), cancel);
     final selected = await parser.values(sourceString(rules['bookList']));
     final rows = selected.expand<Object?>((row) => row is List ? row : [row]);
+    final mediaKind = SourceMediaKind.legado(_config(source)['bookSourceType']);
     final books = <SourceBook>[];
     final seen = <String>{};
     for (final row in rows) {
       final fields = await _bookFields(parser, rules, row);
-      final book = SourceBook.fromJson(source.id, fields);
+      final book = SourceBook.fromJson(source.id, fields, mediaKind: mediaKind);
       if (book.nativeId.isNotEmpty &&
           book.title.isNotEmpty &&
           seen.add(book.nativeId)) {
@@ -778,6 +780,39 @@ $loginDefs
           locked: chapter.locked,
         ),
     ];
+  }
+
+  @override
+  Future<SourceComicChapter> comicChapter(
+    OnlineSource source,
+    SourceBook book,
+    SourceChapter chapter,
+    SourceChapter? next,
+    SearchCancellation cancel,
+  ) async {
+    requireComicChapter(book, chapter);
+    final rules = sourceMap(_config(source)['ruleContent']);
+    final rule = sourceString(rules['content']).trim();
+    if (rule.isEmpty) {
+      throw const SourceException(
+        SourceErrorKind.unsupported,
+        'Missing Legado comic chapter rule',
+      );
+    }
+    final pages = SourceComicPages();
+    await _pages(
+      source,
+      chapter.id,
+      cancel,
+      book: book,
+      nextRule: sourceString(rules['nextContentUrl']),
+      stopAt: next?.id,
+      read: (parser) async {
+        final values = await parser.values(rule);
+        pages.add(values, parser.response.uri, cancel);
+      },
+    );
+    return pages.finish();
   }
 
   @override

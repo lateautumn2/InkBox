@@ -64,6 +64,7 @@ Future<bool> switchOnlineWorkSourceInteractive(
         candidates.addAll(
           result.books.where(
             (book) =>
+                book.mediaKind == currentBook.mediaKind &&
                 normalizeTitle(book.title) == normalizeTitle(work.title) &&
                 normalizeTitle(book.author) == author,
           ),
