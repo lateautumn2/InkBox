@@ -7,10 +7,11 @@ import '../../data/db/app_database.dart';
 import 'source_bundled_script.dart';
 import 'source_comic.dart';
 import 'source_engine.dart';
+import 'source_playback.dart';
 import 'source_script.dart';
 import 'source_transport.dart';
 
-class QingyueEngine implements SourceEngine, SourceComicEngine {
+class QingyueEngine implements SourceEngine, SourceComicEngine, SourcePlaybackEngine {
   QingyueEngine(this.runtime, this.bridge);
   final SourceScriptRuntime runtime;
   final QingyueBridge bridge;
@@ -391,6 +392,31 @@ class QingyueEngine implements SourceEngine, SourceComicEngine {
                     chapter.id.isNotEmpty && seen.add(chapter.id)))
           chapter,
     ];
+  }
+
+  @override
+  Future<SourcePlaybackResource> playbackChapter(
+    OnlineSource source,
+    SourceBook book,
+    SourceChapter chapter,
+    SearchCancellation cancel,
+  ) async {
+    requirePlaybackChapter(book, chapter);
+    cancel.check();
+    final base = publicSourceUri(source.sourceUrl);
+    final locator = Uri.tryParse(chapter.id);
+    final chapterBase =
+        locator != null &&
+            (locator.hasAuthority || chapter.id.startsWith('/'))
+        ? publicSourceUri(base.resolveUri(locator).toString())
+        : base;
+    final content = await _call(source, 'content', [
+      chapter.id,
+      book.nativeId,
+      chapter.index,
+    ], cancel);
+    cancel.check();
+    return SourcePlaybackResource.parse(content, base: chapterBase, kind: book.mediaKind);
   }
 
   @override

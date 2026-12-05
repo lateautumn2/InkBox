@@ -11,3 +11,7 @@
 两套引擎可通过独立的漫画接口提取页面清单：阅读 R 沿用正文规则、重定向后的 URL 与分页边界；轻悦沿用 `content(chapterId, bookUrl, index)`。接收图片链接、JSON 字符串数组及 HTML 的图片节点，只产出有序 URL，不运行返回的 HTML。空清单、过大清单、无效地址和已锁章节给出不同错误；暂不支持自定义图片请求选项、内嵌图片或书源专用图片解码。图片下载端仍要使用现有受限连接，不能用 UI 直接发请求。现有小说搜索、正文、缓存不调用该接口。
 
 漫画已接入在线搜索、发现和书架：结果标明漫画类型，从专用阅读入口打开，不使用小说阅读器或小说缓存。读取章节和页码保存在独立的在线媒体位置表，按具体版本和章节 ID 恢复。数据库 v8→v9 升级保留小说偏移及书源开关，仅为已有合格的阅读 R 漫画源补算能力。音频、视频和文件型条目仍不在阅读入口展示。
+
+## 音视频直链
+
+阅读 R 的音频正文规则可返回资源地址（参见 [AudioPlay](https://github.com/refgd/legado/blob/own/app/src/main/java/io/legado/app/model/AudioPlay.kt)）；轻悦的 `content(chapterId, bookUrl, index)` 返回字符串（参见 [轻悦 App 契约](https://github.com/oevery/qysg/blob/main/docs/reference/app/书源规则说明.md)）。两个引擎都有独立的解析接口，目前接受明确的 MP3/M4A/AAC、MP4/WebM 直链，也识别相应的 HTML 音视频标签，不执行返回的 HTML。它不读取音视频字节，不开放播放入口；普通网页、HLS/DASH、源专用请求选项和不明格式暂不接受。下一层必须继续公网上的 DNS 和重定向约束，并按源隔离账号后再交给播放器。

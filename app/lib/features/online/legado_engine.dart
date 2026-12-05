@@ -11,6 +11,7 @@ import 'package:xpath_selector_html_parser/xpath_selector_html_parser.dart';
 import '../../data/db/app_database.dart';
 import 'source_comic.dart';
 import 'source_engine.dart';
+import 'source_playback.dart';
 import 'source_login.dart';
 import 'source_script.dart';
 import 'source_session_store.dart';
@@ -22,7 +23,7 @@ typedef LegadoBrowserDelegate =
 
 typedef LegadoCaptchaDelegate = Future<String?> Function(String imageSource);
 
-class LegadoEngine implements SourceEngine, SourceComicEngine {
+class LegadoEngine implements SourceEngine, SourceComicEngine, SourcePlaybackEngine {
   LegadoEngine(
     this.transport,
     this.runtime, {
@@ -780,6 +781,28 @@ $loginDefs
           locked: chapter.locked,
         ),
     ];
+  }
+
+  @override
+  Future<SourcePlaybackResource> playbackChapter(
+    OnlineSource source,
+    SourceBook book,
+    SourceChapter chapter,
+    SearchCancellation cancel,
+  ) async {
+    requirePlaybackChapter(book, chapter);
+    cancel.check();
+    final base = _sourceBaseUri(source);
+    final rules = sourceMap(_config(source)['ruleContent']);
+    final rule = sourceString(rules['content']).trim();
+    if (rule.isEmpty) {
+      return SourcePlaybackResource.parse(chapter.id, base: base, kind: book.mediaKind);
+    }
+    final response = await _fetch(source, chapter.id, base, cancel);
+    final parser = _LegadoRules(response, _script(source, book: book), cancel);
+    final content = await parser.text(rule, separator: '\n');
+    cancel.check();
+    return SourcePlaybackResource.parse(content, base: response.uri, kind: book.mediaKind);
   }
 
   @override
