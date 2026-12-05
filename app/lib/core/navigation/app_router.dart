@@ -422,6 +422,14 @@ class _AdaptiveSideRail extends StatelessWidget {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 180);
+    if (isExpandedLayout(context) && MediaQuery.sizeOf(context).height >= 380) {
+      return _ExpandedSideRail(
+        items: items,
+        currentIndex: currentIndex,
+        onSelect: onSelect,
+        duration: duration,
+      );
+    }
     final railItems = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(items.length, (i) {
@@ -498,6 +506,133 @@ class _AdaptiveSideRail extends StatelessWidget {
       child: SafeArea(
         right: false,
         child: SizedBox(width: 80, child: railContent),
+      ),
+    );
+  }
+}
+
+class _ExpandedSideRail extends StatelessWidget {
+  const _ExpandedSideRail({
+    required this.items,
+    required this.currentIndex,
+    required this.onSelect,
+    required this.duration,
+  });
+
+  final List<_NavItemSpec> items;
+  final int currentIndex;
+  final ValueChanged<int> onSelect;
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = InkBoxTokens.of(context);
+    final theme = Theme.of(context);
+    return Material(
+      color: tokens.cardSurface,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: BorderDirectional(end: BorderSide(color: tokens.subtleBorder)),
+        ),
+        child: SafeArea(
+          right: false,
+          child: SizedBox(
+            key: const ValueKey('expanded-app-navigation'),
+            width: 190,
+            child: ListView(
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 22, 14, 16),
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: tokens.accentSoft,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: InkIconWidget(
+                        InkIcon.bookshelf,
+                        size: 18,
+                        color: tokens.accentPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        context.l10n.appName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: tokens.inkPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 26),
+                for (final (index, item) in items.indexed) ...[
+                  _destination(context, index, item),
+                  const SizedBox(height: 6),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _destination(BuildContext context, int index, _NavItemSpec item) {
+    final tokens = InkBoxTokens.of(context);
+    final active = index == currentIndex;
+    final color = active ? tokens.accentPrimary : tokens.inkMuted;
+    const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(14)),
+    );
+    return Semantics(
+      label: item.label,
+      button: true,
+      selected: active,
+      child: Material(
+        color: active ? tokens.accentSoft : Colors.transparent,
+        shape: shape,
+        animationDuration: duration,
+        child: InkWell(
+          customBorder: shape,
+          onTap: () => onSelect(index),
+          child: ExcludeSemantics(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 50),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                child: Row(
+                  children: [
+                    InkIconWidget(item.icon, size: 21, color: color),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Tooltip(
+                        message: item.label,
+                        excludeFromSemantics: true,
+                        child: Text(
+                          item.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: color,
+                            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

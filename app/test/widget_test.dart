@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -434,6 +434,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(appRouter.routeInformationProvider.value.uri.path, '/bookshelf');
       expect((container.read(platformBridgeProvider) as _WidgetTestPlatformBridge).filePicks, 1);
+
+      tester.view.physicalSize = const Size(1120, 740);
+      tester.view.padding = const FakeViewPadding();
+      tester.view.viewPadding = const FakeViewPadding();
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      final expanded = find.byKey(const ValueKey('expanded-app-navigation'));
+      expect(tester.getSize(expanded).width, 190);
+      final expandedNav = find.descendant(
+        of: expanded,
+        matching: find.bySemanticsLabel(RegExp(r'^在线$')),
+      );
+      expect(tester.getSize(expandedNav).height, greaterThanOrEqualTo(50));
+      await tester.tap(expandedNav);
+      await tester.pumpAndSettle();
+      expect(appRouter.routeInformationProvider.value.uri.path, '/online');
+      expect(tester.getSemantics(expandedNav), isSemantics(
+        isButton: true,
+        isSelected: true,
+        hasTapAction: true,
+      ));
+      expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
